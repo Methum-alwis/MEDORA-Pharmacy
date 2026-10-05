@@ -1,0 +1,14 @@
+target/
+frontend/dist/
+frontend/node_modules/
+uploads/
+scratch/
+.git/
+.gitignore
+.gitattributes
+.idea/
+.vscode/
+HELP.md
+README.md
+*.zip
+*.log

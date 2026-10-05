@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Checkout | Northstar Pharmacy</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="stylesheet" th:href="@{/css/customer-store.css}">
+    <link rel="icon" type="image/png" th:href="@{/images/favicon.png}">
+</head>
+<body class="customer-page">
+<div class="app-container">
+    <div th:replace="~{fragments :: customerSidebar('cart')}"></div>
+    <div class="main-wrapper">
+        <div th:replace="~{fragments :: topbar('Checkout')}"></div>
+        <main class="content-body">
+            
+            <div class="page-header" style="margin-bottom: 32px; padding-bottom: 24px; border-bottom: 1px solid var(--border);">
+                <span class="eyebrow">CHECKOUT</span>
+                <h1 style="font-size: 32px;">Confirm Details & Order</h1>
+                <p>Please review your information and order summary.</p>
+            </div>
+
+            <div id="checkout-message" hidden role="alert" style="margin-bottom: 24px;"></div>
+
+            <div style="display: grid; grid-template-columns: 1fr 400px; gap: 32px; align-items: start;">
+                <!-- Left: Customer Info -->
+                <div style="display: flex; flex-direction: column; gap: 24px;">
+                    <section class="card-panel">
+                        <div class="panel-header">
+                            <h2>Customer Information</h2>
+                        </div>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px;">
+                            <div>
+                                <label style="display: block; font-size: 13px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px;">Full Name</label>
+                                <div style="font-weight: 600; color: var(--text-main); font-size: 15px;" th:text="${user != null && user.fullName != null ? user.fullName : (user != null ? user.username : 'User Name')}">User Name</div>
+                            </div>
+                            <div>
+                                <label style="display: block; font-size: 13px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px;">Phone Number</label>
+                                <div style="font-weight: 600; color: var(--text-main); font-size: 15px;" th:text="${user != null && user.phone != null && !user.phone.isEmpty() ? user.phone : 'Not provided'}">Phone</div>
+                            </div>
+                            <div style="grid-column: 1 / -1;">
+                                <label style="display: block; font-size: 13px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px;">Fulfillment / Pick-up</label>
+                                <div style="font-weight: 600; color: var(--text-main); font-size: 15px;">Store Pick-up at Pharmacy Counter</div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="card-panel">
+                        <div class="panel-header">
+                            <h2>Payment Method</h2>
+                        </div>
+                        <div style="display: flex; flex-direction: column; gap: 12px;">
+                            <label style="display: flex; align-items: center; gap: 12px; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius-sm); cursor: pointer; background: #f8fafc;">
+                                <input type="radio" name="paymentMethod" value="CARD" checked style="width: 18px; height: 18px; accent-color: var(--primary);">
+                                <div>
+                                    <strong style="display: block; font-size: 15px;">💳 Credit or Debit Card (PayHere)</strong>
+                                    <span style="font-size: 13px; color: var(--text-muted);">Secure PCI-compliant online payment via PayHere Sri Lanka (Visa, Mastercard, AMEX).</span>
+                                </div>
+                            </label>
+                            
+                            <label style="display: flex; align-items: center; gap: 12px; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius-sm); cursor: pointer; background: #f8fafc;">
+                                <input type="radio" name="paymentMethod" value="CASH" style="width: 18px; height: 18px; accent-color: var(--primary);">
+                                <div>
+                                    <strong style="display: block; font-size: 15px;">💵 Cash on Pick-up</strong>
+                                    <span style="font-size: 13px; color: var(--text-muted);">Pay with cash upon pick-up at the pharmacy counter.</span>
+                                </div>
+                            </label>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- Right: Order Summary -->
+                <section class="card-panel" style="position: sticky; top: 100px;">
+                    <div class="panel-header">
+                        <h2>Order Summary</h2>
+                    </div>
+                    
+                    <div id="checkout-summary" style="margin-bottom: 24px;">
+                        <div class="loading-state">Loading order totals...</div>
+                    </div>
+
+                    <button id="place-order" class="btn btn-primary" style="width: 100%; height: 50px; font-size: 16px; margin-top: 12px;">
+                        Continue to Payment
+                    </button>
+                    
+                    <p style="font-size: 12px; color: var(--text-muted); text-align: center; margin-top: 16px; line-height: 1.5;">
+                        By continuing, you agree to our Terms of Service and Privacy Policy. All pharmacy orders are subject to pharmacist review.
+                    </p>
+                </section>
+            </div>
+            
+        </main>
+    </div>
+</div>
+<script th:src="@{/js/customer.js}" defer></script>
+<div th:replace="~{fragments :: footer}"></div>
+</body>
+</html>

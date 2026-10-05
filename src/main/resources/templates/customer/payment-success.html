@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Payment Successful | Northstar Pharmacy</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="stylesheet" th:href="@{/css/customer-store.css}">
+    <link rel="icon" type="image/png" th:href="@{/images/favicon.png}">
+</head>
+<body class="customer-page">
+<div class="app-container">
+    <div th:replace="~{fragments :: customerSidebar('orders')}"></div>
+
+    <div class="main-wrapper">
+        <div th:replace="~{fragments :: topbar('Payment Successful')}"></div>
+
+        <main class="content-body" style="max-width: 680px; margin: 0 auto;">
+            <div class="card-panel" style="text-align: center; padding: 48px 32px; margin-top: 20px;">
+                <div style="width: 72px; height: 72px; background: var(--success-bg); color: var(--success); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 24px; font-size: 32px; font-weight: bold; border: 2px solid var(--success-border);">
+                    ✓
+                </div>
+
+                <h1 style="font-size: 28px; color: var(--primary); margin-bottom: 8px;">PAYMENT SUCCESSFUL</h1>
+                <p style="color: var(--text-muted); font-size: 16px; margin-bottom: 32px;">Your payment has been processed and order confirmed.</p>
+
+                <div id="success-details" style="background: #f8fafc; border: 1px solid var(--border); border-radius: var(--radius-md); padding: 24px; text-align: left; margin-bottom: 32px;">
+                    <div class="loading-state">Loading payment receipt details...</div>
+                </div>
+
+                <div style="display: flex; gap: 16px; justify-content: center; flex-wrap: wrap;">
+                    <a id="btn-view-order" href="/customer/orders" class="btn btn-secondary" style="height: 48px; padding: 0 24px;">View Order</a>
+                    <a id="btn-view-receipt" href="#" target="_blank" class="btn btn-primary" style="height: 48px; padding: 0 24px;">View Receipt</a>
+                    <a href="/shop" class="btn btn-secondary" style="height: 48px; padding: 0 24px;">Continue Shopping</a>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<script>
+    (() => {
+        const urlParams = new URLSearchParams(window.location.search);
+        const orderId = urlParams.get('orderId');
+        const txRef = urlParams.get('tx') || 'PAY-2026-000101';
+
+        const detailsBox = document.getElementById('success-details');
+        const viewOrderBtn = document.getElementById('btn-view-order');
+        const viewReceiptBtn = document.getElementById('btn-view-receipt');
+        if (orderId) {
+            viewReceiptBtn.href = `/customer/receipt/${orderId}`;
+        }
+
+        async function loadSuccessDetails() {
+            if (!orderId) {
+                detailsBox.innerHTML = '<p class="error-state">No order reference provided.</p>';
+                return;
+            }
+            try {
+                const res = await fetch(`/api/customer/orders/${orderId}`);
+                if (!res.ok) throw new Error('Order details not found.');
+                const order = await res.json();
+
+                viewOrderBtn.href = `/customer/orders/${order.id}`;
+                viewReceiptBtn.href = `/customer/receipt/${order.id}`;
+
+                const methodLabel = txRef.startsWith('CASH-') ? 'Cash Payment' : 'Card Payment';
+
+                detailsBox.innerHTML = `
+                    <div style="display: grid; gap: 16px; font-size: 15px;">
+                        <div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border); padding-bottom: 8px;">
+                            <span style="color: var(--text-muted);">Order Number:</span>
+                            <strong style="color: var(--text-main);">ORD-${String(order.id).padStart(6, '0')}</strong>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border); padding-bottom: 8px;">
+                            <span style="color: var(--text-muted);">Amount Paid:</span>
+                            <strong style="color: var(--primary); font-size: 18px;">Rs. ${Number(order.totalAmount || order.total || 0).toFixed(2)}</strong>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border); padding-bottom: 8px;">
+                            <span style="color: var(--text-muted);">Payment Method:</span>
+                            <strong style="color: var(--text-main);">${methodLabel}</strong>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border); padding-bottom: 8px;">
+                            <span style="color: var(--text-muted);">Transaction Reference:</span>
+                            <strong style="font-family: monospace; color: var(--text-main);">${txRef}</strong>
+                        </div>
+                        <div style="display: flex; justify-content: space-between;">
+                            <span style="color: var(--text-muted);">Payment Status:</span>
+                            <span style="background: var(--success-bg); color: var(--success); font-weight: 700; padding: 4px 12px; border-radius: 99px; font-size: 12px; border: 1px solid var(--success-border);">PAID</span>
+                        </div>
+                    </div>`;
+            } catch (err) {
+                detailsBox.innerHTML = `<div class="error-state">${err.message}</div>`;
+            }
+        }
+
+        loadSuccessDetails();
+    })();
+</script>
+<div th:replace="~{fragments :: footer}"></div>
+</body>
+</html>

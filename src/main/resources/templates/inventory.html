@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live Stock Ledger | Northstar Pharmacy</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="icon" type="image/png" th:href="@{/images/favicon.png}">
+</head>
+<body>
+<div class="app-container">
+    <div th:replace="~{fragments :: sidebar('inventory')}"></div>
+
+    <div class="main-wrapper">
+        <div th:replace="~{fragments :: topbar('Live Inventory')}"></div>
+
+        <main class="content-body">
+            <div class="page-header">
+                <h1>Live Inventory & Threshold Signals</h1>
+                <p>Track real-time stock levels, threshold warnings, and replenishment requirements.</p>
+            </div>
+
+            <div id="toast" style="display: none;" class="alert-box"></div>
+            <div id="inventory-error" class="error-state" hidden role="alert"></div>
+            <div th:attr="data-is-admin=${#authorization.expression('hasRole(''ADMIN'')')}, data-is-pharmacist=${#authorization.expression('hasRole(''PHARMACIST'')')}" id="user-role-meta" style="display:none;"></div>
+
+            <!-- US20: Real-time Low-Stock Shortage Alert Banner -->
+            <div id="low-stock-alert-banner" class="alert-box alert-warning" style="display: none; margin-bottom: 20px; align-items: center; justify-content: space-between; border-left: 4px solid var(--warning); padding: 14px 18px;">
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+                    <div>
+                        <strong id="low-stock-alert-text" style="font-size: 14px;">Low-Stock Shortage Alert: 0 medicines require replenishment.</strong>
+                        <div style="font-size: 12px; color: #78350f; margin-top: 2px;">Non-expired stock level is at or below the minimum reorder threshold.</div>
+                    </div>
+                </div>
+                <button type="button" class="btn btn-sm btn-secondary" onclick="toggleLowStockFilter()" id="low-stock-filter-btn" style="white-space: nowrap;">Show Low-Stock Only</button>
+            </div>
+
+            <div class="card-panel">
+                <div style="display: flex; gap: 12px; margin-bottom: 24px; flex-wrap: wrap;">
+                    <div style="flex: 1; min-width: 240px; position: relative;">
+                        <input id="search-input" class="input-control" placeholder="Search by medication name or SKU..." oninput="filterInventory()">
+                    </div>
+                    <div style="width: 200px;">
+                        <select id="category-filter" class="input-control" onchange="filterInventory()">
+                            <option value="">All Categories</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-secondary" onclick="loadInventory()">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+                        Refresh Stock
+                    </button>
+                    <a sec:authorize="hasRole('PHARMACIST')" th:href="@{/medicines}" class="btn btn-primary">
+                        + Add Medicine
+                    </a>
+                    <span sec:authorize="hasRole('ADMIN') and !hasRole('PHARMACIST')" class="badge badge-info" style="align-self: center; padding: 8px 14px; font-size: 13px;">Admin View-Only Mode</span>
+                </div>
+
+
+                <div class="table-responsive">
+                    <table class="custom-table">
+                        <thead>
+                            <tr>
+                                <th>Medication</th>
+                                <th>SKU Code</th>
+                                <th>Current Quantity</th>
+                                <th>Reorder Point</th>
+                                <th>Stock Status</th>
+                                <th style="text-align: right;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="inventory-body">
+                            <tr><td colspan="6" style="text-align: center; color: var(--text-muted);">Loading inventory records...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- View Medicine Details Modal (US15 - Pharmacist View Details) -->
+<div id="view-medicine-modal" class="modal-backdrop" style="display: none;">
+    <div class="modal-card" style="max-width: 760px; max-height: 90vh; overflow-y: auto;">
+        <div class="modal-header">
+            <h3>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                Medicine Information &amp; Batches
+            </h3>
+            <button type="button" class="modal-close" onclick="closeViewDetailsModal()">&times;</button>
+        </div>
+
+        <div id="view-loading" style="padding: 30px; text-align: center; color: var(--text-muted);">
+            <div style="font-size: 15px; font-weight: 500;">Loading medicine details from database...</div>
+        </div>
+
+        <div id="view-error" style="display: none; margin: 16px; padding: 12px 16px; background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; color: #991b1b; font-size: 14px;"></div>
+
+        <div id="view-content" style="display: none; padding: 4px 0;">
+            <!-- Medicine Hero Card -->
+            <div style="display: flex; gap: 20px; background: #f8fafc; border: 1px solid var(--border); border-radius: var(--radius-md); padding: 18px; margin-bottom: 20px; align-items: flex-start;">
+                <img id="view-med-photo" src="/images/medicines/generic-medicine.png" alt="Medicine photo" style="width: 80px; height: 80px; object-fit: cover; border-radius: var(--radius-sm); border: 1px solid var(--border); background: #ffffff; flex-shrink: 0;">
+                <div style="flex: 1;">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap;">
+                        <div>
+                            <h2 id="view-med-name" style="font-size: 20px; font-weight: 800; color: var(--text-main); margin-bottom: 4px;">Medication Name</h2>
+                            <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                                <span id="view-med-category" class="badge badge-info" style="font-size: 11px;">Category</span>
+                                <span id="view-med-rx" class="badge badge-warning" style="font-size: 11px;">Rx Required</span>
+                                <span id="view-med-status" class="badge badge-success" style="font-size: 11px;">IN STOCK</span>
+                            </div>
+                        </div>
+                        <div style="text-align: right;">
+                            <div style="font-size: 11px; text-transform: uppercase; color: var(--text-muted); font-weight: 700; letter-spacing: 0.05em;">Unit Price</div>
+                            <div id="view-med-price" style="font-size: 22px; font-weight: 800; color: var(--primary);">$0.00</div>
+                        </div>
+                    </div>
+                    <p id="view-med-desc" style="color: var(--text-muted); font-size: 13px; line-height: 1.5; margin-top: 10px; border-top: 1px dashed var(--border); padding-top: 8px;">Description text</p>
+                </div>
+            </div>
+
+            <!-- Key Metric Cards Grid -->
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 20px;">
+                <div style="background: #ffffff; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px;">
+                    <div style="font-size: 11px; color: var(--text-muted); font-weight: 600; text-transform: uppercase;">SKU Identifier</div>
+                    <div id="view-med-sku" style="font-family: var(--font-mono); font-size: 14px; font-weight: 700; color: var(--text-main); margin-top: 4px;">-</div>
+                </div>
+                <div style="background: #ffffff; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px;">
+                    <div style="font-size: 11px; color: var(--text-muted); font-weight: 600; text-transform: uppercase;">Available Stock</div>
+                    <div id="view-med-stock" style="font-size: 16px; font-weight: 800; color: var(--success); margin-top: 4px;">0 units</div>
+                </div>
+                <div style="background: #ffffff; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px;">
+                    <div style="font-size: 11px; color: var(--text-muted); font-weight: 600; text-transform: uppercase;">Min Reorder Point</div>
+                    <div id="view-med-min" style="font-size: 14px; font-weight: 700; color: var(--text-main); margin-top: 4px;">0 units</div>
+                </div>
+                <div style="background: #ffffff; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px;">
+                    <div style="font-size: 11px; color: var(--text-muted); font-weight: 600; text-transform: uppercase;">Earliest Expiry</div>
+                    <div id="view-med-expiry" style="font-family: var(--font-mono); font-size: 14px; font-weight: 700; color: var(--primary); margin-top: 4px;">N/A</div>
+                </div>
+            </div>
+
+            <!-- Batches Section -->
+            <div style="border-top: 1px solid var(--border); padding-top: 16px; margin-top: 16px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                    <h4 style="font-size: 15px; font-weight: 700; color: var(--text-main); display: flex; align-items: center; gap: 8px;">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+                        Stock Batches (FIFO Managed)
+                    </h4>
+                    <span id="view-batches-count" class="badge badge-info" style="font-size: 11px;">0 Batches</span>
+                </div>
+
+                <div id="view-no-batches" style="display: none; padding: 20px; text-align: center; background: #f8fafc; border: 1px dashed var(--border); border-radius: var(--radius-sm); color: var(--text-muted); font-size: 13px;">
+                    No stock batches recorded for this medicine in MySQL.
+                </div>
+
+                <div id="view-batches-table-wrap" class="table-responsive" style="max-height: 240px; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius-sm);">
+                    <table class="custom-table" style="font-size: 13px; margin: 0;">
+                        <thead>
+                            <tr>
+                                <th>Batch #</th>
+                                <th>Quantity</th>
+                                <th>Expiry Date</th>
+                                <th>Expiry Status</th>
+                                <th>Supplier</th>
+                                <th>Received</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="view-batches-tbody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal-footer" style="margin-top: 20px;">
+            <button type="button" class="btn btn-secondary" onclick="closeViewDetailsModal()">Close</button>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Adjust Stock Modal -->
+<div id="stock-modal" class="modal-backdrop" style="display: none;">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h3>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+                Adjust Stock Level
+            </h3>
+            <button type="button" class="modal-close" onclick="closeStockModal()">&times;</button>
+        </div>
+
+        <form id="adjust-stock-form" class="form-stack">
+            <input type="hidden" id="stock-med-id">
+
+            <div style="background: #f8fafc; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px 16px; margin-bottom: 12px;">
+                <div style="font-size: 16px; font-weight: 700; color: var(--text-main);" id="stock-med-name">Medicine</div>
+                <div style="font-size: 13px; color: var(--text-muted); margin-top: 2px;">
+                    SKU: <span id="stock-med-sku" style="font-family: var(--font-mono); font-weight: 600;">-</span> &bull; 
+                    Current On-Hand: <strong id="stock-med-current" style="color: var(--primary);">0</strong> units &bull; 
+                    Reorder at: <span id="stock-med-min">0</span> units
+                </div>
+            </div>
+
+            <div class="form-group" id="stock-batch-group">
+                <label style="font-weight: 600; display: flex; justify-content: space-between; align-items: center;">
+                    <span>Select Target Batch</span>
+                    <span id="stock-batch-count-badge" class="badge badge-info" style="font-size: 10px;">Checking batches...</span>
+                </label>
+                <select class="input-control" id="stock-batch-select" onchange="onBatchSelectChange()" style="font-weight: 600;">
+                    <option value="">Loading batches...</option>
+                </select>
+                <div id="stock-batch-hint" style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">
+                    Select which stock batch to adjust, or adjust standard stock.
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label style="font-weight: 600;">New On-Hand Stock Quantity</label>
+                <input class="input-control" id="stock-input-qty" type="number" min="0" required style="font-size: 16px; font-weight: 700;">
+                <div id="stock-qty-error" style="display: none; color: var(--danger); font-size: 12px; margin-top: 4px; font-weight: 600;">
+                    Stock quantity cannot be negative.
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label style="font-size: 12px; color: var(--text-muted);">Quick Restock (+ Increment):</label>
+                <div class="quick-chips">
+                    <button type="button" class="btn-chip" onclick="addStock(5)">+5 Units</button>
+                    <button type="button" class="btn-chip" onclick="addStock(10)">+10 Units</button>
+                    <button type="button" class="btn-chip" onclick="addStock(25)">+25 Units</button>
+                    <button type="button" class="btn-chip" onclick="addStock(50)">+50 Units</button>
+                    <button type="button" class="btn-chip" onclick="addStock(100)">+100 Units</button>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label style="font-size: 12px; color: var(--text-muted);">Reason for Stock Change (Optional):</label>
+                <input class="input-control" id="stock-reason" placeholder="e.g. Physical inventory count adjustment, damaged units removed...">
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeStockModal()">Cancel</button>
+                <button type="submit" class="btn btn-primary" id="stock-submit-btn">Update Stock Level</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Full Edit Medication Modal -->
+<div id="full-edit-modal" class="modal-backdrop" style="display: none;">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h3>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                Edit Medication & Pricing
+            </h3>
+            <button type="button" class="modal-close" onclick="closeFullEditModal()">&times;</button>
+        </div>
+
+        <form id="full-edit-form" class="form-stack">
+            <input type="hidden" id="full-edit-id">
+
+            <div class="form-group">
+                <label>Medication Name</label>
+                <input class="input-control" id="full-edit-name" required>
+            </div>
+
+            <div class="form-group">
+                <label>SKU Code</label>
+                <input class="input-control" id="full-edit-sku" required>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                <div class="form-group">
+                    <label>Stock Level</label>
+                    <input class="input-control" id="full-edit-stock" type="number" min="0" required>
+                </div>
+                <div class="form-group">
+                    <label>Reorder Point</label>
+                    <input class="input-control" id="full-edit-min" type="number" min="0" required>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Unit Price ($)</label>
+                <input class="input-control" id="full-edit-price" type="number" min="0" step="0.01" required>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeFullEditModal()">Cancel</button>
+                <button type="submit" class="btn btn-primary" id="full-edit-submit-btn">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Delete Medicine Modal -->
+<div id="delete-modal" class="modal-backdrop" style="display: none;">
+    <div class="modal-card" style="max-width: 440px;">
+        <div class="modal-header">
+            <h3>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--danger)" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                Delete / Deactivate Medicine
+            </h3>
+            <button type="button" class="modal-close" onclick="closeDeleteModal()">&times;</button>
+        </div>
+
+        <div style="padding: 16px 0;">
+            <p style="color: var(--text-main); font-size: 14px;">Are you sure you want to remove <strong id="delete-med-name">this medicine</strong> from inventory?</p>
+            <p style="color: var(--text-muted); font-size: 13px; margin-top: 8px;">Deactivating will remove it from the catalog and customer shop while preserving historical orders, inventory records, and sales history.</p>
+        </div>
+
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" onclick="closeDeleteModal()">Cancel</button>
+            <button type="button" class="btn btn-danger" id="delete-submit-btn" onclick="executeDeleteMedicine()">Confirm Delete</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const toast = document.getElementById('toast');
+    let allMedicines = [];
+
+    function showToast(msg, isSuccess) {
+        toast.textContent = msg;
+        toast.className = 'alert-box ' + (isSuccess ? 'alert-success' : 'alert-error');
+        toast.style.display = 'flex';
+        setTimeout(() => { toast.style.display = 'none'; }, 4000);
+    }
+
+    let showLowStockOnly = false;
+    let allCategories = [];
+
+    async function loadCategories() {
+        try {
+            const res = await fetch('/api/inventory/categories');
+            if (res.ok) {
+                allCategories = await res.json();
+                const filterCat = document.getElementById('category-filter');
+                if (filterCat) {
+                    filterCat.innerHTML = '<option value="">All Categories</option>' +
+                        allCategories.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+                }
+            }
+        } catch (_) {}
+    }
+
+    async function loadInventory() {
+        await loadCategories();
+        try {
+            const res = await fetch('/api/inventory?all=true');
+            if (res.ok) {
+                allMedicines = await res.json();
+                filterInventory();
+                document.getElementById('inventory-error').hidden = true;
+                updateLowStockBanner();
+            } else {
+                throw new Error('Unable to load inventory.');
+            }
+        } catch (e) {
+            const error = document.getElementById('inventory-error');
+            error.textContent = 'Unable to load inventory records. Please refresh and try again.';
+            error.hidden = false;
+        }
+    }
+
+    function updateLowStockBanner() {
+        const banner = document.getElementById('low-stock-alert-banner');
+        const text = document.getElementById('low-stock-alert-text');
+        if (!banner || !text) return;
+
+        const lowStockItems = allMedicines.filter(m => m.active && m.stockQuantity <= m.minimumStock);
+        if (lowStockItems.length > 0) {
+            text.textContent = `Low-Stock Shortage Alert: ${lowStockItems.length} medication${lowStockItems.length > 1 ? 's' : ''} at or below reorder threshold.`;
+            banner.style.display = 'flex';
+        } else {
+            banner.style.display = 'none';
+        }
+    }
+
+    function toggleLowStockFilter() {
+        showLowStockOnly = !showLowStockOnly;
+        const btn = document.getElementById('low-stock-filter-btn');
+        if (btn) {
+            btn.textContent = showLowStockOnly ? 'Show All Medicines' : 'Show Low-Stock Only';
+        }
+        filterInventory();
+    }
+
+    function renderInventory(list) {
+        const tbody = document.getElementById('inventory-body');
+        if (!list || list.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 30px; color: var(--text-muted);">No inventory records found in MySQL.</td></tr>';
+            return;
+        }
+
+        const metaElem = document.getElementById('user-role-meta');
+        const isAdmin = metaElem && metaElem.dataset.isAdmin === 'true';
+        const isPharmacist = metaElem && metaElem.dataset.isPharmacist === 'true';
+
+        tbody.innerHTML = list.map(m => {
+            const isOutOfStock = m.stockQuantity <= 0;
+            const isLow = !isOutOfStock && m.stockQuantity <= m.minimumStock;
+            const badgeClass = !m.active ? 'badge-danger' : (isOutOfStock ? 'badge-danger' : (isLow ? 'badge-warning' : 'badge-success'));
+            const statusLabel = !m.active ? '✖ DEACTIVATED' : (isOutOfStock ? '✖ OUT OF STOCK' : (isLow ? '⚠ LOW STOCK' : '✓ IN STOCK'));
+            const qtyColor = !m.active ? 'var(--text-muted)' : (isOutOfStock ? 'var(--danger)' : (isLow ? 'var(--warning)' : 'var(--success)'));
+
+            const actionsHtml = (isAdmin && !isPharmacist) ? `
+                <div style="display: inline-flex; gap: 8px;">
+                    <button class="btn btn-info btn-sm view-details-btn" onclick="openViewDetailsModal(${m.id})" title="View Complete Medicine & Batch Details">
+                        👁 View Details & Batches
+                    </button>
+                </div>
+            ` : `
+                <div style="display: inline-flex; gap: 8px;">
+                    <button class="btn btn-info btn-sm view-details-btn" onclick="openViewDetailsModal(${m.id})" title="View Complete Medicine Details">
+                        👁 Details
+                    </button>
+                    <button class="btn btn-primary btn-sm" onclick="openStockModal(${m.id})">
+                        📦 Adjust Stock
+                    </button>
+                    <button class="btn btn-secondary btn-sm" onclick="openFullEditModal(${m.id})">
+                        ✏ Edit
+                    </button>
+                    <button class="btn btn-danger btn-sm" onclick="confirmDeleteMedicine(${m.id})">
+                        ${m.active ? '🗑 Deactivate' : '🗑 Delete'}
+                    </button>
+                </div>
+            `;
+
+            return `
+                <tr style="${!m.active ? 'opacity: 0.65;' : ''}">
+                    <td>
+                        <strong style="color: var(--text-main); font-weight: 600; font-size: 15px;">${m.name}</strong>
+                        ${!m.active ? '<span class="badge badge-danger" style="margin-left: 6px; font-size: 10px;">DEACTIVATED</span>' : ''}
+                        <div style="font-size: 12px; color: var(--text-muted);">${m.category ? m.category.name : 'Uncategorized'} &bull; $${Number(m.unitPrice).toFixed(2)} / unit</div>
+                    </td>
+                    <td><span style="font-family: var(--font-mono); font-size: 13px; color: var(--text-muted);">${m.sku}</span></td>
+                    <td>
+                        <span style="font-size: 16px; font-weight: 700; color: ${qtyColor};">${m.stockQuantity}</span>
+                    </td>
+                    <td>${m.minimumStock} units</td>
+                    <td>
+                        <span class="badge ${badgeClass}">
+                            ${statusLabel}
+                        </span>
+                    </td>
+                    <td style="text-align: right;">
+                        ${actionsHtml}
+                    </td>
+                </tr>
+            `;
+        }).join('');
+    }
+
+    function filterInventory() {
+        const q = (document.getElementById('search-input')?.value || '').toLowerCase().trim();
+        const catVal = document.getElementById('category-filter')?.value || '';
+
+        let filtered = allMedicines;
+        if (catVal) {
+            filtered = filtered.filter(m => (m.category && String(m.category.id) === String(catVal)));
+        }
+        if (q) {
+            filtered = filtered.filter(m => 
+                (m.name && m.name.toLowerCase().includes(q)) || 
+                (m.sku && m.sku.toLowerCase().includes(q))
+            );
+        }
+        if (showLowStockOnly) {
+            filtered = filtered.filter(m => m.stockQuantity <= m.minimumStock);
+        }
+        renderInventory(filtered);
+    }
+
+    /* ── Stock Adjustment Modal (US17) ── */
+    let currentStockBatches = [];
+
+    async function openStockModal(id) {
+        const med = allMedicines.find(m => m.id === id);
+        if (!med) return;
+
+        document.getElementById('stock-med-id').value = med.id;
+        document.getElementById('stock-med-name').textContent = med.name;
+        document.getElementById('stock-med-sku').textContent = med.sku;
+        document.getElementById('stock-med-current').textContent = med.stockQuantity;
+        document.getElementById('stock-med-min').textContent = med.minimumStock;
+        document.getElementById('stock-input-qty').value = med.stockQuantity;
+        document.getElementById('stock-reason').value = '';
+        document.getElementById('stock-qty-error').style.display = 'none';
+
+        const batchSelect = document.getElementById('stock-batch-select');
+        const badge = document.getElementById('stock-batch-count-badge');
+        batchSelect.innerHTML = '<option value="">Loading batches...</option>';
+        badge.textContent = 'Loading...';
+
+        document.getElementById('stock-modal').style.display = 'flex';
+
+        try {
+            const res = await fetch(`/api/inventory/${id}/batches`);
+            if (res.ok) {
+                currentStockBatches = await res.json();
+                badge.textContent = `${currentStockBatches.length} Batch${currentStockBatches.length === 1 ? '' : 'es'}`;
+                if (currentStockBatches.length === 0) {
+                    batchSelect.innerHTML = '<option value="">Standard Stock (No batches registered)</option>';
+                    document.getElementById('stock-batch-hint').textContent = 'Updates overall medicine stock in MySQL.';
+                    document.getElementById('stock-input-qty').value = med.stockQuantity;
+                } else if (currentStockBatches.length === 1) {
+                    const b = currentStockBatches[0];
+                    batchSelect.innerHTML = `<option value="${b.id}" data-qty="${b.quantity}">Batch #${b.batchNumber} (Expires: ${b.expiryDate}) - ${b.quantity} units</option>`;
+                    document.getElementById('stock-batch-hint').textContent = `Targeting single active batch #${b.batchNumber}.`;
+                    document.getElementById('stock-input-qty').value = b.quantity;
+                } else {
+                    batchSelect.innerHTML = currentStockBatches.map(b =>
+                        `<option value="${b.id}" data-qty="${b.quantity}">Batch #${b.batchNumber} (Exp: ${b.expiryDate}) - ${b.quantity} units</option>`
+                    ).join('');
+                    document.getElementById('stock-batch-hint').textContent = 'Select which batch to update. Only this batch will be modified.';
+                    document.getElementById('stock-input-qty').value = currentStockBatches[0].quantity;
+                }
+            } else {
+                batchSelect.innerHTML = '<option value="">Standard Stock Adjustment</option>';
+                badge.textContent = '0 Batches';
+                document.getElementById('stock-input-qty').value = med.stockQuantity;
+            }
+        } catch (_) {
+            batchSelect.innerHTML = '<option value="">Standard Stock Adjustment</option>';
+            badge.textContent = 'Standard';
+            document.getElementById('stock-input-qty').value = med.stockQuantity;
+        }
+    }
+
+
+    function onBatchSelectChange() {
+        const batchSelect = document.getElementById('stock-batch-select');
+        const selectedOpt = batchSelect.options[batchSelect.selectedIndex];
+        if (selectedOpt && selectedOpt.dataset.qty !== undefined) {
+            document.getElementById('stock-input-qty').value = selectedOpt.dataset.qty;
+        }
+    }
+
+    function closeStockModal() {
+        document.getElementById('stock-modal').style.display = 'none';
+    }
+
+    function addStock(amount) {
+        const inp = document.getElementById('stock-input-qty');
+        const current = Number(inp.value) || 0;
+        inp.value = Math.max(0, current + amount);
+    }
+
+    document.getElementById('stock-modal').addEventListener('click', function(e) {
+        if (e.target === this) closeStockModal();
+    });
+
+    document.getElementById('adjust-stock-form').onsubmit = async e => {
+        e.preventDefault();
+        const id = Number(document.getElementById('stock-med-id').value);
+        const med = allMedicines.find(m => m.id === id);
+        if (!med) return;
+
+        const newQty = Number(document.getElementById('stock-input-qty').value);
+        const errElem = document.getElementById('stock-qty-error');
+        if (isNaN(newQty) || newQty < 0) {
+            errElem.style.display = 'block';
+            return;
+        }
+        errElem.style.display = 'none';
+
+        const batchSelect = document.getElementById('stock-batch-select');
+        const selectedBatchId = batchSelect.value ? Number(batchSelect.value) : null;
+        const reason = document.getElementById('stock-reason').value.trim();
+
+        const btn = document.getElementById('stock-submit-btn');
+        btn.disabled = true;
+        btn.textContent = 'Updating...';
+
+        try {
+            const res = await fetch(`/api/pharmacist/medicines/${id}/stock`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    batchId: selectedBatchId,
+                    quantity: newQty,
+                    reason: reason || 'Pharmacist manual stock adjustment'
+                })
+            });
+
+            if (res.ok) {
+                const data = await res.json();
+                showToast(data.message || `Stock updated to ${newQty} units for ${med.name}.`, true);
+                closeStockModal();
+                loadInventory();
+            } else {
+                let errorMsg = 'Failed to update stock.';
+                try {
+                    const err = await res.json();
+                    if (err.message) errorMsg = err.message;
+                } catch (_) {}
+                showToast(errorMsg, false);
+            }
+        } catch (err) {
+            showToast('Network error while updating stock.', false);
+        } finally {
+            btn.disabled = false;
+            btn.textContent = 'Update Stock Level';
+        }
+    };
+
+    /* ── Full Edit Modal ── */
+    function openFullEditModal(id) {
+        const med = allMedicines.find(m => m.id === id);
+        if (!med) return;
+
+        document.getElementById('full-edit-id').value = med.id;
+        document.getElementById('full-edit-name').value = med.name;
+        document.getElementById('full-edit-sku').value = med.sku;
+        document.getElementById('full-edit-stock').value = med.stockQuantity;
+        document.getElementById('full-edit-min').value = med.minimumStock;
+        document.getElementById('full-edit-price').value = Number(med.unitPrice).toFixed(2);
+
+        document.getElementById('full-edit-modal').style.display = 'flex';
+    }
+
+    function closeFullEditModal() {
+        const modal = document.getElementById('full-edit-modal');
+        if (window.closeModalWithAnimation) {
+            window.closeModalWithAnimation(modal);
+        } else {
+            modal.style.display = 'none';
+        }
+    }
+
+    document.getElementById('full-edit-modal').addEventListener('click', function(e) {
+        if (e.target === this) closeFullEditModal();
+    });
+
+    let pendingDeleteId = null;
+
+    function confirmDeleteMedicine(id) {
+        const med = allMedicines.find(m => m.id === id);
+        if (!med) return;
+        pendingDeleteId = id;
+        document.getElementById('delete-med-name').textContent = med.name + ' (' + med.sku + ')';
+        if (window.openModalWithAnimation) {
+            window.openModalWithAnimation(document.getElementById('delete-modal'));
+        } else {
+            document.getElementById('delete-modal').style.display = 'flex';
+        }
+    }
+
+    function closeDeleteModal() {
+        pendingDeleteId = null;
+        const modal = document.getElementById('delete-modal');
+        if (window.closeModalWithAnimation) {
+            window.closeModalWithAnimation(modal);
+        } else {
+            modal.style.display = 'none';
+        }
+    }
+
+    document.getElementById('delete-modal').addEventListener('click', function(e) {
+        if (e.target === this) closeDeleteModal();
+    });
+
+    async function executeDeleteMedicine() {
+        if (!pendingDeleteId) return;
+        const btn = document.getElementById('delete-submit-btn');
+        btn.disabled = true;
+        btn.textContent = 'Deleting...';
+
+        try {
+            const res = await fetch(`/api/inventory/${pendingDeleteId}`, {
+                method: 'DELETE',
+                headers: { 'Content-Type': 'application/json' }
+            });
+
+            if (res.ok) {
+                showToast('Medicine successfully deleted/deactivated from inventory.', true);
+                closeDeleteModal();
+                loadInventory();
+            } else {
+                let errorMsg = 'Failed to delete medicine.';
+                try {
+                    const errData = await res.json();
+                    if (errData.message) errorMsg = errData.message;
+                } catch (_) {}
+                showToast(errorMsg, false);
+            }
+        } catch (err) {
+            showToast('Network error while deleting medicine.', false);
+        } finally {
+            btn.disabled = false;
+            btn.textContent = 'Confirm Delete';
+        }
+    }
+
+    document.getElementById('full-edit-form').onsubmit = async e => {
+        e.preventDefault();
+        const id = Number(document.getElementById('full-edit-id').value);
+        const btn = document.getElementById('full-edit-submit-btn');
+        btn.disabled = true;
+        btn.textContent = 'Saving...';
+
+        try {
+            const res = await fetch(`/api/inventory/${id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    name: document.getElementById('full-edit-name').value.trim(),
+                    sku: document.getElementById('full-edit-sku').value.trim(),
+                    stockQuantity: Number(document.getElementById('full-edit-stock').value),
+                    minimumStock: Number(document.getElementById('full-edit-min').value),
+                    unitPrice: Number(document.getElementById('full-edit-price').value)
+                })
+            });
+
+            if (res.ok) {
+                showToast('Medication details updated successfully.', true);
+                closeFullEditModal();
+                loadInventory();
+            } else {
+                const err = await res.json();
+                showToast(err.message || 'Failed to update details.', false);
+            }
+        } catch (err) {
+            showToast('Network error while updating details.', false);
+        } finally {
+            btn.disabled = false;
+            btn.textContent = 'Save Changes';
+        }
+    };
+
+    /* ── View Medicine Details Modal (US15) ── */
+    async function openViewDetailsModal(id) {
+        const modal = document.getElementById('view-medicine-modal');
+        modal.style.display = 'flex';
+        document.getElementById('view-loading').style.display = 'block';
+        document.getElementById('view-content').style.display = 'none';
+        document.getElementById('view-error').style.display = 'none';
+
+        try {
+            const res = await fetch(`/api/inventory/${id}/details`);
+            if (!res.ok) {
+                if (res.status === 403) {
+                    throw new Error('Access forbidden: only authorized staff can view medicine details.');
+                } else if (res.status === 404) {
+                    throw new Error('Medicine not found in catalog.');
+                }
+                throw new Error('Unable to load medicine details from database.');
+            }
+            const med = await res.json();
+
+            document.getElementById('view-med-name').textContent = med.name || '-';
+            document.getElementById('view-med-category').textContent = med.categoryName || (med.category ? med.category.name : 'Uncategorized');
+            document.getElementById('view-med-sku').textContent = med.sku || '-';
+            document.getElementById('view-med-price').textContent = '$' + Number(med.price || med.unitPrice || 0).toFixed(2);
+            document.getElementById('view-med-stock').textContent = (med.availableStock !== undefined ? med.availableStock : med.stockQuantity) + ' units';
+            document.getElementById('view-med-min').textContent = (med.minimumStock || 0) + ' units';
+            document.getElementById('view-med-expiry').textContent = med.expiryDate || 'N/A';
+            document.getElementById('view-med-desc').textContent = med.description || 'No formulation notes provided.';
+            document.getElementById('view-med-rx').textContent = med.prescriptionRequired ? 'Prescription Required (Rx)' : 'Over-the-Counter (OTC)';
+            document.getElementById('view-med-rx').className = med.prescriptionRequired ? 'badge badge-warning' : 'badge badge-info';
+
+            // Status badge
+            const stockQty = med.availableStock !== undefined ? med.availableStock : med.stockQuantity;
+            const minStock = med.minimumStock || 0;
+            let statusBadgeClass = 'badge-success';
+            let statusText = 'IN STOCK';
+            if (!med.active) {
+                statusBadgeClass = 'badge-danger';
+                statusText = 'INACTIVE / DEACTIVATED';
+            } else if (stockQty <= 0) {
+                statusBadgeClass = 'badge-danger';
+                statusText = 'OUT OF STOCK';
+            } else if (stockQty <= minStock) {
+                statusBadgeClass = 'badge-warning';
+                statusText = 'LOW STOCK';
+            }
+            const statusElem = document.getElementById('view-med-status');
+            statusElem.className = 'badge ' + statusBadgeClass;
+            statusElem.textContent = statusText;
+
+            // Photo
+            const photoElem = document.getElementById('view-med-photo');
+            if (photoElem) {
+                photoElem.src = med.imageUrl || '/images/medicines/generic-medicine.png';
+                photoElem.alt = med.name || 'Medicine photo';
+            }
+
+            // Batches (Separate display from MySQL with Expiry Status badges: EXPIRED, EXPIRING SOON, VALID)
+            const batchesTbody = document.getElementById('view-batches-tbody');
+            const noBatchesAlert = document.getElementById('view-no-batches');
+            const batchesTableWrap = document.getElementById('view-batches-table-wrap');
+            const batchesCountElem = document.getElementById('view-batches-count');
+
+            const batches = med.batches || [];
+            batchesCountElem.textContent = `${batches.length} Batch${batches.length === 1 ? '' : 'es'}`;
+
+            if (batches.length === 0) {
+                batchesTableWrap.style.display = 'none';
+                noBatchesAlert.style.display = 'block';
+            } else {
+                batchesTableWrap.style.display = 'block';
+                noBatchesAlert.style.display = 'none';
+                batchesTbody.innerHTML = batches.map(b => {
+                    const isBatchExpired = (b.expiryStatus === 'EXPIRED') || (b.expiryDate && new Date(b.expiryDate) < new Date());
+                    const isExpiringSoon = (b.expiryStatus === 'EXPIRING_SOON');
+                    let expiryBadgeClass = 'badge-success';
+                    let expiryText = 'VALID';
+                    if (isBatchExpired) {
+                        expiryBadgeClass = 'badge-danger';
+                        expiryText = 'EXPIRED';
+                    } else if (isExpiringSoon) {
+                        expiryBadgeClass = 'badge-warning';
+                        expiryText = 'EXPIRING SOON';
+                    }
+
+                    return `
+                        <tr>
+                            <td>
+                                <strong style="font-family: var(--font-mono); color: var(--primary); font-size: 13px;">${b.batchNumber}</strong>
+                            </td>
+                            <td>
+                                <strong style="color: ${b.quantity <= 0 ? 'var(--text-muted)' : (isBatchExpired ? 'var(--danger)' : 'var(--text-main)')}; font-size: 14px;">${b.quantity}</strong>
+                                <span style="font-size: 12px; color: var(--text-muted);">/ ${b.initialQuantity || b.quantity} units</span>
+                            </td>
+                            <td>
+                                <span style="font-family: var(--font-mono); font-size: 13px; color: ${isBatchExpired ? 'var(--danger)' : 'var(--text-main)'}; font-weight: ${isBatchExpired ? '700' : '500'};">
+                                    ${b.expiryDate || 'N/A'}
+                                </span>
+                            </td>
+                            <td>
+                                <span class="badge ${expiryBadgeClass}">${expiryText}</span>
+                            </td>
+                            <td>${b.supplier ? b.supplier : '<span style="color: var(--text-muted); font-style: italic;">Not specified</span>'}</td>
+                            <td>${b.receivedAt ? b.receivedAt.replace('T', ' ').substring(0, 16) : '-'}</td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            document.getElementById('view-loading').style.display = 'none';
+            document.getElementById('view-content').style.display = 'block';
+        } catch (err) {
+            document.getElementById('view-loading').style.display = 'none';
+            const errElem = document.getElementById('view-error');
+            errElem.textContent = err.message || 'Failed to load medicine details.';
+            errElem.style.display = 'block';
+        }
+    }
+
+
+    function closeViewDetailsModal() {
+        document.getElementById('view-medicine-modal').style.display = 'none';
+    }
+
+    document.getElementById('view-medicine-modal').addEventListener('click', function(e) {
+        if (e.target === this) closeViewDetailsModal();
+    });
+
+    loadInventory();
+</script>
+    <div th:replace="~{fragments :: footer}"></div>
+</body>
+</html>

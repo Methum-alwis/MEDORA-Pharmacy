@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Medicine Catalog | Northstar Pharmacy</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="icon" type="image/png" th:href="@{/images/favicon.png}">
+</head>
+<body>
+<div class="app-container">
+    <div th:replace="~{fragments :: sidebar('medicines')}"></div>
+
+    <div class="main-wrapper">
+        <div th:replace="~{fragments :: topbar('Medicine Catalog')}"></div>
+
+        <main class="content-body">
+            <div class="page-header">
+                <h1>Medication Catalog & Pricing</h1>
+                <p>Register new pharmaceutical formulations, assign SKUs, and manage minimum stock thresholds.</p>
+            </div>
+
+            <div id="toast" style="display: none;" class="alert-box"></div>
+            <div id="medicines-error" class="error-state" hidden role="alert"></div>
+
+            <div class="split-layout">
+                <!-- Add Medicine Form -->
+                <div class="card-panel">
+                    <div class="panel-header">
+                        <h2>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                            Add New Medicine
+                        </h2>
+                    </div>
+
+                    <form id="medicine-form" class="form-stack">
+                        <div class="catalog-photo-preview">
+                            <img id="add-image-preview" src="/images/medicines/generic-medicine.png" alt="Generated catalog photo">
+                            <p>A catalog photo is generated from the medicine name.</p>
+                        </div>
+                        <div class="form-group">
+                            <label>Medicine Brand / Generic Name</label>
+                            <input class="input-control" name="name" id="add-name" placeholder="e.g. Paracetamol 500mg" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label>SKU / Barcode Identifier</label>
+                            <input class="input-control" name="sku" placeholder="e.g. MED-PARA-500" required>
+                        </div>
+
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                            <div class="form-group">
+                                <label>Stock Quantity</label>
+                                <input class="input-control" name="stockQuantity" type="number" min="0" value="100" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Min. Threshold</label>
+                                <input class="input-control" name="minimumStock" type="number" min="0" value="20" required>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Unit Price ($)</label>
+                            <input class="input-control" name="unitPrice" type="number" min="0" step="0.01" value="12.50" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Category</label>
+                            <select class="input-control" name="categoryId" id="add-category">
+                                <option value="">Select Category (Optional)</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Expiry Date</label>
+                            <input class="input-control" name="expiryDate" id="add-expiry" type="date">
+                        </div>
+
+                        <div class="form-group">
+                            <label>Description / Therapeutic Use</label>
+                            <textarea class="input-control" name="description" id="add-description" rows="2" placeholder="e.g. For relief of mild to moderate pain and fever."></textarea>
+                        </div>
+
+                        <div class="form-group">
+                            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                                <input type="checkbox" name="prescriptionRequired" id="add-rx">
+                                <span style="font-weight: 500;">Prescription Required (Rx)</span>
+                            </label>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Medicine Image (Optional)</label>
+                            <input type="file" id="add-image-file" class="input-control" accept="image/png, image/jpeg, image/webp">
+                        </div>
+
+                        <button type="submit" class="btn btn-primary" style="margin-top: 8px;">
+                            Add to Catalog
+                        </button>
+
+                    </form>
+                </div>
+
+                <!-- Medicines Table List -->
+                <div class="card-panel">
+                    <div class="panel-header">
+                        <div>
+                            <h2>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"></path><path d="m8.5 8.5 7 7"></path></svg>
+                                Active Inventory Catalog
+                            </h2>
+                            <p>Real-time list of medicines registered in the system.</p>
+                        </div>
+                        <span id="item-count" class="badge badge-info">Loading...</span>
+                    </div>
+
+                    <!-- US14: Search by Name and Category -->
+                    <div style="display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap;">
+                        <div style="flex: 1; min-width: 200px;">
+                            <input id="medicine-search-input" class="input-control" placeholder="Search by medication name or SKU..." oninput="filterCatalog()">
+                        </div>
+                        <div style="width: 180px;">
+                            <select id="medicine-category-filter" class="input-control" onchange="filterCatalog()">
+                                <option value="">All Categories</option>
+                            </select>
+                        </div>
+                        <button type="button" class="btn btn-secondary" onclick="loadMedicines()">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+                            Refresh
+                        </button>
+                    </div>
+
+                    <div class="table-responsive">
+
+                        <table class="custom-table">
+                            <thead>
+                                <tr>
+                                    <th>Photo</th>
+                                    <th>Medicine Name</th>
+                                    <th>SKU</th>
+                                    <th>Stock Level</th>
+                                    <th>Min. Stock</th>
+                                    <th>Unit Price</th>
+                                    <th style="text-align: right;">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="medicines">
+                                <tr><td colspan="7" style="text-align: center; color: var(--text-muted);">Loading medicine catalog...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- View Medicine Details Modal (US15 - Pharmacist View Details) -->
+<div id="view-medicine-modal" class="modal-backdrop" style="display: none;">
+    <div class="modal-card" style="max-width: 760px; max-height: 90vh; overflow-y: auto;">
+        <div class="modal-header">
+            <h3>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                Medicine Information &amp; Batches
+            </h3>
+            <button type="button" class="modal-close" onclick="closeViewDetailsModal()">&times;</button>
+        </div>
+
+        <div id="view-loading" style="padding: 30px; text-align: center; color: var(--text-muted);">
+            <div style="font-size: 15px; font-weight: 500;">Loading medicine details from database...</div>
+        </div>
+
+        <div id="view-error" style="display: none; margin: 16px; padding: 12px 16px; background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; color: #991b1b; font-size: 14px;"></div>
+
+        <div id="view-content" style="display: none; padding: 4px 0;">
+            <!-- Medicine Hero Card -->
+            <div style="display: flex; gap: 20px; background: #f8fafc; border: 1px solid var(--border); border-radius: var(--radius-md); padding: 18px; margin-bottom: 20px; align-items: flex-start;">
+                <img id="view-med-photo" src="/images/medicines/generic-medicine.png" alt="Medicine photo" style="width: 80px; height: 80px; object-fit: cover; border-radius: var(--radius-sm); border: 1px solid var(--border); background: #ffffff; flex-shrink: 0;">
+                <div style="flex: 1;">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap;">
+                        <div>
+                            <h2 id="view-med-name" style="font-size: 20px; font-weight: 800; color: var(--text-main); margin-bottom: 4px;">Medication Name</h2>
+                            <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                                <span id="view-med-category" class="badge badge-info" style="font-size: 11px;">Category</span>
+                                <span id="view-med-rx" class="badge badge-warning" style="font-size: 11px;">Rx Required</span>
+                                <span id="view-med-status" class="badge badge-success" style="font-size: 11px;">IN STOCK</span>
+                            </div>
+                        </div>
+                        <div style="text-align: right;">
+                            <div style="font-size: 11px; text-transform: uppercase; color: var(--text-muted); font-weight: 700; letter-spacing: 0.05em;">Unit Price</div>
+                            <div id="view-med-price" style="font-size: 22px; font-weight: 800; color: var(--primary);">$0.00</div>
+                        </div>
+                    </div>
+                    <p id="view-med-desc" style="color: var(--text-muted); font-size: 13px; line-height: 1.5; margin-top: 10px; border-top: 1px dashed var(--border); padding-top: 8px;">Description text</p>
+                </div>
+            </div>
+
+            <!-- Key Metric Cards Grid -->
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 20px;">
+                <div style="background: #ffffff; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px;">
+                    <div style="font-size: 11px; color: var(--text-muted); font-weight: 600; text-transform: uppercase;">SKU Identifier</div>
+                    <div id="view-med-sku" style="font-family: var(--font-mono); font-size: 14px; font-weight: 700; color: var(--text-main); margin-top: 4px;">-</div>
+                </div>
+                <div style="background: #ffffff; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px;">
+                    <div style="font-size: 11px; color: var(--text-muted); font-weight: 600; text-transform: uppercase;">Available Stock</div>
+                    <div id="view-med-stock" style="font-size: 16px; font-weight: 800; color: var(--success); margin-top: 4px;">0 units</div>
+                </div>
+                <div style="background: #ffffff; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px;">
+                    <div style="font-size: 11px; color: var(--text-muted); font-weight: 600; text-transform: uppercase;">Min Reorder Point</div>
+                    <div id="view-med-min" style="font-size: 14px; font-weight: 700; color: var(--text-main); margin-top: 4px;">0 units</div>
+                </div>
+                <div style="background: #ffffff; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px;">
+                    <div style="font-size: 11px; color: var(--text-muted); font-weight: 600; text-transform: uppercase;">Earliest Expiry</div>
+                    <div id="view-med-expiry" style="font-family: var(--font-mono); font-size: 14px; font-weight: 700; color: var(--primary); margin-top: 4px;">N/A</div>
+                </div>
+            </div>
+
+            <!-- Batches Section -->
+            <div style="border-top: 1px solid var(--border); padding-top: 16px; margin-top: 16px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                    <h4 style="font-size: 15px; font-weight: 700; color: var(--text-main); display: flex; align-items: center; gap: 8px;">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+                        Stock Batches (FIFO Managed)
+                    </h4>
+                    <span id="view-batches-count" class="badge badge-info" style="font-size: 11px;">0 Batches</span>
+                </div>
+
+                <div id="view-no-batches" style="display: none; padding: 20px; text-align: center; background: #f8fafc; border: 1px dashed var(--border); border-radius: var(--radius-sm); color: var(--text-muted); font-size: 13px;">
+                    No stock batches recorded for this medicine in MySQL.
+                </div>
+
+                <div id="view-batches-table-wrap" class="table-responsive" style="max-height: 240px; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius-sm);">
+                    <table class="custom-table" style="font-size: 13px; margin: 0;">
+                        <thead>
+                            <tr>
+                                <th>Batch #</th>
+                                <th>Quantity</th>
+                                <th>Expiry Date</th>
+                                <th>Expiry Status</th>
+                                <th>Supplier</th>
+                                <th>Received</th>
+
+                            </tr>
+                        </thead>
+                        <tbody id="view-batches-tbody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal-footer" style="margin-top: 20px;">
+            <button type="button" class="btn btn-secondary" onclick="closeViewDetailsModal()">Close</button>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Medicine Modal -->
+<div id="edit-modal" class="modal-backdrop" style="display: none;">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h3>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                Edit Medication Details
+            </h3>
+            <button type="button" class="modal-close" onclick="closeEditModal()">&times;</button>
+        </div>
+
+        <form id="edit-medicine-form" class="form-stack">
+            <input type="hidden" id="edit-id" name="id">
+
+            <div class="form-group">
+                <label>Medicine Brand / Generic Name</label>
+                <input class="input-control" id="edit-name" name="name" required>
+            </div>
+
+            <div class="form-group">
+                <label>SKU / Barcode Identifier</label>
+                <input class="input-control" id="edit-sku" name="sku" required>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                <div class="form-group">
+                    <label>Stock Quantity</label>
+                    <input class="input-control" id="edit-stock" name="stockQuantity" type="number" min="0" required>
+                </div>
+                <div class="form-group">
+                    <label>Min. Threshold</label>
+                    <input class="input-control" id="edit-min" name="minimumStock" type="number" min="0" required>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Unit Price ($)</label>
+                <input class="input-control" id="edit-price" name="unitPrice" type="number" min="0" step="0.01" required>
+            </div>
+
+            <div class="form-group">
+                <label>Category</label>
+                <select class="input-control" id="edit-category" name="categoryId">
+                    <option value="">Select Category (Optional)</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Expiry Date</label>
+                <input class="input-control" id="edit-expiry" name="expiryDate" type="date">
+            </div>
+
+            <div class="form-group">
+                <label>Description / Therapeutic Use</label>
+                <textarea class="input-control" id="edit-description" name="description" rows="2"></textarea>
+            </div>
+
+            <div class="form-group">
+                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                    <input type="checkbox" id="edit-rx" name="prescriptionRequired">
+                    <span style="font-weight: 500;">Prescription Required (Rx)</span>
+                </label>
+            </div>
+
+            <div class="form-group">
+                <label>Medicine Image (Optional)</label>
+                <input type="file" id="edit-image-file" class="input-control" accept="image/png, image/jpeg, image/webp">
+            </div>
+
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeEditModal()">Cancel</button>
+                <button type="submit" class="btn btn-primary" id="edit-submit-btn">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Delete Medicine Modal -->
+<div id="delete-modal" class="modal-backdrop" style="display: none;">
+    <div class="modal-card" style="max-width: 440px;">
+        <div class="modal-header">
+            <h3>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--danger)" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                Delete / Deactivate Medicine
+            </h3>
+            <button type="button" class="modal-close" onclick="closeDeleteModal()">&times;</button>
+        </div>
+
+        <div style="padding: 16px 0;">
+            <p style="color: var(--text-main); font-size: 14px;">Are you sure you want to remove <strong id="delete-med-name">this medicine</strong> from the active inventory?</p>
+            <p style="color: var(--text-muted); font-size: 13px; margin-top: 8px;">Deactivating will remove it from the catalog and customer shop while preserving historical orders, inventory records, and sales history.</p>
+        </div>
+
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" onclick="closeDeleteModal()">Cancel</button>
+            <button type="button" class="btn btn-danger" id="delete-submit-btn" onclick="executeDeleteMedicine()">Confirm Delete</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const toast = document.getElementById('toast');
+    let medicinesList = [];
+
+    function catalogImageFor(name, category, imageUrl) {
+        if (imageUrl) return imageUrl;
+        const haystack = `${name || ''} ${category || ''}`.toLowerCase();
+        if (haystack.includes('amox') || haystack.includes('antibiotic')) return '/images/medicines/amoxicillin-capsules.png';
+        if (haystack.includes('paracetamol') || haystack.includes('acetaminophen')) return '/images/medicines/paracetamol-tablets.png';
+        if (haystack.includes('ibuprofen')) return '/images/medicines/ibuprofen-tablets.png';
+        if (haystack.includes('syrup') || haystack.includes('cough')) return '/images/medicines/cough-syrup.png';
+        if (haystack.includes('vitamin') || haystack.includes('supplement') || haystack.includes('softgel')) return '/images/medicines/vitamin-capsules.png';
+        if (haystack.includes('cream') || haystack.includes('ointment') || haystack.includes('antiseptic')) return '/images/medicines/antiseptic-cream.png';
+        if (haystack.includes('allerg') || haystack.includes('cetirizine') || haystack.includes('loratadine')) return '/images/medicines/allergy-tablets.png';
+        return '/images/medicines/generic-medicine.png';
+    }
+
+    function showToast(msg, isSuccess) {
+        toast.textContent = msg;
+        toast.className = 'alert-box ' + (isSuccess ? 'alert-success' : 'alert-error');
+        toast.style.display = 'flex';
+        setTimeout(() => { toast.style.display = 'none'; }, 4000);
+    }
+
+    let allCategories = [];
+
+    async function loadCategories() {
+        try {
+            const res = await fetch('/api/inventory/categories');
+            if (res.ok) {
+                allCategories = await res.json();
+                const addCat = document.getElementById('add-category');
+                const editCat = document.getElementById('edit-category');
+                const filterCat = document.getElementById('medicine-category-filter');
+
+                const catOptions = allCategories.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+                if (addCat) addCat.innerHTML = '<option value="">Select Category (Optional)</option>' + catOptions;
+                if (editCat) editCat.innerHTML = '<option value="">Select Category (Optional)</option>' + catOptions;
+                if (filterCat) filterCat.innerHTML = '<option value="">All Categories</option>' + catOptions;
+            }
+        } catch (_) {}
+    }
+
+    async function loadMedicines() {
+        await loadCategories();
+        try {
+            const res = await fetch('/api/inventory?all=true');
+            if (res.ok) {
+                medicinesList = await res.json();
+                filterCatalog();
+                document.getElementById('medicines-error').hidden = true;
+            } else {
+                throw new Error('Unable to load medicines.');
+            }
+        } catch (e) {
+            const error = document.getElementById('medicines-error');
+            error.textContent = 'Unable to load the medicine catalog. Please refresh and try again.';
+            error.hidden = false;
+        }
+    }
+
+    function filterCatalog() {
+        const query = (document.getElementById('medicine-search-input')?.value || '').toLowerCase().trim();
+        const catVal = document.getElementById('medicine-category-filter')?.value || '';
+
+        let filtered = medicinesList;
+        if (catVal) {
+            filtered = filtered.filter(m => (m.category && String(m.category.id) === String(catVal)));
+        }
+        if (query) {
+            filtered = filtered.filter(m =>
+                (m.name && m.name.toLowerCase().includes(query)) ||
+                (m.sku && m.sku.toLowerCase().includes(query))
+            );
+        }
+
+        renderMedicines(filtered);
+    }
+
+    function renderMedicines(list) {
+        document.getElementById('item-count').textContent = list.length + ' medicines';
+        if (list.length === 0) {
+            document.getElementById('medicines').innerHTML = `
+                <tr><td colspan="7" style="text-align: center; color: var(--text-muted); padding: 24px;">No medicines matching criteria found in MySQL.</td></tr>
+            `;
+            return;
+        }
+
+        document.getElementById('medicines').innerHTML = list.map(m => `
+            <tr style="${!m.active ? 'opacity: 0.65;' : ''}">
+                <td><img class="catalog-thumb" src="${catalogImageFor(m.name, m.category ? m.category.name : '', m.imageUrl)}" alt="${m.name}"></td>
+                <td>
+                    <strong style="color: var(--text-main); font-weight: 600;">${m.name}</strong>
+                    ${!m.active ? '<span class="badge badge-danger" style="margin-left: 6px; font-size: 10px;">DEACTIVATED</span>' : ''}
+                    <div style="font-size: 12px; color: var(--text-muted);">${m.category ? m.category.name : 'Uncategorized'}</div>
+                </td>
+                <td><span style="font-family: var(--font-mono); font-size: 13px; color: var(--text-muted);">${m.sku}</span></td>
+                <td>
+                    <strong style="font-size: 15px; color: ${m.stockQuantity <= m.minimumStock ? 'var(--danger)' : 'var(--success)'};">${m.stockQuantity}</strong>
+                </td>
+                <td>${m.minimumStock}</td>
+                <td><span style="font-weight: 600; color: #0f172a;">$${Number(m.unitPrice).toFixed(2)}</span></td>
+                <td style="text-align: right;">
+                    <div style="display: inline-flex; gap: 6px;">
+                        <button class="btn btn-info btn-sm view-details-btn" onclick="openViewDetailsModal(${m.id})" title="View Complete Medicine Details">
+                            👁 Details
+                        </button>
+                        <button class="btn btn-secondary btn-sm" onclick="openEditModal(${m.id})">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 4px; vertical-align: middle;"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                            Edit
+                        </button>
+                        <button class="btn btn-danger btn-sm" onclick="confirmDeleteMedicine(${m.id})">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 4px; vertical-align: middle;"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                            ${m.active ? 'Deactivate' : 'Delete'}
+                        </button>
+                    </div>
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    function openEditModal(id) {
+        const med = medicinesList.find(m => m.id === id);
+        if (!med) return;
+
+        document.getElementById('edit-id').value = med.id;
+        document.getElementById('edit-name').value = med.name;
+        document.getElementById('edit-sku').value = med.sku;
+        document.getElementById('edit-stock').value = med.stockQuantity;
+        document.getElementById('edit-min').value = med.minimumStock;
+        document.getElementById('edit-price').value = Number(med.unitPrice).toFixed(2);
+        document.getElementById('edit-category').value = med.category ? med.category.id : '';
+        document.getElementById('edit-expiry').value = med.expiryDate || '';
+        document.getElementById('edit-description').value = med.description || '';
+        document.getElementById('edit-rx').checked = !!med.prescriptionRequired;
+
+        document.getElementById('edit-modal').style.display = 'flex';
+    }
+
+    function closeEditModal() {
+        const modal = document.getElementById('edit-modal');
+        if (window.closeModalWithAnimation) {
+            window.closeModalWithAnimation(modal);
+        } else {
+            modal.style.display = 'none';
+        }
+    }
+
+    document.getElementById('edit-modal').addEventListener('click', function(e) {
+        if (e.target === this) closeEditModal();
+    });
+
+    let pendingDeleteId = null;
+
+    function confirmDeleteMedicine(id) {
+        const med = medicinesList.find(m => m.id === id);
+        if (!med) return;
+        pendingDeleteId = id;
+        document.getElementById('delete-med-name').textContent = med.name + ' (' + med.sku + ')';
+        if (window.openModalWithAnimation) {
+            window.openModalWithAnimation(document.getElementById('delete-modal'));
+        } else {
+            document.getElementById('delete-modal').style.display = 'flex';
+        }
+    }
+
+    function closeDeleteModal() {
+        pendingDeleteId = null;
+        const modal = document.getElementById('delete-modal');
+        if (window.closeModalWithAnimation) {
+            window.closeModalWithAnimation(modal);
+        } else {
+            modal.style.display = 'none';
+        }
+    }
+
+    document.getElementById('delete-modal').addEventListener('click', function(e) {
+        if (e.target === this) closeDeleteModal();
+    });
+
+    async function executeDeleteMedicine() {
+        if (!pendingDeleteId) return;
+        const btn = document.getElementById('delete-submit-btn');
+        btn.disabled = true;
+        btn.textContent = 'Processing...';
+
+        try {
+            const res = await fetch(`/api/inventory/${pendingDeleteId}`, {
+                method: 'DELETE',
+                headers: { 'Content-Type': 'application/json' }
+            });
+
+            if (res.ok) {
+                showToast('Medicine successfully deleted/deactivated from catalog.', true);
+                closeDeleteModal();
+                loadMedicines();
+            } else {
+                let errorMsg = 'Failed to delete medicine.';
+                try {
+                    const errData = await res.json();
+                    if (errData.message) errorMsg = errData.message;
+                } catch (_) {}
+                showToast(errorMsg, false);
+            }
+        } catch (err) {
+            showToast('Network error while deleting medicine.', false);
+        } finally {
+            btn.disabled = false;
+            btn.textContent = 'Confirm Delete';
+        }
+    }
+
+    document.getElementById('edit-medicine-form').onsubmit = async e => {
+        e.preventDefault();
+        const id = document.getElementById('edit-id').value;
+        const btn = document.getElementById('edit-submit-btn');
+        btn.disabled = true;
+        btn.textContent = 'Saving...';
+
+        const categoryVal = document.getElementById('edit-category').value;
+        const expiryVal = document.getElementById('edit-expiry').value;
+        const descVal = document.getElementById('edit-description').value;
+
+        try {
+            const res = await fetch(`/api/inventory/${id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    name: document.getElementById('edit-name').value.trim(),
+                    sku: document.getElementById('edit-sku').value.trim(),
+                    stockQuantity: Number(document.getElementById('edit-stock').value),
+                    minimumStock: Number(document.getElementById('edit-min').value),
+                    unitPrice: Number(document.getElementById('edit-price').value),
+                    categoryId: categoryVal ? Number(categoryVal) : null,
+                    expiryDate: expiryVal ? expiryVal : null,
+                    description: descVal ? descVal.trim() : null,
+                    prescriptionRequired: document.getElementById('edit-rx').checked
+                })
+            });
+
+            if (res.ok) {
+                const updatedMed = await res.json();
+                const imageFile = document.getElementById('edit-image-file').files[0];
+                if (imageFile) {
+                    const imgFormData = new FormData();
+                    imgFormData.append('file', imageFile);
+                    await fetch(`/api/pharmacist/medicines/${id}/image`, {
+                        method: 'POST',
+                        body: imgFormData
+                    });
+                }
+                showToast('Medication details updated successfully.', true);
+                closeEditModal();
+                loadMedicines();
+            } else {
+                const err = await res.json();
+                showToast(err.message || 'Failed to update medicine.', false);
+            }
+        } catch (err) {
+            showToast('Network error while updating medicine.', false);
+        } finally {
+            btn.disabled = false;
+            btn.textContent = 'Save Changes';
+            document.getElementById('edit-image-file').value = '';
+        }
+    };
+
+    document.getElementById('medicine-form').onsubmit = async e => {
+        e.preventDefault();
+        const f = new FormData(e.target);
+        const categoryVal = f.get('categoryId');
+        const expiryVal = f.get('expiryDate');
+        const descVal = f.get('description');
+        const rxVal = document.getElementById('add-rx').checked;
+
+        try {
+            const r = await fetch('/api/inventory', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    name: f.get('name').trim(),
+                    sku: f.get('sku').trim(),
+                    stockQuantity: Number(f.get('stockQuantity')),
+                    minimumStock: Number(f.get('minimumStock')),
+                    unitPrice: Number(f.get('unitPrice')),
+                    categoryId: categoryVal ? Number(categoryVal) : null,
+                    expiryDate: expiryVal ? expiryVal : null,
+                    description: descVal ? descVal.trim() : null,
+                    prescriptionRequired: rxVal
+                })
+            });
+            if (r.ok) {
+                const newMed = await r.json();
+                const imageFile = document.getElementById('add-image-file').files[0];
+                if (imageFile) {
+                    const imgFormData = new FormData();
+                    imgFormData.append('file', imageFile);
+                    await fetch(`/api/pharmacist/medicines/${newMed.id}/image`, {
+                        method: 'POST',
+                        body: imgFormData
+                    });
+                }
+                showToast('Medicine successfully added to catalog with initial batch.', true);
+                e.target.reset();
+                document.getElementById('add-image-file').value = '';
+                document.getElementById('add-image-preview').src = catalogImageFor('');
+                loadMedicines();
+            } else {
+                const err = await r.json();
+                showToast(err.message || 'Error creating medicine.', false);
+            }
+        } catch (err) {
+            showToast('Network error adding medicine.', false);
+        }
+    };
+
+    document.getElementById('add-name').addEventListener('input', event => {
+        document.getElementById('add-image-preview').src = catalogImageFor(event.target.value);
+    });
+
+    /* ── View Medicine Details Modal (US15) ── */
+    async function openViewDetailsModal(id) {
+        const modal = document.getElementById('view-medicine-modal');
+        modal.style.display = 'flex';
+        document.getElementById('view-loading').style.display = 'block';
+        document.getElementById('view-content').style.display = 'none';
+        document.getElementById('view-error').style.display = 'none';
+
+        try {
+            const res = await fetch(`/api/inventory/${id}/details`);
+            if (!res.ok) {
+                if (res.status === 403) {
+                    throw new Error('Access forbidden: only authorized staff can view medicine details.');
+                } else if (res.status === 404) {
+                    throw new Error('Medicine not found in catalog.');
+                }
+                throw new Error('Unable to load medicine details from database.');
+            }
+            const med = await res.json();
+
+            document.getElementById('view-med-name').textContent = med.name || '-';
+            document.getElementById('view-med-category').textContent = med.categoryName || (med.category ? med.category.name : 'Uncategorized');
+            document.getElementById('view-med-sku').textContent = med.sku || '-';
+            document.getElementById('view-med-price').textContent = '$' + Number(med.price || med.unitPrice || 0).toFixed(2);
+            document.getElementById('view-med-stock').textContent = (med.availableStock !== undefined ? med.availableStock : med.stockQuantity) + ' units';
+            document.getElementById('view-med-min').textContent = (med.minimumStock || 0) + ' units';
+            document.getElementById('view-med-expiry').textContent = med.expiryDate || 'N/A';
+            document.getElementById('view-med-desc').textContent = med.description || 'No formulation notes provided.';
+            document.getElementById('view-med-rx').textContent = med.prescriptionRequired ? 'Prescription Required (Rx)' : 'Over-the-Counter (OTC)';
+            document.getElementById('view-med-rx').className = med.prescriptionRequired ? 'badge badge-warning' : 'badge badge-info';
+
+            // Status badge
+            const stockQty = med.availableStock !== undefined ? med.availableStock : med.stockQuantity;
+            const minStock = med.minimumStock || 0;
+            let statusBadgeClass = 'badge-success';
+            let statusText = 'IN STOCK';
+            if (!med.active) {
+                statusBadgeClass = 'badge-danger';
+                statusText = 'INACTIVE / DEACTIVATED';
+            } else if (stockQty <= 0) {
+                statusBadgeClass = 'badge-danger';
+                statusText = 'OUT OF STOCK';
+            } else if (stockQty <= minStock) {
+                statusBadgeClass = 'badge-warning';
+                statusText = 'LOW STOCK';
+            }
+            const statusElem = document.getElementById('view-med-status');
+            statusElem.className = 'badge ' + statusBadgeClass;
+            statusElem.textContent = statusText;
+
+            // Photo
+            const photoElem = document.getElementById('view-med-photo');
+            if (photoElem) {
+                photoElem.src = med.imageUrl || '/images/medicines/generic-medicine.png';
+                photoElem.alt = med.name || 'Medicine photo';
+            }
+
+            // Batches (Separate display from MySQL with Expiry Status badges: EXPIRED, EXPIRING SOON, VALID)
+            const batchesTbody = document.getElementById('view-batches-tbody');
+            const noBatchesAlert = document.getElementById('view-no-batches');
+            const batchesTableWrap = document.getElementById('view-batches-table-wrap');
+            const batchesCountElem = document.getElementById('view-batches-count');
+
+            const batches = med.batches || [];
+            batchesCountElem.textContent = `${batches.length} Batch${batches.length === 1 ? '' : 'es'}`;
+
+            if (batches.length === 0) {
+                batchesTableWrap.style.display = 'none';
+                noBatchesAlert.style.display = 'block';
+            } else {
+                batchesTableWrap.style.display = 'block';
+                noBatchesAlert.style.display = 'none';
+                batchesTbody.innerHTML = batches.map(b => {
+                    const isBatchExpired = (b.expiryStatus === 'EXPIRED') || (b.expiryDate && new Date(b.expiryDate) < new Date());
+                    const isExpiringSoon = (b.expiryStatus === 'EXPIRING_SOON');
+                    let expiryBadgeClass = 'badge-success';
+                    let expiryText = 'VALID';
+                    if (isBatchExpired) {
+                        expiryBadgeClass = 'badge-danger';
+                        expiryText = 'EXPIRED';
+                    } else if (isExpiringSoon) {
+                        expiryBadgeClass = 'badge-warning';
+                        expiryText = 'EXPIRING SOON';
+                    }
+
+                    return `
+                        <tr>
+                            <td>
+                                <strong style="font-family: var(--font-mono); color: var(--primary); font-size: 13px;">${b.batchNumber}</strong>
+                            </td>
+                            <td>
+                                <strong style="color: ${b.quantity <= 0 ? 'var(--text-muted)' : (isBatchExpired ? 'var(--danger)' : 'var(--text-main)')}; font-size: 14px;">${b.quantity}</strong>
+                                <span style="font-size: 12px; color: var(--text-muted);">/ ${b.initialQuantity || b.quantity} units</span>
+                            </td>
+                            <td>
+                                <span style="font-family: var(--font-mono); font-size: 13px; color: ${isBatchExpired ? 'var(--danger)' : 'var(--text-main)'}; font-weight: ${isBatchExpired ? '700' : '500'};">
+                                    ${b.expiryDate || 'N/A'}
+                                </span>
+                            </td>
+                            <td>
+                                <span class="badge ${expiryBadgeClass}">${expiryText}</span>
+                            </td>
+                            <td>${b.supplier ? b.supplier : '<span style="color: var(--text-muted); font-style: italic;">Not specified</span>'}</td>
+                            <td>${b.receivedAt ? b.receivedAt.replace('T', ' ').substring(0, 16) : '-'}</td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            document.getElementById('view-loading').style.display = 'none';
+            document.getElementById('view-content').style.display = 'block';
+        } catch (err) {
+            document.getElementById('view-loading').style.display = 'none';
+            const errElem = document.getElementById('view-error');
+            errElem.textContent = err.message || 'Failed to load medicine details.';
+            errElem.style.display = 'block';
+        }
+    }
+
+    function closeViewDetailsModal() {
+        document.getElementById('view-medicine-modal').style.display = 'none';
+    }
+
+    document.getElementById('view-medicine-modal').addEventListener('click', function(e) {
+        if (e.target === this) closeViewDetailsModal();
+    });
+
+    loadMedicines();
+
+</script>
+    <div th:replace="~{fragments :: footer}"></div>
+</body>
+</html>

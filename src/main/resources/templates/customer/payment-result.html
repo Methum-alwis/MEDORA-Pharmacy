@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Payment Status | Northstar Pharmacy</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="stylesheet" th:href="@{/css/customer-store.css}">
+    <link rel="icon" type="image/png" th:href="@{/images/favicon.png}">
+    <style>
+        .result-container {
+            max-width: 640px;
+            margin: 40px auto;
+            text-align: center;
+        }
+        .status-icon-circle {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 24px;
+        }
+        .status-icon-success {
+            background: #dcfce7;
+            color: #15803d;
+        }
+        .status-icon-pending {
+            background: #fef3c7;
+            color: #b45309;
+        }
+        .status-icon-cancelled {
+            background: #f1f5f9;
+            color: #475569;
+        }
+        .status-icon-failed {
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+        .detail-tile {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+            font-size: 14px;
+        }
+        .detail-tile:last-child {
+            border-bottom: none;
+        }
+    </style>
+</head>
+<body class="customer-page">
+<div class="app-container">
+    <div th:replace="~{fragments :: customerSidebar('orders')}"></div>
+    <div class="main-wrapper">
+        <div th:replace="~{fragments :: topbar('Payment Status')}"></div>
+        <main class="content-body">
+            
+            <div class="result-container">
+
+                <!-- 1. SUCCESS STATE -->
+                <div th:if="${paymentStatus != null and paymentStatus.isPaid()}" class="card-panel" style="padding: 48px 36px;">
+                    <div class="status-icon-circle status-icon-success">
+                        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                    </div>
+                    
+                    <h1 style="font-size: 28px; font-weight: 800; color: #15803d; margin-bottom: 8px;">Payment Successful</h1>
+                    <p style="color: var(--text-muted); font-size: 15px; margin-bottom: 32px;" th:text="${paymentStatus.message()}">
+                        Thank you for your purchase! Your payment has been verified and your medicines are being prepared.
+                    </p>
+
+                    <div style="background: #f8fafc; border: 1px solid var(--border); border-radius: var(--radius-md); margin-bottom: 32px; text-align: left;">
+                        <div class="detail-tile">
+                            <span style="color: var(--text-muted);">Order Reference</span>
+                            <strong th:text="${paymentStatus.orderReference()}">ORD-0001</strong>
+                        </div>
+                        <div class="detail-tile">
+                            <span style="color: var(--text-muted);">Payment Status</span>
+                            <span style="color: #15803d; font-weight: 700;">Paid</span>
+                        </div>
+                        <div class="detail-tile">
+                            <span style="color: var(--text-muted);">Payment Method</span>
+                            <strong th:text="${paymentStatus.paymentMethod() == 'CARD' ? 'Credit / Debit Card (PayHere)' : paymentStatus.paymentMethod()}">Card</strong>
+                        </div>
+                        <div th:if="${paymentStatus.transactionReference() != null}" class="detail-tile">
+                            <span style="color: var(--text-muted);">Transaction Ref</span>
+                            <code th:text="${paymentStatus.transactionReference()}" style="font-size: 13px; font-weight: 700;">PAY-123456</code>
+                        </div>
+                        <div class="detail-tile">
+                            <span style="color: var(--text-muted);">Total Amount</span>
+                            <strong style="color: var(--primary); font-size: 16px;" th:text="${'LKR ' + #numbers.formatDecimal(paymentStatus.amount(), 1, 'COMMA', 2, 'POINT')}">LKR 0.00</strong>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
+                        <a th:href="@{'/customer/receipt/' + ${paymentStatus.orderId()}}" class="btn btn-primary" style="height: 46px; display: inline-flex; align-items: center; justify-content: center; padding: 0 24px;">View Official Receipt</a>
+                        <a href="/customer/orders" class="btn btn-secondary" style="height: 46px; display: inline-flex; align-items: center; justify-content: center; padding: 0 20px;">My Orders</a>
+                        <a href="/customer/medicines" class="btn btn-secondary" style="height: 46px; display: inline-flex; align-items: center; justify-content: center; padding: 0 20px;">Continue Shopping</a>
+                    </div>
+                </div>
+
+                <!-- 2. CANCELLED STATE -->
+                <div th:if="${paymentStatus != null and !paymentStatus.isPaid() and (paymentStatus.paymentStatus() == 'CANCELLED' or returnStatus == 'CANCELLED')}" class="card-panel" style="padding: 48px 36px;">
+                    <div class="status-icon-circle status-icon-cancelled">
+                        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                    </div>
+                    
+                    <h1 style="font-size: 28px; font-weight: 800; color: #475569; margin-bottom: 8px;">Payment Cancelled</h1>
+                    <p style="color: var(--text-muted); font-size: 15px; margin-bottom: 32px;">
+                        The payment session was cancelled before completing. Your order has been saved as pending.
+                    </p>
+
+                    <div style="background: #f8fafc; border: 1px solid var(--border); border-radius: var(--radius-md); margin-bottom: 32px; text-align: left;">
+                        <div class="detail-tile">
+                            <span style="color: var(--text-muted);">Order Reference</span>
+                            <strong th:text="${paymentStatus.orderReference()}">ORD-0001</strong>
+                        </div>
+                        <div class="detail-tile">
+                            <span style="color: var(--text-muted);">Payment Status</span>
+                            <span style="color: #64748b; font-weight: 700;">Cancelled</span>
+                        </div>
+                        <div class="detail-tile">
+                            <span style="color: var(--text-muted);">Total Due</span>
+                            <strong style="color: var(--primary);" th:text="${'LKR ' + #numbers.formatDecimal(paymentStatus.amount(), 1, 'COMMA', 2, 'POINT')}">LKR 0.00</strong>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
+                        <a th:href="@{'/customer/payment?orderId=' + ${paymentStatus.orderId()} + '&method=CARD'}" class="btn btn-primary" style="height: 46px; display: inline-flex; align-items: center; justify-content: center; padding: 0 24px;">Retry Payment</a>
+                        <a href="/customer/orders" class="btn btn-secondary" style="height: 46px; display: inline-flex; align-items: center; justify-content: center; padding: 0 20px;">View Orders</a>
+                    </div>
+                </div>
+
+                <!-- 3. FAILED STATE -->
+                <div th:if="${paymentStatus != null and !paymentStatus.isPaid() and paymentStatus.paymentStatus() == 'FAILED' and returnStatus != 'CANCELLED'}" class="card-panel" style="padding: 48px 36px;">
+                    <div class="status-icon-circle status-icon-failed">
+                        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                    </div>
+                    
+                    <h1 style="font-size: 28px; font-weight: 800; color: #b91c1c; margin-bottom: 8px;">Payment Failed</h1>
+                    <p style="color: var(--text-muted); font-size: 15px; margin-bottom: 32px;">
+                        The payment could not be authorized. Please check your card balance or attempt payment with another card.
+                    </p>
+
+                    <div style="background: #f8fafc; border: 1px solid var(--border); border-radius: var(--radius-md); margin-bottom: 32px; text-align: left;">
+                        <div class="detail-tile">
+                            <span style="color: var(--text-muted);">Order Reference</span>
+                            <strong th:text="${paymentStatus.orderReference()}">ORD-0001</strong>
+                        </div>
+                        <div class="detail-tile">
+                            <span style="color: var(--text-muted);">Payment Status</span>
+                            <span style="color: #b91c1c; font-weight: 700;">Failed</span>
+                        </div>
+                        <div class="detail-tile">
+                            <span style="color: var(--text-muted);">Total Due</span>
+                            <strong style="color: var(--primary);" th:text="${'LKR ' + #numbers.formatDecimal(paymentStatus.amount(), 1, 'COMMA', 2, 'POINT')}">LKR 0.00</strong>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
+                        <a th:href="@{'/customer/payment?orderId=' + ${paymentStatus.orderId()} + '&method=CARD'}" class="btn btn-primary" style="height: 46px; display: inline-flex; align-items: center; justify-content: center; padding: 0 24px;">Retry Card Payment</a>
+                        <a th:href="@{'/customer/payment?orderId=' + ${paymentStatus.orderId()} + '&method=CASH'}" class="btn btn-secondary" style="height: 46px; display: inline-flex; align-items: center; justify-content: center; padding: 0 20px;">Pay via Cash on Pick-up</a>
+                    </div>
+                </div>
+
+                <!-- 4. PENDING STATE -->
+                <div th:if="${paymentStatus != null and !paymentStatus.isPaid() and paymentStatus.paymentStatus() == 'PENDING' and returnStatus != 'CANCELLED'}" class="card-panel" style="padding: 48px 36px;">
+                    <div class="status-icon-circle status-icon-pending">
+                        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                    </div>
+                    
+                    <h1 style="font-size: 28px; font-weight: 800; color: #b45309; margin-bottom: 8px;">Payment Pending</h1>
+                    <p style="color: var(--text-muted); font-size: 15px; margin-bottom: 32px;" id="pending-text">
+                        Your payment is awaiting confirmation from PayHere. We will update your order automatically once verified.
+                    </p>
+
+                    <div style="background: #f8fafc; border: 1px solid var(--border); border-radius: var(--radius-md); margin-bottom: 32px; text-align: left;">
+                        <div class="detail-tile">
+                            <span style="color: var(--text-muted);">Order Reference</span>
+                            <strong th:text="${paymentStatus.orderReference()}">ORD-0001</strong>
+                        </div>
+                        <div class="detail-tile">
+                            <span style="color: var(--text-muted);">Payment Status</span>
+                            <span style="color: #b45309; font-weight: 700;" id="status-pill">Pending Confirmation</span>
+                        </div>
+                        <div class="detail-tile">
+                            <span style="color: var(--text-muted);">Amount Due</span>
+                            <strong style="color: var(--primary);" th:text="${'LKR ' + #numbers.formatDecimal(paymentStatus.amount(), 1, 'COMMA', 2, 'POINT')}">LKR 0.00</strong>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
+                        <button type="button" onclick="location.reload()" class="btn btn-primary" style="height: 46px; display: inline-flex; align-items: center; justify-content: center; padding: 0 24px;">Refresh Status</button>
+                        <a href="/customer/orders" class="btn btn-secondary" style="height: 46px; display: inline-flex; align-items: center; justify-content: center; padding: 0 20px;">My Orders</a>
+                    </div>
+                </div>
+
+            </div>
+
+        </main>
+    </div>
+</div>
+
+<!-- Auto-poll script if status is pending -->
+<script th:if="${paymentStatus != null and !paymentStatus.isPaid() and paymentStatus.paymentStatus() == 'PENDING'}">
+    (function pollStatus() {
+        let attempts = 0;
+        const maxAttempts = 6;
+        const orderId = "[[${paymentStatus.orderId()}]]";
+        const interval = setInterval(async () => {
+            attempts++;
+            try {
+                const res = await fetch(`/api/customer/payment/status?orderId=${orderId}`);
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data && data.isPaid) {
+                        clearInterval(interval);
+                        window.location.reload();
+                    }
+                }
+            } catch (e) {
+                console.warn("Status check error:", e);
+            }
+            if (attempts >= maxAttempts) {
+                clearInterval(interval);
+            }
+        }, 2500);
+    })();
+</script>
+
+<div th:replace="~{fragments :: footer}"></div>
+</body>
+</html>

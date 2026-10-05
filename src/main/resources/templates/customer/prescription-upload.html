@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Upload Prescription | Northstar Pharmacy</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}"><link rel="icon" type="image/png" th:href="@{/images/favicon.png}">
+</head>
+<body class="customer-page">
+<div class="app-container"><div th:replace="~{fragments :: customerSidebar('prescriptions')}"></div><div class="main-wrapper"><div th:replace="~{fragments :: topbar('Upload Prescription')}"></div>
+<main class="content-body"><div class="page-header"><span class="eyebrow">PRESCRIPTION SERVICE</span><h1>Upload your prescription</h1><p>Share your prescription securely so an authorized pharmacist can review it.</p></div><div id="customer-upload-message" class="alert-box" hidden role="status"></div><section class="customer-upload-layout"><div class="customer-panel"><form id="customer-prescription-form" class="form-stack" enctype="multipart/form-data"><div class="upload-dropzone"><span class="upload-symbol">↑</span><strong>Choose a prescription file</strong><small>PDF, JPG, JPEG, or PNG</small><input class="input-control" name="file" type="file" accept=".pdf,.jpg,.jpeg,.png" required></div><div class="form-group"><label for="doctorName">Prescribing doctor or clinic</label><input class="input-control" id="doctorName" name="doctorName" maxlength="120" placeholder="Optional"></div><div class="form-group"><label for="notes">Notes for the pharmacist</label><textarea class="textarea-control" id="notes" name="notes" maxlength="1000" placeholder="Add any helpful context"></textarea></div><button class="btn btn-primary" type="submit">Upload prescription</button></form></div></section></main></div></div>
+<script th:src="@{/js/customer.js}" defer></script><div th:replace="~{fragments :: footer}"></div>
+</body></html>

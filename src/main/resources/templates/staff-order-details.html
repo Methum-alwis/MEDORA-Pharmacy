@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Order Details | Northstar Pharmacy</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<div class="app-container">
+    <div th:replace="~{fragments :: sidebar('orders')}"></div>
+    <div class="main-wrapper">
+        <div th:replace="~{fragments :: topbar('Order Details')}"></div>
+        <main class="content-body">
+            <div class="page-header">
+                <a th:href="@{/orders}" class="back-link">Back to customer orders</a>
+                <h1 id="order-title">Order details</h1>
+                <p id="order-status">Loading order details...</p>
+            </div>
+            <div id="order-error" class="error-state" hidden role="alert"></div>
+            <div id="toast" style="display: none;" class="alert-box"></div>
+
+            <section id="order-detail" class="card-panel" hidden>
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px; border-bottom: 1px solid var(--border); padding-bottom: 16px; margin-bottom: 20px;">
+                    <div>
+                        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 6px;">
+                            <span id="order-type-badge" class="badge badge-info">ORDER</span>
+                            <span id="order-status-badge" class="badge badge-warning">PENDING</span>
+                            <span id="payment-status-badge" class="badge badge-secondary">UNPAID</span>
+                        </div>
+                        <h2 style="margin: 0; font-size: 20px;" id="order-heading">#ORD-0000</h2>
+                        <small id="order-date-text" style="color: var(--text-muted);"></small>
+                    </div>
+
+                    <div id="status-action-bar" style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                        <button id="btn-confirm" class="btn btn-primary btn-sm" onclick="applyStatus('CONFIRMED')">Confirm Order</button>
+                        <button id="btn-process" class="btn btn-secondary btn-sm" onclick="applyStatus('PROCESSING')">Mark Processing</button>
+                        <button id="btn-ready" class="btn btn-info btn-sm" onclick="applyStatus('READY')">Mark Ready</button>
+                        <button id="btn-dispense" class="btn btn-success btn-sm" onclick="dispenseOrder()">Dispense / Complete</button>
+                        <button id="btn-cancel" class="btn btn-danger btn-sm" onclick="cancelOrder()">Cancel</button>
+                    </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; margin-bottom: 24px;">
+                    <!-- Customer Details Card -->
+                    <div style="background: var(--bg-surface, #f8fafc); padding: 16px; border-radius: 8px; border: 1px solid var(--border);">
+                        <div style="font-size: 11px; text-transform: uppercase; font-weight: 600; color: var(--text-muted); margin-bottom: 6px;">Customer Details</div>
+                        <div id="customer-name" style="font-size: 16px; font-weight: 600; color: var(--text-main);"></div>
+                        <div id="customer-contact" style="font-size: 13px; color: var(--text-muted); margin-top: 4px;"></div>
+                        <div id="customer-phone" style="font-size: 13px; color: var(--text-muted);"></div>
+                    </div>
+
+                    <!-- Prescription Card (If applicable) -->
+                    <div id="prescription-card" style="display: none; background: #fffbeb; padding: 16px; border-radius: 8px; border: 1px solid #fef3c7;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                            <span style="font-size: 11px; text-transform: uppercase; font-weight: 600; color: #b45309;">Linked Prescription</span>
+                            <span id="prescription-status-badge" class="badge badge-warning">PENDING</span>
+                        </div>
+                        <div id="prescription-id-text" style="font-weight: 700; color: #92400e; font-size: 15px;"></div>
+                        <div id="prescription-doctor" style="font-size: 13px; color: #78350f; margin-top: 2px;"></div>
+                        <div id="prescription-image-wrapper" style="margin-top: 10px; display: flex; gap: 10px; align-items: center;">
+                            <img id="prescription-img" src="" alt="Prescription Scan" style="width: 60px; height: 60px; object-fit: cover; border-radius: 4px; border: 1px solid #d97706;" onerror="this.src='/images/generic-medicine.png'">
+                            <a id="prescription-file-link" href="#" target="_blank" class="btn btn-secondary btn-sm" style="font-size: 12px;">View Uploaded File</a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Ordered Medicines Table -->
+                <div class="panel-header"><h2>Ordered Medicines</h2></div>
+                <div class="table-responsive">
+                    <table class="custom-table">
+                        <thead>
+                            <tr>
+                                <th>Medicine</th>
+                                <th style="text-align: center; width: 90px;">Quantity</th>
+                                <th style="text-align: right; width: 110px;">Unit Price</th>
+                                <th style="text-align: right; width: 120px;">Subtotal</th>
+                            </tr>
+                        </thead>
+                        <tbody id="items"></tbody>
+                        <tfoot>
+                            <tr>
+                                <td colspan="3" style="text-align: right; font-weight: 600; padding: 12px;">Order Total:</td>
+                                <td style="text-align: right; font-weight: 700; font-size: 18px; color: var(--primary); padding: 12px;">$<span id="total">0.00</span></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+
+                <div id="order-notes-box" style="margin-top: 16px; padding: 12px; background: var(--bg-surface, #f8fafc); border-radius: 6px; border: 1px solid var(--border); font-size: 13px; display: none;">
+                    <strong>Order Notes:</strong> <span id="order-notes"></span>
+                </div>
+            </section>
+        </main>
+    </div>
+</div>
+<script>
+    const orderId = window.location.pathname.split('/').filter(Boolean).pop();
+    const toast = document.getElementById('toast');
+
+    function showToast(msg, isSuccess) {
+        toast.textContent = msg;
+        toast.className = 'alert-box ' + (isSuccess ? 'alert-success' : 'alert-error');
+        toast.style.display = 'flex';
+        setTimeout(() => { toast.style.display = 'none'; }, 4500);
+    }
+
+    async function loadOrder() {
+        try {
+            const response = await fetch('/api/orders/' + encodeURIComponent(orderId) + '/summary');
+            if (!response.ok) throw new Error('Order not found.');
+            const order = await response.json();
+
+            document.getElementById('order-title').textContent = (order.orderNumber || 'Order #' + order.id);
+            document.getElementById('order-heading').textContent = (order.orderNumber || 'Order #' + order.id);
+            document.getElementById('order-status').textContent = 'Order Status: ' + order.orderStatus;
+
+            // Badges
+            const isPrescription = order.orderType === 'PRESCRIPTION';
+            const typeBadge = document.getElementById('order-type-badge');
+            typeBadge.textContent = isPrescription ? 'PRESCRIPTION ORDER' : 'NORMAL ORDER';
+            typeBadge.className = isPrescription ? 'badge badge-info' : 'badge badge-secondary';
+
+            const statusBadge = document.getElementById('order-status-badge');
+            statusBadge.textContent = order.orderStatus;
+            statusBadge.className = 'badge ' + (order.orderStatus === 'DISPENSED' || order.orderStatus === 'COMPLETED' ? 'badge-success' : (order.orderStatus === 'CANCELLED' ? 'badge-danger' : 'badge-warning'));
+
+            const payBadge = document.getElementById('payment-status-badge');
+            payBadge.textContent = order.paymentStatus || 'UNPAID';
+            payBadge.className = 'badge ' + (order.paymentStatus === 'PAID' ? 'badge-success' : 'badge-secondary');
+
+            // Customer
+            document.getElementById('customer-name').textContent = order.customerName || order.customerUsername || 'Customer';
+            document.getElementById('customer-contact').textContent = 'Email: ' + (order.customerEmail || 'N/A') + ' | Username: @' + (order.customerUsername || 'N/A');
+            document.getElementById('customer-phone').textContent = 'Phone: ' + (order.customerPhone || 'N/A');
+            document.getElementById('order-date-text').textContent = 'Placed: ' + (order.createdAt ? new Date(order.createdAt).toLocaleString() : '-');
+
+            // Prescription Card
+            const rxCard = document.getElementById('prescription-card');
+            if (isPrescription && order.prescriptionId) {
+                rxCard.style.display = 'block';
+                document.getElementById('prescription-id-text').textContent = 'RX-' + String(order.prescriptionId).padStart(4, '0');
+                document.getElementById('prescription-doctor').textContent = order.doctorName ? 'Prescribed by ' + order.doctorName : 'Doctor not specified';
+                document.getElementById('prescription-status-badge').textContent = order.prescriptionStatus || 'PENDING';
+                document.getElementById('prescription-img').src = '/api/prescriptions/' + order.prescriptionId + '/file';
+                document.getElementById('prescription-file-link').href = '/api/prescriptions/' + order.prescriptionId + '/file';
+            } else {
+                rxCard.style.display = 'none';
+            }
+
+            // Items
+            const items = order.items || [];
+            document.getElementById('items').innerHTML = items.length === 0
+                ? '<tr><td colspan="4" style="text-align: center; color: var(--text-muted); padding: 20px;">No items in this order.</td></tr>'
+                : items.map(item => {
+                    const price = Number(item.unitPrice || 0);
+                    const sub = Number(item.subtotal || price * item.quantity);
+                    return `
+                        <tr>
+                            <td><strong style="color: var(--text-main);">${item.medicineName || 'Medicine'}</strong></td>
+                            <td style="text-align: center;">${item.quantity}</td>
+                            <td style="text-align: right;">$${price.toFixed(2)}</td>
+                            <td style="text-align: right;"><strong>$${sub.toFixed(2)}</strong></td>
+                        </tr>
+                    `;
+                }).join('');
+
+            document.getElementById('total').textContent = Number(order.total || 0).toFixed(2);
+
+            // Notes
+            if (order.notes && order.notes.trim()) {
+                document.getElementById('order-notes').textContent = order.notes;
+                document.getElementById('order-notes-box').style.display = 'block';
+            }
+
+            // Button visibility based on status
+            const isCompleted = order.orderStatus === 'DISPENSED' || order.orderStatus === 'COMPLETED' || order.orderStatus === 'CANCELLED';
+            document.getElementById('status-action-bar').style.display = isCompleted ? 'none' : 'flex';
+            if (!isCompleted) {
+                document.getElementById('btn-confirm').style.display = (order.orderStatus === 'PENDING' || order.orderStatus === 'NEW') ? 'inline-block' : 'none';
+                document.getElementById('btn-process').style.display = (order.orderStatus === 'CONFIRMED') ? 'inline-block' : 'none';
+                document.getElementById('btn-ready').style.display = (order.orderStatus === 'PROCESSING') ? 'inline-block' : 'none';
+                document.getElementById('btn-dispense').style.display = (order.orderStatus === 'READY') ? 'inline-block' : 'none';
+            }
+
+            document.getElementById('order-detail').hidden = false;
+        } catch (error) {
+            const element = document.getElementById('order-error');
+            element.textContent = error.message;
+            element.hidden = false;
+            document.getElementById('order-status').textContent = '';
+        }
+    }
+
+    async function applyStatus(newStatus) {
+        try {
+            const res = await fetch(`/api/orders/${orderId}/status`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ status: newStatus })
+            });
+            if (res.ok) {
+                showToast(`Order status updated to ${newStatus}.`, true);
+                loadOrder();
+            } else {
+                const err = await res.json();
+                showToast(err.message || 'Status update failed.', false);
+            }
+        } catch (e) {
+            showToast('Network error updating status.', false);
+        }
+    }
+
+    async function dispenseOrder() {
+        try {
+            const res = await fetch(`/api/orders/${orderId}/dispense`, { method: 'POST' });
+            if (res.ok) {
+                showToast(`Order #${orderId} dispensed and completed.`, true);
+                loadOrder();
+            } else {
+                const err = await res.json();
+                showToast(err.message || 'Dispense failed.', false);
+            }
+        } catch (e) {
+            showToast('Network error dispensing order.', false);
+        }
+    }
+
+    async function cancelOrder() {
+        if (!confirm('Are you sure you want to cancel this order?')) return;
+        try {
+            const res = await fetch(`/api/orders/${orderId}/cancel`, { method: 'PUT' });
+            if (res.ok) {
+                showToast(`Order #${orderId} cancelled.`, true);
+                loadOrder();
+            } else {
+                const err = await res.json();
+                showToast(err.message || 'Cancel failed.', false);
+            }
+        } catch (e) {
+            showToast('Network error cancelling order.', false);
+        }
+    }
+
+    loadOrder();
+</script>
+<div th:replace="~{fragments :: footer}"></div>
+</body>
+</html>

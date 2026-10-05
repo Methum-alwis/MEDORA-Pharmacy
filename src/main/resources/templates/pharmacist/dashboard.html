@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pharmacist Dashboard | Northstar Pharmacy</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<div class="app-container">
+    <div th:replace="~{fragments :: sidebar('pharmacist-dashboard')}"></div>
+    <div class="main-wrapper">
+        <div th:replace="~{fragments :: topbar('Pharmacist Dashboard')}"></div>
+        <main class="content-body">
+            <div class="page-header">
+                <h1>Pharmacist Dashboard</h1>
+                <p>Inventory, prescription verification, and dispensing activity.</p>
+            </div>
+            <div id="metrics" class="kpi-grid" aria-live="polite">
+                <div class="kpi-card"><div class="kpi-info"><span>Total Medicines</span><h3 id="totalMedicines">-</h3></div></div>
+                <div class="kpi-card"><div class="kpi-info"><span>Low Stock</span><h3 id="lowStockMedicines">-</h3></div></div>
+                <div class="kpi-card"><div class="kpi-info"><span>Expiring Soon</span><h3 id="expiringSoon">-</h3></div></div>
+                <div class="kpi-card"><div class="kpi-info"><span>Pending Prescriptions</span><h3 id="pendingPrescriptions">-</h3></div></div>
+                <div class="kpi-card"><div class="kpi-info"><span>Ready Orders</span><h3 id="readyOrders">-</h3></div></div>
+            </div>
+            <div class="card-panel">
+                <div class="panel-header"><h2>Quick Actions</h2></div>
+                <div style="display:flex;gap:12px;flex-wrap:wrap">
+                    <a class="btn btn-primary" th:href="@{/pharmacist/medicines/add}">Add Medicine</a>
+                    <a class="btn btn-secondary" th:href="@{/pharmacist/inventory}">View Inventory</a>
+                    <a class="btn btn-secondary" th:href="@{/pharmacist/prescriptions}">View Prescriptions</a>
+                    <a class="btn btn-secondary" th:href="@{/pharmacist/orders}">View Orders</a>
+                    <a class="btn btn-secondary" th:href="@{/pharmacist/order-history}">Order History</a>
+                </div>
+            </div>
+
+            <!-- US20: Dedicated Low-Stock Medicine Shortage Alerts Panel -->
+            <div class="card-panel" id="low-stock-panel" style="margin-top: 24px;">
+                <div class="panel-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                    <div>
+                        <h2 style="display: flex; align-items: center; gap: 8px;">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--warning, #d97706)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path>
+                                <line x1="12" y1="9" x2="12" y2="13"></line>
+                                <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                            </svg>
+                            Low-Stock Shortage Alerts
+                        </h2>
+                        <p>Real-time low-stock alerts based on non-expired stock in MySQL.</p>
+                    </div>
+                    <span id="low-stock-count-badge" class="badge badge-warning" style="font-size: 13px; font-weight: 700;">0 Alerts</span>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="custom-table">
+                        <thead>
+                            <tr>
+                                <th>Medicine Name</th>
+                                <th>Available Quantity</th>
+                                <th>Low-Stock Threshold</th>
+                                <th>Low-Stock Status</th>
+                                <th style="text-align: right;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="low-stock-table-body">
+                            <tr><td colspan="5" style="text-align: center; color: var(--text-muted); padding: 18px;">Loading low-stock alerts...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<script>
+    function loadDashboardData() {
+        // Fetch KPI metrics
+        fetch('/api/pharmacist/dashboard')
+            .then(res => res.json())
+            .then(metrics => {
+                Object.entries(metrics).forEach(([key, value]) => {
+                    const el = document.getElementById(key);
+                    if (el) el.textContent = value;
+                });
+            })
+            .catch(err => console.error('Failed to load metrics:', err));
+
+        // Fetch Low-Stock Alerts (US20)
+        fetch('/api/pharmacist/alerts/low-stock')
+            .then(res => res.json())
+            .then(alerts => {
+                const tbody = document.getElementById('low-stock-table-body');
+                const badge = document.getElementById('low-stock-count-badge');
+                if (!tbody) return;
+
+                if (!alerts || alerts.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: var(--success); font-weight: 600; padding: 24px;">✓ All medicines are adequately stocked above reorder thresholds.</td></tr>';
+                    if (badge) {
+                        badge.textContent = '0 Alerts';
+                        badge.className = 'badge badge-success';
+                    }
+                    return;
+                }
+
+                if (badge) {
+                    badge.textContent = alerts.length + ' Alert' + (alerts.length > 1 ? 's' : '');
+                    badge.className = 'badge badge-warning';
+                }
+
+                tbody.innerHTML = alerts.map(a => {
+                    const isOut = a.availableQuantity <= 0;
+                    const statusClass = isOut ? 'badge-danger' : 'badge-warning';
+                    const statusLabel = isOut ? 'OUT OF STOCK' : 'LOW STOCK';
+                    const qtyColor = isOut ? 'var(--danger)' : 'var(--warning)';
+
+                    return `<tr>
+                        <td>
+                            <strong style="color: var(--text-main); font-size: 14px;">${escapeHtml(a.name || a.medicineName)}</strong>
+                            <div style="font-size: 12px; color: var(--text-muted); font-family: var(--font-mono);">${escapeHtml(a.sku || '')}</div>
+                        </td>
+                        <td>
+                            <strong style="font-size: 16px; color: ${qtyColor};">${a.availableQuantity}</strong>
+                            <small style="color: var(--text-muted);"> units (non-expired)</small>
+                        </td>
+                        <td>
+                            <span style="font-weight: 600;">${a.minimumStock || a.threshold}</span>
+                            <small style="color: var(--text-muted);"> units</small>
+                        </td>
+                        <td>
+                            <span class="badge ${statusClass}">${statusLabel}</span>
+                        </td>
+                        <td style="text-align: right;">
+                            <a class="btn btn-sm btn-primary" href="/pharmacist/inventory">Restock</a>
+                        </td>
+                    </tr>`;
+                }).join('');
+            })
+            .catch(err => {
+                const tbody = document.getElementById('low-stock-table-body');
+                if (tbody) {
+                    tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: var(--danger); padding: 16px;">Failed to load low-stock alerts.</td></tr>';
+                }
+            });
+    }
+
+    function escapeHtml(str) {
+        if (!str) return '';
+        return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    loadDashboardData();
+</script>
+</body>
+</html>

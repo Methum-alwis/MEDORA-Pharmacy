@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>All Prescriptions | Northstar Pharmacy</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<div class="app-container">
+    <div th:replace="~{fragments :: sidebar('prescriptions')}"></div>
+    <div class="main-wrapper">
+        <div th:replace="~{fragments :: topbar('Prescription Records')}"></div>
+        <main class="content-body">
+            <div class="page-header">
+                <h1>All Prescriptions</h1>
+                <p>Monitor prescription records, select prescription medicines, verify clinical validity, and confirm orders.</p>
+            </div>
+
+            <!-- Workspace Sub-navigation -->
+            <div class="admin-subnav" style="display: flex; gap: 10px; margin: 0 0 24px 0; padding-bottom: 14px; border-bottom: 1px solid var(--border); flex-wrap: wrap;">
+                <a th:href="@{/admin/users}" class="btn btn-secondary btn-sm" style="display: inline-flex; align-items: center; gap: 6px;">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                    <span>Staff Accounts Directory</span>
+                </a>
+                <a th:href="@{/admin/prescriptions}" class="btn btn-primary btn-sm" style="display: inline-flex; align-items: center; gap: 6px;">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+                    <span>Customer Prescriptions Queue</span>
+                </a>
+                <a th:href="@{/admin/activity-logs}" class="btn btn-secondary btn-sm" style="display: inline-flex; align-items: center; gap: 6px;">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+                    <span>System Activity Logs</span>
+                </a>
+            </div>
+            
+            <div class="card-panel">
+                <div class="panel-header" style="flex-wrap: wrap; gap: 12px;">
+                    <div>
+                        <h2>Prescription Ledger</h2>
+                        <p style="margin: 0; font-size: 13px; color: var(--text-muted);">Search prescriptions by RX ID, patient, date, and status.</p>
+                    </div>
+                </div>
+
+                <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 18px;">
+                    <input id="prescriptionSearch" class="input-control" placeholder="Search RX ID, patient name, username, or email..." style="flex: 1; min-width: 240px;">
+                    <select id="statusFilter" class="select-control" style="min-width: 140px;">
+                        <option value="" selected>All Statuses</option>
+                        <option value="PENDING">Pending</option>
+                        <option value="VERIFIED">Verified</option>
+                        <option value="REJECTED">Rejected</option>
+                    </select>
+                    <input id="prescriptionFromDate" class="input-control" type="date" aria-label="From Date">
+                    <input id="prescriptionToDate" class="input-control" type="date" aria-label="To Date">
+                    <button type="button" class="btn btn-secondary" onclick="loadPrescriptions()">Search</button>
+                </div>
+                
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Customer</th>
+                            <th>Upload Date</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="prescriptionTableBody">
+                        <tr><td colspan="5" style="text-align: center;">Loading prescriptions...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Prescription View & Verification Modal -->
+            <div id="prescriptionModal" class="modal-overlay" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center;">
+                <div class="modal-content" style="background: white; padding: 24px; border-radius: 8px; width: 95%; max-width: 950px; max-height: 90vh; overflow-y: auto;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; border-bottom: 1px solid var(--border); padding-bottom: 12px;">
+                        <div>
+                            <h2 style="margin: 0;" id="modalTitle">Prescription Review</h2>
+                            <small id="modalSubTitle" style="color: var(--text-muted);"></small>
+                        </div>
+                        <button type="button" onclick="closeModal()" style="background: none; border: none; font-size: 24px; cursor: pointer; color: var(--text-muted);">&times;</button>
+                    </div>
+                    
+                    <div style="display: flex; gap: 24px; flex-wrap: wrap;">
+                        <!-- Left: Prescription Image Scan -->
+                        <div style="flex: 1; min-width: 320px;">
+                            <div style="font-weight: 600; margin-bottom: 8px; font-size: 13px; text-transform: uppercase; color: var(--text-muted);">Uploaded Prescription Scan</div>
+                            <div style="border: 1px solid var(--border); border-radius: 6px; padding: 8px; background: #f8fafc; text-align: center;">
+                                <img id="modalImage" src="" alt="Prescription" style="width: 100%; border-radius: 4px; object-fit: contain; max-height: 480px;" onerror="this.src='/images/generic-medicine.png'">
+                            </div>
+                        </div>
+
+                        <!-- Right: Prescription Metadata & Medicine Selector -->
+                        <div style="flex: 1.2; min-width: 340px; display: flex; flex-direction: column; gap: 14px;">
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; background: var(--bg-surface, #f8fafc); padding: 12px; border-radius: 6px; border: 1px solid var(--border);">
+                                <div>
+                                    <span style="font-size: 11px; color: var(--text-muted); text-transform: uppercase; font-weight: 600;">Customer</span>
+                                    <div id="modalCustomer" style="font-weight: 600; font-size: 15px; color: var(--text-main);"></div>
+                                </div>
+                                <div>
+                                    <span style="font-size: 11px; color: var(--text-muted); text-transform: uppercase; font-weight: 600;">Status</span>
+                                    <div id="modalStatus" style="margin-top: 2px;"></div>
+                                </div>
+                                <div>
+                                    <span style="font-size: 11px; color: var(--text-muted); text-transform: uppercase; font-weight: 600;">Doctor / Clinic</span>
+                                    <div id="modalDoctor" style="font-size: 13px;"></div>
+                                </div>
+                                <div>
+                                    <span style="font-size: 11px; color: var(--text-muted); text-transform: uppercase; font-weight: 600;">Related Order</span>
+                                    <div id="modalRelatedOrder" style="font-size: 13px; font-weight: 600; color: var(--primary);"></div>
+                                </div>
+                                <div style="grid-column: span 2;">
+                                    <span style="font-size: 11px; color: var(--text-muted); text-transform: uppercase; font-weight: 600;">Customer Notes</span>
+                                    <div id="modalNotes" style="font-size: 13px; white-space: pre-wrap; color: var(--text-muted);"></div>
+                                </div>
+                            </div>
+
+                            <!-- Verified / Existing Prescription Medicines View -->
+                            <div id="verifiedMedicinesSection" style="display: none;">
+                                <h3 style="font-size: 14px; margin: 0 0 8px 0; color: var(--text-main); font-weight: 600;">Prescription Medicines (Persisted in MySQL)</h3>
+                                <table class="data-table" style="width: 100%; font-size: 13px;">
+                                    <thead>
+                                        <tr>
+                                            <th>Medicine Name</th>
+                                            <th style="width: 80px; text-align: right;">Quantity</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="verifiedMedicinesTableBody"></tbody>
+                                </table>
+                                <div id="verifiedRemarksDisplay" style="margin-top: 8px; font-size: 12px; color: var(--text-muted);"></div>
+                            </div>
+
+                            <!-- Medicine Selection Section (For PENDING status) -->
+                            <div id="medicineSelectionSection" style="display: none; border-top: 1px solid var(--border); padding-top: 14px;">
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                                    <h3 style="font-size: 14px; margin: 0; color: var(--text-main); font-weight: 600;">Select Medicines from Prescription</h3>
+                                    <span style="font-size: 12px; color: var(--text-muted);">Saved to Prescription &amp; Order</span>
+                                </div>
+
+                                <div style="display: flex; gap: 8px; margin-bottom: 12px; align-items: flex-end;">
+                                    <div style="flex: 2;">
+                                        <label for="medSelect" style="display: block; font-size: 11px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; margin-bottom: 4px;">Medicine</label>
+                                        <select id="medSelect" class="input-control" style="width: 100%; font-size: 13px;">
+                                            <option value="">-- Choose Medicine --</option>
+                                        </select>
+                                    </div>
+                                    <div style="width: 80px;">
+                                        <label for="medQty" style="display: block; font-size: 11px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; margin-bottom: 4px;">Qty</label>
+                                        <input id="medQty" type="number" min="1" value="1" class="input-control" style="width: 100%; font-size: 13px; text-align: center;">
+                                    </div>
+                                    <button type="button" id="btnAddMed" class="btn btn-secondary" style="white-space: nowrap; height: 38px;">+ Add</button>
+                                </div>
+
+                                <div style="border: 1px solid var(--border); border-radius: 6px; overflow: hidden; margin-bottom: 12px;">
+                                    <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
+                                        <thead style="background: #f1f5f9; border-bottom: 1px solid var(--border);">
+                                            <tr>
+                                                <th style="padding: 6px 10px; text-align: left;">Medicine</th>
+                                                <th style="padding: 6px 10px; text-align: center; width: 60px;">Qty</th>
+                                                <th style="padding: 6px 10px; text-align: right; width: 80px;">Price</th>
+                                                <th style="padding: 6px 10px; text-align: center; width: 40px;"></th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="selectedMedsTableBody">
+                                            <tr><td colspan="4" style="text-align: center; color: var(--text-muted); padding: 12px;">No medicines selected. Choose from dropdown above.</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                <div style="margin-bottom: 12px;">
+                                    <label for="reviewRemarks" style="display: block; font-size: 11px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; margin-bottom: 4px;">Review Remarks</label>
+                                    <input id="reviewRemarks" type="text" class="input-control" style="width: 100%; font-size: 13px;" placeholder="e.g. Verified by Dr. Watson dosage schedule">
+                                </div>
+                            </div>
+                            
+                            <!-- Rejection Form -->
+                            <div id="rejectionSection" style="display: none; border-top: 1px solid var(--border); padding-top: 14px;">
+                                <label for="rejectionReason" style="display: block; font-size: 11px; color: var(--danger); font-weight: 600; text-transform: uppercase; margin-bottom: 4px;">Rejection Reason (Required)</label>
+                                <textarea id="rejectionReason" class="textarea-control" rows="3" placeholder="Explain why this prescription is rejected (e.g. expired, illegible scan, invalid dosage)..."></textarea>
+                            </div>
+
+                            <div id="rejectionDisplay" style="display: none; margin-bottom: 12px;">
+                                <span style="font-size: 12px; color: var(--danger); font-weight: 600; text-transform: uppercase;">Rejection Reason</span>
+                                <div id="modalRejectionReason" style="color: var(--text-main); font-size: 13px;"></div>
+                            </div>
+
+                            <!-- Action Buttons -->
+                            <div style="margin-top: auto; padding-top: 16px; border-top: 1px solid var(--border); display: flex; gap: 10px;" id="actionButtons">
+                                <button type="button" id="btnVerify" class="btn btn-primary" style="flex: 1.5; font-weight: 600;">Approve &amp; Confirm Order</button>
+                                <button type="button" id="btnReject" class="btn btn-secondary" style="flex: 1; color: var(--danger);">Reject</button>
+                                <button type="button" id="btnConfirmReject" class="btn btn-secondary" style="flex: 1; color: white; background: var(--danger); display: none;">Confirm Rejection</button>
+                                <button type="button" id="btnCancelReject" class="btn btn-secondary" style="display: none;" onclick="resetRejectionView()">Cancel</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+</div>
+
+<script>
+    const escapeHtml = value => String(value ?? '').replace(/[&<>'"]/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' })[character]);
+    const formatDate = value => value ? new Date(value).toLocaleDateString() : '';
+
+    let currentPrescription = null;
+    let catalogMedicines = [];
+    let selectedMedicines = [];
+
+    async function loadCatalogMedicines() {
+        try {
+            const res = await fetch('/api/inventory');
+            if (res.ok) {
+                catalogMedicines = await res.json();
+                populateMedicineDropdown();
+            }
+        } catch (e) {
+            console.error('Error loading inventory catalog:', e);
+        }
+    }
+
+    function populateMedicineDropdown() {
+        const select = document.getElementById('medSelect');
+        if (!select) return;
+        select.innerHTML = '<option value="">-- Choose Medicine --</option>' +
+            catalogMedicines
+                .filter(m => m.active !== false && (m.stockQuantity > 0 || m.stock > 0))
+                .map(m => `<option value="${m.id}" data-name="${escapeHtml(m.name)}" data-price="${m.unitPrice || 0}">${escapeHtml(m.name)} ($${Number(m.unitPrice || 0).toFixed(2)}) - Stock: ${m.stockQuantity ?? m.stock}</option>`)
+                .join('');
+    }
+
+    async function loadPrescriptions() {
+        const status = document.getElementById('statusFilter')?.value || '';
+        const query = (document.getElementById('prescriptionSearch')?.value || '').trim();
+        const fromDate = document.getElementById('prescriptionFromDate')?.value || '';
+        const toDate = document.getElementById('prescriptionToDate')?.value || '';
+
+        const params = new URLSearchParams();
+        if (status) params.set('status', status);
+        if (query) params.set('query', query);
+        if (fromDate) params.set('fromDate', fromDate);
+        if (toDate) params.set('toDate', toDate);
+
+        const url = '/api/prescriptions?' + params.toString();
+        
+        try {
+            const response = await fetch(url);
+            if (!response.ok) throw new Error('Failed to load prescriptions');
+            const data = await response.json();
+            
+            const tbody = document.getElementById('prescriptionTableBody');
+            if (!data.length) {
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: var(--text-muted); padding: 24px;">No prescriptions found.</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = data.map(p => `
+                <tr>
+                    <td><strong>RX-${String(p.id).padStart(4, '0')}</strong></td>
+                    <td>${escapeHtml(p.patientName || (p.patient && (p.patient.fullName || p.patient.username)) || 'Customer')}</td>
+                    <td>${formatDate(p.createdAt)}</td>
+                    <td><span class="customer-status status-${p.status.toLowerCase()}">${p.status}</span></td>
+                    <td><button type="button" class="btn btn-secondary btn-sm" onclick='openModal(${JSON.stringify(p).replace(/'/g, "&#39;")})'>Review</button></td>
+                </tr>
+            `).join('');
+        } catch (error) {
+            console.error(error);
+            document.getElementById('prescriptionTableBody').innerHTML = '<tr><td colspan="5" style="color: var(--danger); text-align: center;">Error loading prescriptions.</td></tr>';
+        }
+    }
+
+    function openModal(p) {
+        currentPrescription = p;
+        selectedMedicines = [];
+
+        document.getElementById('modalTitle').textContent = `Prescription RX-${String(p.id).padStart(4, '0')}`;
+        document.getElementById('modalSubTitle').textContent = `Uploaded on ${formatDate(p.createdAt)}`;
+        document.getElementById('modalImage').src = `/api/prescriptions/${p.id}/file`;
+        document.getElementById('modalCustomer').textContent = p.patientName || (p.patient && (p.patient.fullName || p.patient.username)) || 'Customer';
+        document.getElementById('modalDoctor').textContent = p.doctorName || 'Not specified';
+        document.getElementById('modalNotes').textContent = p.notes || 'No notes provided.';
+        document.getElementById('modalStatus').innerHTML = `<span class="customer-status status-${p.status.toLowerCase()}">${p.status}</span>`;
+        document.getElementById('modalRelatedOrder').textContent = p.relatedOrderId ? `ORD-${String(p.relatedOrderId).padStart(4, '0')}` : 'Auto-linking...';
+
+        const isPending = p.status === 'PENDING';
+        document.getElementById('medicineSelectionSection').style.display = isPending ? 'block' : 'none';
+        document.getElementById('btnVerify').style.display = isPending ? 'block' : 'none';
+        document.getElementById('btnReject').style.display = isPending ? 'block' : 'none';
+        document.getElementById('rejectionSection').style.display = 'none';
+        document.getElementById('btnConfirmReject').style.display = 'none';
+        document.getElementById('btnCancelReject').style.display = 'none';
+        document.getElementById('rejectionReason').value = '';
+        document.getElementById('reviewRemarks').value = '';
+
+        if (p.rejectionReason) {
+            document.getElementById('rejectionDisplay').style.display = 'block';
+            document.getElementById('modalRejectionReason').textContent = p.rejectionReason;
+        } else {
+            document.getElementById('rejectionDisplay').style.display = 'none';
+        }
+
+        // Display existing medicines if already verified
+        const verifiedSection = document.getElementById('verifiedMedicinesSection');
+        if (p.medicines && p.medicines.length > 0) {
+            verifiedSection.style.display = 'block';
+            document.getElementById('verifiedMedicinesTableBody').innerHTML = p.medicines.map(m => `
+                <tr>
+                    <td><strong>${escapeHtml(m.medicineName)}</strong></td>
+                    <td style="text-align: right; font-weight: 600;">&times; ${m.quantity}</td>
+                </tr>
+            `).join('');
+            document.getElementById('verifiedRemarksDisplay').textContent = p.reviewRemarks ? `Remarks: ${p.reviewRemarks}` : '';
+        } else {
+            verifiedSection.style.display = 'none';
+        }
+
+        renderSelectedMedicinesTable();
+        document.getElementById('prescriptionModal').style.display = 'flex';
+    }
+
+    function closeModal() {
+        document.getElementById('prescriptionModal').style.display = 'none';
+        currentPrescription = null;
+        selectedMedicines = [];
+    }
+
+    function renderSelectedMedicinesTable() {
+        const tbody = document.getElementById('selectedMedsTableBody');
+        if (!selectedMedicines.length) {
+            tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; color: var(--text-muted); padding: 12px;">No medicines selected. Choose from dropdown above.</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = selectedMedicines.map((item, index) => `
+            <tr style="border-bottom: 1px solid var(--border);">
+                <td style="padding: 6px 10px;"><strong>${escapeHtml(item.medicineName)}</strong></td>
+                <td style="padding: 6px 10px; text-align: center;">${item.quantity}</td>
+                <td style="padding: 6px 10px; text-align: right;">$${(item.unitPrice * item.quantity).toFixed(2)}</td>
+                <td style="padding: 6px 10px; text-align: center;">
+                    <button type="button" onclick="removeSelectedMed(${index})" style="background: none; border: none; color: var(--danger); cursor: pointer; font-size: 16px;">&times;</button>
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    document.getElementById('btnAddMed').addEventListener('click', () => {
+        const select = document.getElementById('medSelect');
+        const medId = select.value;
+        const qty = parseInt(document.getElementById('medQty').value) || 1;
+
+        if (!medId) {
+            alert('Please select a medicine from the list.');
+            return;
+        }
+        if (qty < 1) {
+            alert('Quantity must be at least 1.');
+            return;
+        }
+
+        const selectedOption = select.options[select.selectedIndex];
+        const medName = selectedOption.getAttribute('data-name');
+        const unitPrice = parseFloat(selectedOption.getAttribute('data-price')) || 0;
+
+        const existingIndex = selectedMedicines.findIndex(m => String(m.medicineId) === String(medId));
+        if (existingIndex >= 0) {
+            selectedMedicines[existingIndex].quantity += qty;
+        } else {
+            selectedMedicines.push({
+                medicineId: parseInt(medId),
+                medicineName: medName,
+                quantity: qty,
+                unitPrice: unitPrice
+            });
+        }
+
+        renderSelectedMedicinesTable();
+        select.value = '';
+        document.getElementById('medQty').value = '1';
+    });
+
+    function removeSelectedMed(index) {
+        selectedMedicines.splice(index, 1);
+        renderSelectedMedicinesTable();
+    }
+
+    document.getElementById('btnVerify').addEventListener('click', async () => {
+        if (!selectedMedicines.length) {
+            alert('Please select at least one medicine from the prescription before approving.');
+            return;
+        }
+
+        if (!confirm(`Are you sure you want to approve this prescription with ${selectedMedicines.length} medicine(s)? This will confirm the related order and reserve stock.`)) {
+            return;
+        }
+
+        const remarks = document.getElementById('reviewRemarks').value.trim();
+        const payload = {
+            items: selectedMedicines.map(m => ({
+                medicineId: m.medicineId,
+                medicineName: m.medicineName,
+                quantity: m.quantity
+            })),
+            remarks: remarks
+        };
+
+        try {
+            const response = await fetch(`/api/prescriptions/${currentPrescription.id}/verify`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (!response.ok) {
+                const err = await response.json().catch(() => ({}));
+                throw new Error(err.message || 'Verification failed');
+            }
+
+            alert('Prescription successfully verified and Order confirmed!');
+            closeModal();
+            loadPrescriptions();
+        } catch (error) {
+            alert('Error: ' + error.message);
+        }
+    });
+
+    document.getElementById('btnReject').addEventListener('click', () => {
+        document.getElementById('medicineSelectionSection').style.display = 'none';
+        document.getElementById('btnVerify').style.display = 'none';
+        document.getElementById('btnReject').style.display = 'none';
+        document.getElementById('rejectionSection').style.display = 'block';
+        document.getElementById('btnConfirmReject').style.display = 'block';
+        document.getElementById('btnCancelReject').style.display = 'block';
+    });
+
+    function resetRejectionView() {
+        document.getElementById('medicineSelectionSection').style.display = 'block';
+        document.getElementById('btnVerify').style.display = 'block';
+        document.getElementById('btnReject').style.display = 'block';
+        document.getElementById('rejectionSection').style.display = 'none';
+        document.getElementById('btnConfirmReject').style.display = 'none';
+        document.getElementById('btnCancelReject').style.display = 'none';
+    }
+
+    document.getElementById('btnConfirmReject').addEventListener('click', async () => {
+        const reason = document.getElementById('rejectionReason').value.trim();
+        if (!reason) {
+            alert('Rejection reason is required.');
+            return;
+        }
+        try {
+            const response = await fetch(`/api/prescriptions/${currentPrescription.id}/reject?reason=${encodeURIComponent(reason)}`, { method: 'POST' });
+            if (!response.ok) throw new Error('Rejection failed');
+            alert('Prescription rejected.');
+            closeModal();
+            loadPrescriptions();
+        } catch (error) {
+            alert(error.message);
+        }
+    });
+
+    // Close modal when clicking outside
+    document.getElementById('prescriptionModal').addEventListener('click', (e) => {
+        if (e.target.id === 'prescriptionModal') closeModal();
+    });
+
+    // Initial load
+    document.addEventListener('DOMContentLoaded', () => {
+        loadCatalogMedicines();
+        loadPrescriptions();
+    });
+</script>
+</body>
+</html>

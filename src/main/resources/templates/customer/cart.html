@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Cart | Northstar Pharmacy</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="stylesheet" th:href="@{/css/customer-store.css}">
+    <link rel="icon" type="image/png" th:href="@{/images/favicon.png}">
+</head>
+<body class="customer-page">
+<div class="app-container">
+    <div th:replace="~{fragments :: customerSidebar('cart')}"></div>
+    <div class="main-wrapper">
+        <div th:replace="~{fragments :: topbar('My Cart')}"></div>
+        <main class="content-body">
+            
+            <div class="page-header" style="margin-bottom: 32px; padding-bottom: 24px; border-bottom: 1px solid var(--border);">
+                <span class="eyebrow">YOUR SELECTION</span>
+                <h1 style="font-size: 32px;">My Cart</h1>
+                <p>Review your selected medicines before proceeding to checkout.</p>
+            </div>
+            
+            <div id="cart-error" class="error-state" hidden role="alert"></div>
+            
+            <div style="display: grid; grid-template-columns: 1fr 340px; gap: 32px; align-items: start;" id="cart-layout-container">
+                <section class="card-panel" style="padding: 0; overflow: hidden; margin-bottom: 0;">
+                    <table class="custom-table" style="margin: 0;">
+                        <thead>
+                            <tr>
+                                <th>Medicine</th>
+                                <th style="text-align: center;">Qty</th>
+                                <th style="text-align: right;">Price</th>
+                                <th style="text-align: right;">Total</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="cart-items">
+                            <tr><td colspan="5" class="loading-state">Loading your cart...</td></tr>
+                        </tbody>
+                    </table>
+                </section>
+                
+                <section class="card-panel" id="cart-summary-panel" style="position: sticky; top: 100px;">
+                    <h3 style="font-size: 18px; font-weight: 700; border-bottom: 1px solid var(--border); padding-bottom: 16px; margin-bottom: 16px;">Order Summary</h3>
+                    
+                    <div id="cart-summary" style="display: flex; flex-direction: column; gap: 16px;">
+                        <!-- Summary content injected here -->
+                    </div>
+                    
+                    <div style="margin-top: 24px; border-top: 1px solid var(--border); padding-top: 24px;">
+                        <a th:href="@{/customer/medicines}" href="/customer/medicines" class="btn btn-secondary" style="width: 100%; margin-bottom: 12px; height: 44px; display: inline-flex; align-items: center; justify-content: center;">Continue Shopping</a>
+                        <a href="/customer/checkout" id="btn-proceed-checkout" class="btn btn-primary" style="width: 100%; height: 48px; font-size: 16px; display: inline-flex; align-items: center; justify-content: center;">Proceed to Checkout</a>
+                    </div>
+                </section>
+            </div>
+            
+        </main>
+    </div>
+</div>
+<script th:src="@{/js/customer.js}" defer></script>
+<div th:replace="~{fragments :: footer}"></div>
+</body>
+</html>

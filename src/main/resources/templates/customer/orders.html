@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Orders | Northstar Pharmacy</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="stylesheet" th:href="@{/css/customer-store.css}">
+    <link rel="icon" type="image/png" th:href="@{/images/favicon.png}">
+    <style>
+        .customer-order-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 24px;
+            margin-bottom: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.2s ease;
+        }
+        .customer-order-card:hover {
+            box-shadow: var(--shadow-sm);
+            border-color: #cbd5e1;
+        }
+        .customer-order-card .record-id {
+            font-weight: 700;
+            color: var(--primary);
+            font-size: 14px;
+            text-decoration: none;
+        }
+        .customer-order-card h3 {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--text-main);
+            margin: 4px 0;
+        }
+        .customer-order-card small {
+            color: var(--text-muted);
+            font-size: 13px;
+        }
+        .customer-order-actions {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+    </style>
+</head>
+<body class="customer-page">
+<div class="app-container">
+    <div th:replace="~{fragments :: customerSidebar('orders')}"></div>
+    <div class="main-wrapper">
+        <div th:replace="~{fragments :: topbar('My Orders')}"></div>
+        <main class="content-body">
+            
+            <div class="page-header" style="margin-bottom: 32px; padding-bottom: 24px; border-bottom: 1px solid var(--border);">
+                <span class="eyebrow">ORDER HISTORY</span>
+                <h1 style="font-size: 32px;">My Orders</h1>
+                <p>Track your previous orders and check their current status.</p>
+            </div>
+            
+            <div id="customer-orders-error" class="error-state" hidden role="alert"></div>
+            
+            <section class="card-panel">
+                <div id="customer-orders-list">
+                    <div class="loading-state">Loading your orders...</div>
+                </div>
+            </section>
+            
+        </main>
+    </div>
+</div>
+<script th:src="@{/js/customer.js}" defer></script>
+<div th:replace="~{fragments :: footer}"></div>
+</body>
+</html>

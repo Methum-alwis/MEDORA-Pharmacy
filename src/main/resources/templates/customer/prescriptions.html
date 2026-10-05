@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Prescriptions | Northstar Pharmacy</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}"><link rel="icon" type="image/png" th:href="@{/images/favicon.png}">
+</head>
+<body class="customer-page">
+<div class="app-container"><div th:replace="~{fragments :: customerSidebar('prescriptions')}"></div><div class="main-wrapper"><div th:replace="~{fragments :: topbar('My Prescriptions')}"></div>
+<main class="content-body"><div class="customer-welcome page-header"><div><span class="eyebrow">PRESCRIPTION RECORDS</span><h1>My prescriptions</h1><p>Follow the review status of every prescription you have uploaded.</p></div><a class="btn btn-primary" href="/customer/prescriptions/upload">Upload new</a></div><div id="customer-prescriptions-error" class="error-state" hidden role="alert"></div><section class="customer-panel"><div id="customer-prescriptions-list" class="customer-record-list"><div class="loading-state">Loading your prescriptions...</div></div></section></main></div></div>
+<script th:src="@{/js/customer.js}" defer></script><div th:replace="~{fragments :: footer}"></div>
+</body></html>

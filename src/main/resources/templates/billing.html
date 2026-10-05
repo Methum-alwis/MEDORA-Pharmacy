@@ -1,0 +1,1319 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>POS & Billing Management | Northstar Pharmacy</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="icon" type="image/png" th:href="@{/images/favicon.png}">
+    <style>
+        .billing-tabs {
+            display: flex;
+            gap: 6px;
+            background: var(--bg-page);
+            padding: 4px;
+            border-radius: var(--radius-sm);
+            margin-bottom: 18px;
+            border: 1px solid var(--border);
+        }
+        .billing-tab-btn {
+            flex: 1;
+            padding: 9px 14px;
+            border: none;
+            background: transparent;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-muted);
+            border-radius: 6px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: all 0.2s ease;
+        }
+        .billing-tab-btn.active {
+            background: var(--bg-card);
+            color: var(--primary);
+            box-shadow: var(--shadow-sm);
+        }
+        .items-builder-table th {
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+        .items-builder-table td {
+            vertical-align: middle;
+            padding: 8px 10px;
+        }
+        .pos-summary-card {
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 14px 16px;
+            margin: 14px 0;
+        }
+        .pos-summary-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+        }
+        .pos-summary-row.total-row {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--text-main);
+            border-top: 1px dashed var(--border);
+            padding-top: 10px;
+            margin-top: 8px;
+            margin-bottom: 0;
+        }
+        .btn-remove-item {
+            background: transparent;
+            border: none;
+            color: var(--danger);
+            cursor: pointer;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+        .btn-remove-item:hover {
+            background: var(--danger-bg);
+        }
+        .payment-toggle-box {
+            background: #f0fdfa;
+            border: 1px solid #ccfbf1;
+            border-radius: var(--radius-sm);
+            padding: 12px 14px;
+            margin-top: 10px;
+        }
+        .calc-toggle-group {
+            display: inline-flex;
+            background: #e2e8f0;
+            border-radius: 6px;
+            padding: 2px;
+            gap: 2px;
+        }
+        .calc-toggle-btn {
+            border: none;
+            background: transparent;
+            padding: 2px 8px;
+            font-size: 11px;
+            font-weight: 700;
+            color: #64748b;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .calc-toggle-btn.active {
+            background: #ffffff;
+            color: var(--primary);
+            box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+        }
+        .preset-btn-group {
+            display: flex;
+            gap: 4px;
+            flex-wrap: wrap;
+            margin-top: 4px;
+        }
+        .preset-btn {
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            padding: 2px 6px;
+            font-size: 10px;
+            font-weight: 600;
+            color: #475569;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .preset-btn:hover, .preset-btn.active {
+            background: #f0fdfa;
+            border-color: #14b8a6;
+            color: #0d9488;
+        }
+        .tender-btn-group {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin-top: 6px;
+        }
+        .tender-btn {
+            background: #ffffff;
+            border: 1px solid #99f6e4;
+            padding: 4px 10px;
+            font-size: 12px;
+            font-weight: 700;
+            color: #0f766e;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .tender-btn:hover {
+            background: #0d9488;
+            color: #ffffff;
+        }
+        .change-box {
+            padding: 10px 14px;
+            border-radius: 8px;
+            margin-top: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-weight: 700;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+        .change-box.due {
+            background: #ecfdf5;
+            border: 1px solid #a7f3d0;
+            color: #065f46;
+        }
+        .change-box.balance {
+            background: #fffbeb;
+            border: 1px solid #fde68a;
+            color: #92400e;
+        }
+        .calc-alert {
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            margin-top: 8px;
+            display: none;
+        }
+        .calc-alert.warning {
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #991b1b;
+        }
+        .calc-alert.success {
+            background: #ecfdf5;
+            border: 1px solid #a7f3d0;
+            color: #065f46;
+        }
+    </style>
+</head>
+<body>
+<div class="app-container">
+    <div th:replace="~{fragments :: sidebar('billing')}"></div>
+
+    <div class="main-wrapper">
+        <div th:replace="~{fragments :: topbar('POS & Invoicing')}"></div>
+
+        <main class="content-body">
+            <div class="page-header">
+                <h1>Sales Invoicing & Payment Processing</h1>
+                <p>Create counter bills for customer purchases, bill fulfilled orders, process payments, and issue receipts.</p>
+            </div>
+
+            <div id="toast" style="display: none;" class="alert-box"></div>
+
+            <div class="split-layout">
+                <!-- Left Panel: Create Bill Forms (Counter POS vs Fulfilled Order) -->
+                <div class="card-panel">
+                    <!-- Tab Navigation -->
+                    <div class="billing-tabs" role="tablist">
+                        <button type="button" class="billing-tab-btn active" id="tab-btn-pos" onclick="switchTab('pos')">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"></path><path d="M3 6h18"></path><path d="M16 10a4 4 0 0 1-8 0"></path></svg>
+                            Direct Counter Bill (POS)
+                        </button>
+                        <button type="button" class="billing-tab-btn" id="tab-btn-order" onclick="switchTab('order')">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"></rect><line x1="2" y1="10" x2="22" y2="10"></line></svg>
+                            Bill Dispensed Order
+                        </button>
+                    </div>
+
+                    <!-- TAB 1: Direct Counter POS Billing -->
+                    <div id="panel-pos">
+                        <div class="panel-header" style="margin-bottom: 12px;">
+                            <h2>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"></rect><line x1="2" y1="10" x2="22" y2="10"></line></svg>
+                                Create Counter Bill
+                            </h2>
+                            <span class="badge badge-success">Live Stock Sync</span>
+                        </div>
+
+                        <form id="pos-bill-form" class="form-stack">
+                            <div class="form-group">
+                                <label>Customer / Patient</label>
+                                <select class="select-control" id="pos-customer-select">
+                                    <option value="">Walk-in Customer (Guest)</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label>Counter Reference / Notes (Optional)</label>
+                                <input class="input-control" id="pos-notes" placeholder="e.g. Counter Sale - Prescription ref / patient note">
+                            </div>
+
+                            <!-- Add Items Section -->
+                            <div style="background: var(--bg-page); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px; margin-top: 4px;">
+                                <label style="display: block; font-weight: 600; font-size: 13px; margin-bottom: 6px;">Add Medication to Bill</label>
+                                <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                                    <select class="select-control" id="pos-med-select" style="flex: 2; min-width: 200px;">
+                                        <option value="">Select available medicine...</option>
+                                    </select>
+                                    <input class="input-control" id="pos-med-qty" type="number" min="1" value="1" placeholder="Qty" style="width: 80px;" title="Quantity">
+                                    <button type="button" class="btn btn-secondary" onclick="addPosItem()" id="btn-add-item">
+                                        + Add Item
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Item List Table -->
+                            <div class="table-responsive" style="margin-top: 10px; max-height: 220px; overflow-y: auto;">
+                                <table class="custom-table items-builder-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Medication</th>
+                                            <th>Unit Price</th>
+                                            <th>Qty</th>
+                                            <th>Subtotal</th>
+                                            <th style="width: 40px; text-align: center;"></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="pos-items-tbody">
+                                        <tr><td colspan="5" style="text-align: center; color: var(--text-muted); padding: 16px;">No medicines added yet. Select a medicine above and click "+ Add Item".</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <!-- Price Adjustments & Summary -->
+                            <div class="pos-summary-card">
+                                <div class="pos-summary-row">
+                                    <span>Items Subtotal:</span>
+                                    <strong id="pos-subtotal-text" style="color: var(--text-main); font-size: 15px;">$0.00</strong>
+                                </div>
+
+                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 8px 0;">
+                                    <div>
+                                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2px;">
+                                            <label style="font-size: 11px; font-weight: 600; color: var(--text-muted);">Discount</label>
+                                            <div class="calc-toggle-group">
+                                                <button type="button" class="calc-toggle-btn active" id="pos-disc-type-amount" onclick="setPosDiscountType('AMOUNT')">$ Fixed</button>
+                                                <button type="button" class="calc-toggle-btn" id="pos-disc-type-pct" onclick="setPosDiscountType('PERCENTAGE')">% Percent</button>
+                                            </div>
+                                        </div>
+                                        <input class="input-control" id="pos-discount" type="number" min="0" step="0.01" value="0.00" oninput="calculatePosTotals()" style="padding: 6px 10px; font-size: 13px;">
+                                        <div class="preset-btn-group">
+                                            <button type="button" class="preset-btn" onclick="applyPosDiscountPreset(0)">0%</button>
+                                            <button type="button" class="preset-btn" onclick="applyPosDiscountPreset(5)">5%</button>
+                                            <button type="button" class="preset-btn" onclick="applyPosDiscountPreset(10)">10%</button>
+                                            <button type="button" class="preset-btn" onclick="applyPosDiscountPreset(15)">15%</button>
+                                            <button type="button" class="preset-btn" onclick="applyPosDiscountPreset(20)">20% Senior</button>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label style="font-size: 11px; font-weight: 600; color: var(--text-muted); display: block; margin-bottom: 2px;">Tax Rate (0.05 = 5%)</label>
+                                        <input class="input-control" id="pos-tax-rate" type="number" min="0" step="0.01" value="0.05" oninput="calculatePosTotals()" style="padding: 6px 10px; font-size: 13px;">
+                                        <div class="preset-btn-group">
+                                            <button type="button" class="preset-btn" onclick="setPosTaxPreset(0)">0% Tax</button>
+                                            <button type="button" class="preset-btn" onclick="setPosTaxPreset(0.05)">5% Std</button>
+                                            <button type="button" class="preset-btn" onclick="setPosTaxPreset(0.08)">8%</button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="pos-summary-row">
+                                    <span>Discount Applied:</span>
+                                    <span id="pos-discount-text" style="color: var(--danger); font-weight: 600;">-$0.00</span>
+                                </div>
+                                <div class="pos-summary-row">
+                                    <span>Taxable Base:</span>
+                                    <span id="pos-taxable-text">$0.00</span>
+                                </div>
+                                <div class="pos-summary-row">
+                                    <span>Calculated Tax:</span>
+                                    <span id="pos-tax-text">+$0.00</span>
+                                </div>
+                                <div class="pos-summary-row total-row">
+                                    <span>Total Payable:</span>
+                                    <span id="pos-total-text" style="color: var(--primary);">$0.00</span>
+                                </div>
+
+                                <div id="pos-calc-warning" class="calc-alert warning"></div>
+                                <div id="pos-calc-success" class="calc-alert success"></div>
+
+                                <div style="display: flex; justify-content: flex-end; margin-top: 8px;">
+                                    <button type="button" class="btn btn-secondary btn-sm" onclick="verifyPosCalculationWithServer()" id="btn-verify-calc" style="font-size: 11px; padding: 4px 10px;">
+                                        ⚡ Server Calculation Check
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Payment Option -->
+                            <div class="payment-toggle-box">
+                                <label style="display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 13px; color: var(--primary-hover); cursor: pointer;">
+                                    <input type="checkbox" id="pos-pay-now" checked onchange="togglePosPaymentDetails()">
+                                    <span>Collect Payment Immediately at Counter</span>
+                                </label>
+
+                                <div id="pos-payment-fields" style="margin-top: 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                                    <div>
+                                        <label style="font-size: 12px; font-weight: 600;">Payment Method</label>
+                                        <select class="select-control" id="pos-pay-method" style="padding: 6px 10px;">
+                                            <option value="CASH">Cash</option>
+                                            <option value="CARD">Credit / Debit Card</option>
+                                            <option value="TRANSFER">Bank Transfer</option>
+                                            <option value="MOBILE">Mobile Payment</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label style="font-size: 12px; font-weight: 600;">Amount Received ($)</label>
+                                        <input class="input-control" id="pos-pay-amount" type="number" min="0.00" step="0.01" value="0.00" oninput="calculatePosChange()" style="padding: 6px 10px; font-weight: 700;">
+                                    </div>
+                                    <div style="grid-column: span 2;">
+                                        <label style="font-size: 11px; font-weight: 600; color: var(--text-muted); display: block;">Quick Cash Tendered:</label>
+                                        <div class="tender-btn-group">
+                                            <button type="button" class="tender-btn" onclick="tenderExact()">Exact</button>
+                                            <button type="button" class="tender-btn" onclick="tenderRound(10)">$10</button>
+                                            <button type="button" class="tender-btn" onclick="tenderRound(20)">$20</button>
+                                            <button type="button" class="tender-btn" onclick="tenderRound(50)">$50</button>
+                                            <button type="button" class="tender-btn" onclick="tenderRound(100)">$100</button>
+                                        </div>
+                                    </div>
+
+                                    <!-- Real-time Change Due Indicator -->
+                                    <div style="grid-column: span 2;">
+                                        <div id="pos-change-box" class="change-box due">
+                                            <span id="pos-change-label">💰 Change Due:</span>
+                                            <span id="pos-change-val" style="font-size: 18px;">$0.00</span>
+                                        </div>
+                                    </div>
+
+                                    <div style="grid-column: span 2;">
+                                        <label style="font-size: 12px; font-weight: 600;">Reference Note (Optional)</label>
+                                        <input class="input-control" id="pos-pay-ref" placeholder="e.g. Counter Register #1 or Terminal Ref" style="padding: 6px 10px;">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <button type="button" class="btn btn-primary" id="btn-submit-pos-bill" onclick="submitPosBill()" style="margin-top: 10px; width: 100%; padding: 12px; font-size: 15px; font-weight: 700;">
+                                Calculate & Create Bill
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- TAB 2: Generate Invoice for Fulfilled Order -->
+                    <div id="panel-order" style="display: none;">
+                        <div class="panel-header">
+                            <h2>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"></rect><line x1="2" y1="10" x2="22" y2="10"></line></svg>
+                                Invoicing Dispensed Order
+                            </h2>
+                        </div>
+
+                        <form id="invoice-form" class="form-stack">
+                            <div class="form-group">
+                                <label>Select Dispensed Order</label>
+                                <select class="select-control" name="orderId" id="order-select" required onchange="onOrderSelectChange()">
+                                    <option value="">Loading dispensed orders...</option>
+                                </select>
+                                <div id="no-orders-hint" style="display: none; margin-top: 6px; font-size: 12px; color: var(--warning);">
+                                    ⚠ No unbilled dispensed orders found. <a th:href="@{/orders}" style="font-weight: 600; text-decoration: underline;">Go to Orders</a> to create and dispense an order first.
+                                </div>
+                            </div>
+
+                            <!-- Automatic Bill Calculation Preview Card -->
+                            <div id="order-calc-card" style="display: none; background: #f8fafc; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px; margin-bottom: 12px;">
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; border-bottom: 1px solid var(--border); padding-bottom: 6px;">
+                                    <strong id="order-preview-customer" style="color: var(--text-main); font-size: 13px;">Customer</strong>
+                                    <span class="badge badge-success">Automated Calculation</span>
+                                </div>
+
+                                <div class="table-responsive" style="max-height: 150px; overflow-y: auto; margin-bottom: 10px;">
+                                    <table class="custom-table" style="font-size: 12px;">
+                                        <thead>
+                                            <tr>
+                                                <th>Item</th>
+                                                <th>Unit Price</th>
+                                                <th style="text-align: center;">Qty</th>
+                                                <th style="text-align: right;">Line Total</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="order-items-tbody">
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 8px 0;">
+                                    <div>
+                                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2px;">
+                                            <label style="font-size: 11px; font-weight: 600; color: var(--text-muted);">Discount</label>
+                                            <div class="calc-toggle-group">
+                                                <button type="button" class="calc-toggle-btn active" id="order-disc-type-amount" onclick="setOrderDiscountType('AMOUNT')">$ Fixed</button>
+                                                <button type="button" class="calc-toggle-btn" id="order-disc-type-pct" onclick="setOrderDiscountType('PERCENTAGE')">% Percent</button>
+                                            </div>
+                                        </div>
+                                        <input class="input-control" id="order-discount" name="discount" type="number" min="0" step="0.01" value="0.00" oninput="calculateOrderTotals()" style="padding: 6px 10px; font-size: 13px;">
+                                        <div class="preset-btn-group">
+                                            <button type="button" class="preset-btn" onclick="applyOrderDiscountPreset(0)">0%</button>
+                                            <button type="button" class="preset-btn" onclick="applyOrderDiscountPreset(5)">5%</button>
+                                            <button type="button" class="preset-btn" onclick="applyOrderDiscountPreset(10)">10%</button>
+                                            <button type="button" class="preset-btn" onclick="applyOrderDiscountPreset(15)">15%</button>
+                                            <button type="button" class="preset-btn" onclick="applyOrderDiscountPreset(20)">20%</button>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label style="font-size: 11px; font-weight: 600; color: var(--text-muted); display: block; margin-bottom: 2px;">Tax Rate (0.05 = 5%)</label>
+                                        <input class="input-control" id="order-tax-rate" name="taxRate" type="number" min="0" step="0.01" value="0.05" oninput="calculateOrderTotals()" style="padding: 6px 10px; font-size: 13px;">
+                                        <div class="preset-btn-group">
+                                            <button type="button" class="preset-btn" onclick="setOrderTaxPreset(0)">0% Tax</button>
+                                            <button type="button" class="preset-btn" onclick="setOrderTaxPreset(0.05)">5% Std</button>
+                                            <button type="button" class="preset-btn" onclick="setOrderTaxPreset(0.08)">8%</button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="pos-summary-row">
+                                    <span>Items Subtotal:</span>
+                                    <strong id="order-subtotal-text" style="color: var(--text-main);">$0.00</strong>
+                                </div>
+                                <div class="pos-summary-row">
+                                    <span>Discount Applied:</span>
+                                    <span id="order-discount-text" style="color: var(--danger); font-weight: 600;">-$0.00</span>
+                                </div>
+                                <div class="pos-summary-row">
+                                    <span>Taxable Base:</span>
+                                    <span id="order-taxable-text">$0.00</span>
+                                </div>
+                                <div class="pos-summary-row">
+                                    <span>Calculated Tax:</span>
+                                    <span id="order-tax-text">+$0.00</span>
+                                </div>
+                                <div class="pos-summary-row total-row">
+                                    <span>Total Payable:</span>
+                                    <span id="order-total-text" style="color: var(--primary);">$0.00</span>
+                                </div>
+                            </div>
+
+                            <button type="submit" class="btn btn-primary" id="btn-generate" style="margin-top: 6px; width: 100%;">
+                                Calculate & Generate Bill
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Right Panel: Invoicing Ledger -->
+                <div class="card-panel">
+                    <div class="panel-header">
+                        <div>
+                            <h2>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+                                Invoicing Ledger
+                            </h2>
+                            <p>Recorded customer bills, payments, and printable receipts.</p>
+                        </div>
+                        <div style="display: flex; gap: 8px; align-items: center;">
+                            <button class="btn btn-secondary btn-sm" onclick="refreshAll()" title="Refresh records">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+                                Refresh
+                            </button>
+                            <span id="inv-count" class="badge badge-info">0 invoices</span>
+                        </div>
+                    </div>
+
+                    <!-- Ledger Search & Filter -->
+                    <div style="display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap;">
+                        <input id="inv-search" class="input-control" placeholder="Search invoice #, order #, or customer name..." oninput="filterInvoices()" style="flex: 1; min-width: 180px;">
+                        <select id="inv-status-filter" class="select-control" onchange="filterInvoices()" style="width: 130px;">
+                            <option value="">All Statuses</option>
+                            <option value="PAID">Paid</option>
+                            <option value="PARTIALLY_PAID">Partial</option>
+                            <option value="ISSUED">Unpaid</option>
+                            <option value="VOID">Void</option>
+                        </select>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="custom-table">
+                            <thead>
+                                <tr>
+                                    <th>Invoice #</th>
+                                    <th>Order #</th>
+                                    <th>Customer</th>
+                                    <th>Cashier</th>
+                                    <th>Total Due</th>
+                                    <th>Paid</th>
+                                    <th>Status</th>
+                                    <th style="text-align: right;">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="invoices-tbody">
+                                <tr><td colspan="8" style="text-align: center; color: var(--text-muted);">Loading invoices...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- Record Payment Modal -->
+<div id="payment-modal" class="modal-backdrop" style="display: none;">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h3>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"></rect><line x1="2" y1="10" x2="22" y2="10"></line></svg>
+                Record Invoice Payment
+            </h3>
+            <button type="button" class="modal-close" onclick="closePaymentModal()">&times;</button>
+        </div>
+
+        <form id="payment-form" class="form-stack">
+            <input type="hidden" id="pay-inv-id">
+
+            <div style="background: #f8fafc; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px 16px; margin-bottom: 8px;">
+                <div style="font-size: 15px; font-weight: 700; color: var(--text-main);" id="pay-inv-num">Invoice #INV-0001</div>
+                <div style="font-size: 13px; color: var(--text-muted); margin-top: 2px;">
+                    Customer: <span id="pay-customer" style="font-weight: 600;">Customer</span> &bull; 
+                    Total: <strong id="pay-total">$0.00</strong> &bull; 
+                    Balance Due: <strong id="pay-balance" style="color: var(--danger);">$0.00</strong>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Payment Amount ($)</label>
+                <input class="input-control" id="pay-amount" type="number" min="0.01" step="0.01" required style="font-size: 16px; font-weight: 700;">
+            </div>
+
+            <div class="form-group">
+                <label>Payment Method</label>
+                <select class="select-control" id="pay-method" required>
+                    <option value="CASH">Cash</option>
+                    <option value="CARD">Credit / Debit Card</option>
+                    <option value="TRANSFER">Bank Transfer</option>
+                    <option value="MOBILE">Mobile Payment</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Reference / Note (Optional)</label>
+                <input class="input-control" id="pay-ref" placeholder="e.g. POS-4910 or Cash at Counter">
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closePaymentModal()">Cancel</button>
+                <button type="submit" class="btn btn-success" id="pay-submit-btn">Confirm Payment</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    const toast = document.getElementById('toast');
+    let loadedInvoices = [];
+    let loadedOrders = [];
+    let loadedMedicines = [];
+    let posItems = []; // Array of { medicineId, name, unitPrice, stockQuantity, quantity }
+    let posDiscountType = 'AMOUNT';
+    let orderDiscountType = 'AMOUNT';
+
+    function showToast(msg, isSuccess, receiptId) {
+        toast.innerHTML = msg + (receiptId ? ` <a href="/api/billing/invoices/${receiptId}/receipt" target="_blank" style="margin-left: 8px; color: #fff; text-decoration: underline; font-weight: bold;">[View Receipt]</a>` : '');
+        toast.className = 'alert-box ' + (isSuccess ? 'alert-success' : 'alert-error');
+        toast.style.display = 'flex';
+        setTimeout(() => { toast.style.display = 'none'; }, 6000);
+    }
+
+    function switchTab(tab) {
+        const btnPos = document.getElementById('tab-btn-pos');
+        const btnOrder = document.getElementById('tab-btn-order');
+        const panelPos = document.getElementById('panel-pos');
+        const panelOrder = document.getElementById('panel-order');
+
+        if (tab === 'pos') {
+            btnPos.classList.add('active');
+            btnOrder.classList.remove('active');
+            panelPos.style.display = 'block';
+            panelOrder.style.display = 'none';
+        } else {
+            btnOrder.classList.add('active');
+            btnPos.classList.remove('active');
+            panelPos.style.display = 'none';
+            panelOrder.style.display = 'block';
+        }
+    }
+
+    async function loadCustomers() {
+        try {
+            const res = await fetch('/api/users');
+            if (res.ok) {
+                const users = await res.json();
+                const customers = users.filter(u => u.roleName === 'CUSTOMER');
+                const select = document.getElementById('pos-customer-select');
+                select.innerHTML = '<option value="">Walk-in Customer (Guest)</option>' +
+                    customers.map(c => `<option value="${c.id}">${c.fullName || c.username} (${c.email || c.phone || 'ID: ' + c.id})</option>`).join('');
+            }
+        } catch (e) {
+            console.error('Error loading customers:', e);
+        }
+    }
+
+    async function loadMedicines() {
+        try {
+            const res = await fetch('/api/inventory');
+            if (res.ok) {
+                const meds = await res.json();
+                loadedMedicines = meds.filter(m => m.active && m.stockQuantity > 0);
+                const select = document.getElementById('pos-med-select');
+                select.innerHTML = '<option value="">Select available medicine...</option>' +
+                    loadedMedicines.map(m => {
+                        const price = Number(m.unitPrice || 0).toFixed(2);
+                        return `<option value="${m.id}">${m.name} [In stock: ${m.stockQuantity}] - $${price}</option>`;
+                    }).join('');
+            }
+        } catch (e) {
+            console.error('Error loading medicines:', e);
+        }
+    }
+
+    function addPosItem() {
+        const medSelect = document.getElementById('pos-med-select');
+        const qtyInput = document.getElementById('pos-med-qty');
+        const medId = Number(medSelect.value);
+        const qty = parseInt(qtyInput.value) || 1;
+
+        if (!medId) {
+            showToast('Please select a medication to add.', false);
+            return;
+        }
+
+        const med = loadedMedicines.find(m => m.id === medId);
+        if (!med) {
+            showToast('Selected medication is unavailable.', false);
+            return;
+        }
+
+        const existing = posItems.find(i => i.medicineId === medId);
+        const currentQty = existing ? existing.quantity : 0;
+        if (currentQty + qty > med.stockQuantity) {
+            showToast(`Cannot add ${qty}. Stock limit reached (${med.stockQuantity} in stock, ${currentQty} already in bill).`, false);
+            return;
+        }
+
+        if (existing) {
+            existing.quantity += qty;
+        } else {
+            posItems.push({
+                medicineId: med.id,
+                name: med.name,
+                unitPrice: Number(med.unitPrice) || 0,
+                stockQuantity: med.stockQuantity,
+                quantity: qty
+            });
+        }
+
+        medSelect.value = '';
+        qtyInput.value = '1';
+        renderPosItems();
+        calculatePosTotals();
+    }
+
+    function removePosItem(index) {
+        posItems.splice(index, 1);
+        renderPosItems();
+        calculatePosTotals();
+    }
+
+    function updatePosItemQty(index, newQty) {
+        const qty = parseInt(newQty) || 1;
+        const item = posItems[index];
+        if (qty > item.stockQuantity) {
+            showToast(`Quantity exceeds available stock (${item.stockQuantity}).`, false);
+            renderPosItems();
+            return;
+        }
+        item.quantity = Math.max(1, qty);
+        renderPosItems();
+        calculatePosTotals();
+    }
+
+    function renderPosItems() {
+        const tbody = document.getElementById('pos-items-tbody');
+        if (posItems.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: var(--text-muted); padding: 16px;">No medicines added yet. Select a medicine above and click "+ Add Item".</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = posItems.map((item, index) => {
+            const lineTotal = (item.unitPrice * item.quantity).toFixed(2);
+            return `
+                <tr>
+                    <td><strong>${item.name}</strong></td>
+                    <td>$${item.unitPrice.toFixed(2)}</td>
+                    <td>
+                        <input type="number" min="1" max="${item.stockQuantity}" value="${item.quantity}"
+                               onchange="updatePosItemQty(${index}, this.value)"
+                               class="input-control" style="width: 70px; padding: 4px 6px; font-size: 13px;">
+                    </td>
+                    <td><strong>$${lineTotal}</strong></td>
+                    <td style="text-align: center;">
+                        <button type="button" class="btn-remove-item" onclick="removePosItem(${index})" title="Remove item">&times;</button>
+                    </td>
+                </tr>
+            `;
+        }).join('');
+    }
+
+    function setPosDiscountType(type) {
+        posDiscountType = type;
+        const btnAmount = document.getElementById('pos-disc-type-amount');
+        const btnPct = document.getElementById('pos-disc-type-pct');
+        if (btnAmount && btnPct) {
+            btnAmount.classList.toggle('active', type === 'AMOUNT');
+            btnPct.classList.toggle('active', type === 'PERCENTAGE');
+        }
+        calculatePosTotals();
+    }
+
+    function applyPosDiscountPreset(pct) {
+        if (pct === 0) {
+            setPosDiscountType('AMOUNT');
+            document.getElementById('pos-discount').value = '0.00';
+        } else {
+            setPosDiscountType('PERCENTAGE');
+            document.getElementById('pos-discount').value = pct;
+        }
+        calculatePosTotals();
+    }
+
+    function setPosTaxPreset(rate) {
+        document.getElementById('pos-tax-rate').value = rate;
+        calculatePosTotals();
+    }
+
+    function setOrderDiscountType(type) {
+        orderDiscountType = type;
+        const btnAmount = document.getElementById('order-disc-type-amount');
+        const btnPct = document.getElementById('order-disc-type-pct');
+        if (btnAmount && btnPct) {
+            btnAmount.classList.toggle('active', type === 'AMOUNT');
+            btnPct.classList.toggle('active', type === 'PERCENTAGE');
+        }
+        calculateOrderTotals();
+    }
+
+    function applyOrderDiscountPreset(pct) {
+        if (pct === 0) {
+            setOrderDiscountType('AMOUNT');
+            document.getElementById('order-discount').value = '0.00';
+        } else {
+            setOrderDiscountType('PERCENTAGE');
+            document.getElementById('order-discount').value = pct;
+        }
+        calculateOrderTotals();
+    }
+
+    function setOrderTaxPreset(rate) {
+        document.getElementById('order-tax-rate').value = rate;
+        calculateOrderTotals();
+    }
+
+    function calculatePosTotals() {
+        const subtotal = posItems.reduce((sum, item) => sum + (item.unitPrice * item.quantity), 0);
+        let rawDisc = parseFloat(document.getElementById('pos-discount').value) || 0;
+        let discount = 0;
+        let discountDisplay = '-$0.00';
+
+        if (posDiscountType === 'PERCENTAGE') {
+            if (rawDisc > 100) { rawDisc = 100; document.getElementById('pos-discount').value = '100'; }
+            discount = (subtotal * rawDisc) / 100;
+            discountDisplay = `-$${discount.toFixed(2)} (${rawDisc}%)`;
+        } else {
+            discount = Math.min(rawDisc, subtotal);
+            if (rawDisc > subtotal) document.getElementById('pos-discount').value = subtotal.toFixed(2);
+            discountDisplay = `-$${discount.toFixed(2)}`;
+        }
+
+        let taxRate = parseFloat(document.getElementById('pos-tax-rate').value);
+        if (isNaN(taxRate) || taxRate < 0) taxRate = 0.05;
+
+        const taxable = Math.max(0, subtotal - discount);
+        const tax = taxable * taxRate;
+        const total = taxable + tax;
+
+        document.getElementById('pos-subtotal-text').textContent = `$${subtotal.toFixed(2)}`;
+        document.getElementById('pos-discount-text').textContent = discountDisplay;
+        document.getElementById('pos-taxable-text').textContent = `$${taxable.toFixed(2)}`;
+        document.getElementById('pos-tax-text').textContent = `+$${tax.toFixed(2)} (${(taxRate * 100).toFixed(0)}%)`;
+        document.getElementById('pos-total-text').textContent = `$${total.toFixed(2)}`;
+
+        const payAmountInput = document.getElementById('pos-pay-amount');
+        if (document.getElementById('pos-pay-now').checked && (!payAmountInput.value || parseFloat(payAmountInput.value) === 0 || payAmountInput.dataset.autoFilled === 'true')) {
+            payAmountInput.value = total.toFixed(2);
+            payAmountInput.dataset.autoFilled = 'true';
+        }
+
+        calculatePosChange();
+    }
+
+    function calculatePosChange() {
+        const totalText = document.getElementById('pos-total-text').textContent.replace('$', '');
+        const total = parseFloat(totalText) || 0;
+        const paid = parseFloat(document.getElementById('pos-pay-amount').value) || 0;
+        const changeBox = document.getElementById('pos-change-box');
+        const changeLabel = document.getElementById('pos-change-label');
+        const changeVal = document.getElementById('pos-change-val');
+
+        if (paid >= total) {
+            const change = paid - total;
+            changeBox.className = 'change-box due';
+            changeLabel.textContent = '💰 Change Due:';
+            changeVal.textContent = `$${change.toFixed(2)}`;
+        } else {
+            const balance = total - paid;
+            changeBox.className = 'change-box balance';
+            changeLabel.textContent = '⏳ Remaining Balance:';
+            changeVal.textContent = `$${balance.toFixed(2)}`;
+        }
+    }
+
+    function tenderExact() {
+        const totalText = document.getElementById('pos-total-text').textContent.replace('$', '');
+        const total = parseFloat(totalText) || 0;
+        const input = document.getElementById('pos-pay-amount');
+        input.value = total.toFixed(2);
+        input.dataset.autoFilled = 'false';
+        calculatePosChange();
+    }
+
+    function tenderRound(amount) {
+        const totalText = document.getElementById('pos-total-text').textContent.replace('$', '');
+        const total = parseFloat(totalText) || 0;
+        const input = document.getElementById('pos-pay-amount');
+        let val = amount;
+        if (total > amount) {
+            val = Math.ceil(total / amount) * amount;
+        }
+        input.value = val.toFixed(2);
+        input.dataset.autoFilled = 'false';
+        calculatePosChange();
+    }
+
+    async function verifyPosCalculationWithServer() {
+        if (posItems.length === 0) {
+            showToast('Add at least one item to calculate with server.', false);
+            return;
+        }
+        const warnEl = document.getElementById('pos-calc-warning');
+        const succEl = document.getElementById('pos-calc-success');
+        warnEl.style.display = 'none';
+        succEl.style.display = 'none';
+
+        const btn = document.getElementById('btn-verify-calc');
+        btn.textContent = 'Checking...';
+
+        const payload = {
+            items: posItems.map(i => ({ medicineId: i.medicineId, quantity: i.quantity })),
+            discount: parseFloat(document.getElementById('pos-discount').value) || 0,
+            discountType: posDiscountType,
+            taxRate: parseFloat(document.getElementById('pos-tax-rate').value) || 0.05,
+            amountPaid: parseFloat(document.getElementById('pos-pay-amount').value) || 0
+        };
+
+        try {
+            const res = await fetch('/api/billing/calculate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            if (res.ok) {
+                const data = await res.json();
+                succEl.textContent = `✓ Server verified: Total $${Number(data.total).toFixed(2)} | Change Due: $${Number(data.changeDue).toFixed(2)}`;
+                succEl.style.display = 'block';
+                if (data.warnings && data.warnings.length > 0) {
+                    warnEl.innerHTML = '⚠ ' + data.warnings.join('<br>⚠ ');
+                    warnEl.style.display = 'block';
+                }
+                setTimeout(() => { succEl.style.display = 'none'; }, 5000);
+            } else {
+                const err = await res.json().catch(() => ({}));
+                warnEl.textContent = '⚠ ' + (err.message || 'Server calculation check failed.');
+                warnEl.style.display = 'block';
+            }
+        } catch (e) {
+            warnEl.textContent = '⚠ Network error contacting server calculation service.';
+            warnEl.style.display = 'block';
+        } finally {
+            btn.textContent = '⚡ Server Calculation Check';
+        }
+    }
+
+    function togglePosPaymentDetails() {
+        const payNow = document.getElementById('pos-pay-now').checked;
+        document.getElementById('pos-payment-fields').style.display = payNow ? 'grid' : 'none';
+        if (payNow) {
+            calculatePosTotals();
+        }
+    }
+
+    async function submitPosBill() {
+        if (posItems.length === 0) {
+            showToast('Please add at least one medication to create a bill.', false);
+            return;
+        }
+
+        const customerId = document.getElementById('pos-customer-select').value ? Number(document.getElementById('pos-customer-select').value) : null;
+        const notes = document.getElementById('pos-notes').value.trim() || null;
+        const discount = parseFloat(document.getElementById('pos-discount').value) || 0;
+        const taxRate = parseFloat(document.getElementById('pos-tax-rate').value);
+        const payNow = document.getElementById('pos-pay-now').checked;
+
+        const payload = {
+            customerId: customerId,
+            customerNotes: notes,
+            items: posItems.map(i => ({ medicineId: i.medicineId, quantity: i.quantity })),
+            discount: discount,
+            discountType: posDiscountType,
+            taxRate: isNaN(taxRate) ? 0.05 : taxRate,
+            paymentMethod: payNow ? document.getElementById('pos-pay-method').value : null,
+            amountPaid: payNow ? parseFloat(document.getElementById('pos-pay-amount').value) || 0 : null,
+            paymentReference: payNow ? (document.getElementById('pos-pay-ref').value.trim() || null) : null
+        };
+
+        const btn = document.getElementById('btn-submit-pos-bill');
+        btn.disabled = true;
+        btn.textContent = 'Processing Bill...';
+
+        try {
+            const res = await fetch('/api/billing/create-bill', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (res.ok) {
+                const createdInvoice = await res.json();
+                showToast(`Bill #${createdInvoice.invoiceNumber || 'INV-' + createdInvoice.id} created successfully! Total: $${Number(createdInvoice.total).toFixed(2)}`, true, createdInvoice.id);
+
+                // Reset POS form
+                posItems = [];
+                renderPosItems();
+                document.getElementById('pos-notes').value = '';
+                document.getElementById('pos-discount').value = '0.00';
+                setPosDiscountType('AMOUNT');
+                document.getElementById('pos-tax-rate').value = '0.05';
+                document.getElementById('pos-pay-ref').value = '';
+                calculatePosTotals();
+
+                await refreshAll();
+            } else {
+                const err = await res.json().catch(() => ({}));
+                showToast(err.message || 'Failed to create bill.', false);
+            }
+        } catch (e) {
+            console.error('Error creating bill:', e);
+            showToast('Network error while creating bill.', false);
+        } finally {
+            btn.disabled = false;
+            btn.textContent = 'Calculate & Create Bill';
+        }
+    }
+
+    async function loadInvoices() {
+        try {
+            const res = await fetch('/api/billing/invoices');
+            if (res.ok) {
+                loadedInvoices = await res.json();
+                filterInvoices();
+            } else {
+                const err = await res.json().catch(() => ({}));
+                document.getElementById('invoices-tbody').innerHTML = `<tr><td colspan="8" style="text-align: center; color: var(--danger); padding: 24px;">${err.message || 'Access denied. Cashier or Admin role required.'}</td></tr>`;
+            }
+        } catch (e) {
+            console.error('Error loading invoices:', e);
+            document.getElementById('invoices-tbody').innerHTML = '<tr><td colspan="8" style="text-align: center; color: var(--danger);">Network error loading invoice ledger.</td></tr>';
+        }
+    }
+
+    function filterInvoices() {
+        const query = (document.getElementById('inv-search').value || '').trim().toLowerCase();
+        const statusFilter = document.getElementById('inv-status-filter').value;
+
+        const filtered = loadedInvoices.filter(inv => {
+            if (statusFilter && inv.status !== statusFilter) return false;
+            if (!query) return true;
+            const invNum = (inv.invoiceNumber || 'inv-' + inv.id).toLowerCase();
+            const orderNum = inv.order ? String(inv.order.id) : '';
+            const cust = (inv.customer?.fullName || inv.customer?.username || '').toLowerCase();
+            return invNum.includes(query) || orderNum.includes(query) || cust.includes(query);
+        });
+
+        document.getElementById('inv-count').textContent = filtered.length + ' invoices';
+        renderInvoices(filtered);
+    }
+
+    async function loadDispensedOrders() {
+        try {
+            const res = await fetch('/api/orders');
+            if (res.ok) {
+                loadedOrders = await res.json();
+                const invoicedOrderIds = new Set(loadedInvoices.map(i => i.order?.id));
+                const eligibleOrders = loadedOrders.filter(o => o.status === 'DISPENSED' && !invoicedOrderIds.has(o.id));
+
+                const select = document.getElementById('order-select');
+                const hint = document.getElementById('no-orders-hint');
+
+                if (eligibleOrders.length === 0) {
+                    select.innerHTML = '<option value="">-- No unbilled dispensed orders available --</option>';
+                    hint.style.display = 'block';
+                } else {
+                    hint.style.display = 'none';
+                    select.innerHTML = '<option value="">Select a dispensed order to bill...</option>' +
+                        eligibleOrders.map(o => {
+                            const cust = o.customer?.fullName || o.customer?.username || 'Patient #' + o.customer?.id;
+                            const items = o.items ? o.items.map(i => `${i.medicine?.name || 'Item'} ×${i.quantity}`).join(', ') : 'No items';
+                            return `<option value="${o.id}">#ORD-${String(o.id).padStart(4, '0')} — ${cust} (${items})</option>`;
+                        }).join('');
+                }
+            }
+        } catch (e) {
+            console.error('Error loading orders for billing:', e);
+        }
+    }
+
+    function onOrderSelectChange() {
+        const select = document.getElementById('order-select');
+        const calcCard = document.getElementById('order-calc-card');
+        const orderId = Number(select.value);
+
+        if (!orderId) {
+            if (calcCard) calcCard.style.display = 'none';
+            return;
+        }
+
+        const order = loadedOrders.find(o => o.id === orderId);
+        if (order) {
+            document.getElementById('order-preview-customer').textContent = 'Patient: ' + (order.customer?.fullName || order.customer?.username || 'Customer #' + order.customer?.id);
+            const tbody = document.getElementById('order-items-tbody');
+            if (order.items && order.items.length > 0) {
+                tbody.innerHTML = order.items.map(item => {
+                    const price = Number(item.medicine?.unitPrice || 0);
+                    const qty = item.quantity || 0;
+                    const line = (price * qty).toFixed(2);
+                    return `
+                        <tr>
+                            <td><strong>${item.medicine?.name || 'Item'}</strong></td>
+                            <td style="text-align: right;">$${price.toFixed(2)}</td>
+                            <td style="text-align: center;">${qty}</td>
+                            <td style="text-align: right;"><strong>$${line}</strong></td>
+                        </tr>
+                    `;
+                }).join('');
+            } else {
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);">No items in order.</td></tr>';
+            }
+            if (calcCard) calcCard.style.display = 'block';
+            calculateOrderTotals();
+        }
+    }
+
+    function calculateOrderTotals() {
+        const select = document.getElementById('order-select');
+        const orderId = Number(select.value);
+        if (!orderId) return;
+        const order = loadedOrders.find(o => o.id === orderId);
+        if (!order || !order.items) return;
+
+        const subtotal = order.items.reduce((sum, item) => sum + ((Number(item.medicine?.unitPrice) || 0) * (item.quantity || 0)), 0);
+        let rawDisc = parseFloat(document.getElementById('order-discount').value) || 0;
+        let discount = 0;
+        let discountDisplay = '-$0.00';
+
+        if (orderDiscountType === 'PERCENTAGE') {
+            if (rawDisc > 100) { rawDisc = 100; document.getElementById('order-discount').value = '100'; }
+            discount = (subtotal * rawDisc) / 100;
+            discountDisplay = `-$${discount.toFixed(2)} (${rawDisc}%)`;
+        } else {
+            discount = Math.min(rawDisc, subtotal);
+            if (rawDisc > subtotal) document.getElementById('order-discount').value = subtotal.toFixed(2);
+            discountDisplay = `-$${discount.toFixed(2)}`;
+        }
+
+        let taxRate = parseFloat(document.getElementById('order-tax-rate').value);
+        if (isNaN(taxRate) || taxRate < 0) taxRate = 0.05;
+
+        const taxable = Math.max(0, subtotal - discount);
+        const tax = taxable * taxRate;
+        const total = taxable + tax;
+
+        document.getElementById('order-subtotal-text').textContent = `$${subtotal.toFixed(2)}`;
+        document.getElementById('order-discount-text').textContent = discountDisplay;
+        document.getElementById('order-taxable-text').textContent = `$${taxable.toFixed(2)}`;
+        document.getElementById('order-tax-text').textContent = `+$${tax.toFixed(2)} (${(taxRate * 100).toFixed(0)}%)`;
+        document.getElementById('order-total-text').textContent = `$${total.toFixed(2)}`;
+    }
+
+    function renderInvoices(list) {
+        const tbody = document.getElementById('invoices-tbody');
+        if (!list || list.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; padding: 36px; color: var(--text-muted);">No invoices found matching criteria. Use the Counter POS form on the left to create a bill.</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = list.map(inv => {
+            const isPaid = inv.status === 'PAID';
+            const total = Number(inv.total) || 0;
+            const paid = Number(inv.amountPaid) || 0;
+            const balance = Math.max(0, total - paid);
+            const customerName = inv.customer?.fullName || inv.customer?.username || 'Customer';
+            const cashierName = inv.createdBy ? (inv.createdBy.fullName || inv.createdBy.username) : '-';
+            const displayInvNum = inv.invoiceNumber || 'INV-' + String(inv.id).padStart(4, '0');
+
+            let statusBadge = '<span class="badge badge-warning">⏳ UNPAID</span>';
+            if (inv.status === 'PAID') statusBadge = '<span class="badge badge-success">✓ PAID</span>';
+            else if (inv.status === 'PARTIALLY_PAID') statusBadge = '<span class="badge badge-info">PARTIAL</span>';
+            else if (inv.status === 'VOID') statusBadge = '<span class="badge badge-danger">VOID</span>';
+
+            return `
+                <tr>
+                    <td><strong style="font-family: var(--font-mono); color: var(--primary);">${displayInvNum}</strong></td>
+                    <td><span style="font-family: var(--font-mono); font-weight: 600;">#ORD-${inv.order?.id}</span></td>
+                    <td>
+                        <strong style="color: var(--text-main);">${customerName}</strong>
+                        <div style="font-size: 11px; color: var(--text-muted);">${inv.lineSummary || ''}</div>
+                    </td>
+                    <td><span style="font-size: 12px; color: var(--text-muted);">${cashierName}</span></td>
+                    <td><strong style="color: var(--text-main); font-size: 15px;">$${total.toFixed(2)}</strong></td>
+                    <td><span style="color: var(--success); font-weight: 600;">$${paid.toFixed(2)}</span></td>
+                    <td>${statusBadge}</td>
+                    <td style="text-align: right;">
+                        <div style="display: inline-flex; gap: 6px; align-items: center;">
+                            ${!isPaid ? `
+                                <button class="btn btn-success btn-sm" onclick="openPaymentModal(${inv.id})">
+                                    💳 Pay $${balance.toFixed(2)}
+                                </button>
+                            ` : ''}
+                            <a href="/api/billing/invoices/${inv.id}/receipt" target="_blank" class="btn btn-secondary btn-sm" title="Print receipt">
+                                🖨 Receipt
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+            `;
+        }).join('');
+    }
+
+    function openPaymentModal(invoiceId) {
+        const inv = loadedInvoices.find(i => i.id === invoiceId);
+        if (!inv) return;
+
+        const total = Number(inv.total) || 0;
+        const paid = Number(inv.amountPaid) || 0;
+        const balance = Math.max(0, total - paid);
+        const customerName = inv.customer?.fullName || inv.customer?.username || 'Customer';
+
+        document.getElementById('pay-inv-id').value = inv.id;
+        document.getElementById('pay-inv-num').textContent = `Invoice #${inv.invoiceNumber || 'INV-' + inv.id}`;
+        document.getElementById('pay-customer').textContent = customerName;
+        document.getElementById('pay-total').textContent = `$${total.toFixed(2)}`;
+        document.getElementById('pay-balance').textContent = `$${balance.toFixed(2)}`;
+        document.getElementById('pay-amount').value = balance.toFixed(2);
+        document.getElementById('pay-amount').max = balance.toFixed(2);
+        document.getElementById('pay-ref').value = '';
+
+        document.getElementById('payment-modal').style.display = 'flex';
+    }
+
+    function closePaymentModal() {
+        document.getElementById('payment-modal').style.display = 'none';
+    }
+
+    document.getElementById('payment-modal').addEventListener('click', function(e) {
+        if (e.target === this) closePaymentModal();
+    });
+
+    document.getElementById('payment-form').onsubmit = async e => {
+        e.preventDefault();
+        const id = document.getElementById('pay-inv-id').value;
+        const amount = Number(document.getElementById('pay-amount').value);
+        const method = document.getElementById('pay-method').value;
+        const reference = document.getElementById('pay-ref').value.trim() || null;
+        const btn = document.getElementById('pay-submit-btn');
+
+        btn.disabled = true;
+        btn.textContent = 'Processing...';
+
+        try {
+            const res = await fetch(`/api/billing/invoices/${id}/payments`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    amount: Number(amount.toFixed(2)),
+                    method: method,
+                    reference: reference
+                })
+            });
+
+            if (res.ok) {
+                showToast(`Payment of $${amount.toFixed(2)} recorded successfully via ${method}.`, true, id);
+                closePaymentModal();
+                await refreshAll();
+            } else {
+                const err = await res.json().catch(() => ({}));
+                showToast(err.message || 'Payment processing failed.', false);
+            }
+        } catch (e) {
+            showToast('Network error while processing payment.', false);
+        } finally {
+            btn.disabled = false;
+            btn.textContent = 'Confirm Payment';
+        }
+    };
+
+    document.getElementById('invoice-form').onsubmit = async e => {
+        e.preventDefault();
+        const f = new FormData(e.target);
+        const orderId = f.get('orderId');
+        if (!orderId) {
+            showToast('Please select a dispensed order to generate an invoice.', false);
+            return;
+        }
+
+        const q = new URLSearchParams({ orderId: orderId });
+        if (f.get('discount')) q.set('discount', f.get('discount'));
+        q.set('discountType', orderDiscountType);
+        if (f.get('taxRate')) q.set('taxRate', f.get('taxRate'));
+
+        const btn = document.getElementById('btn-generate');
+        btn.disabled = true;
+        btn.textContent = 'Generating...';
+
+        try {
+            const res = await fetch('/api/billing/invoices?' + q, { method: 'POST' });
+            if (res.ok) {
+                const created = await res.json();
+                showToast('Invoice generated successfully.', true, created.id);
+                e.target.reset();
+                const calcCard = document.getElementById('order-calc-card');
+                if (calcCard) calcCard.style.display = 'none';
+                setOrderDiscountType('AMOUNT');
+                await refreshAll();
+            } else {
+                const err = await res.json().catch(() => ({}));
+                showToast(err.message || 'Invoice generation failed. (Ensure order is in DISPENSED state).', false);
+            }
+        } catch (err) {
+            showToast('Network error while generating invoice.', false);
+        } finally {
+            btn.disabled = false;
+            btn.textContent = 'Calculate & Generate Bill';
+        }
+    };
+
+    async function refreshAll() {
+        await loadInvoices();
+        await loadDispensedOrders();
+        await loadMedicines();
+        await loadCustomers();
+    }
+
+    refreshAll();
+</script>
+<div th:replace="~{fragments :: footer}"></div>
+</body>
+</html>

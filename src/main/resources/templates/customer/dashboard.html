@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customer Dashboard | Northstar Pharmacy</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="stylesheet" th:href="@{/css/customer-store.css}">
+    <link rel="icon" type="image/png" th:href="@{/images/favicon.png}">
+</head>
+<body class="customer-page">
+<div class="app-container">
+    <div th:replace="~{fragments :: customerSidebar('dashboard')}"></div>
+    <div class="main-wrapper">
+        <div th:replace="~{fragments :: topbar('Home')}"></div>
+        <main class="content-body">
+            
+            <!-- Hero Section -->
+            <section class="customer-store-hero">
+                <div class="customer-store-hero-content">
+                    <h1 class="customer-store-hero-title">YOUR TRUSTED<br><span>ONLINE PHARMACY</span></h1>
+                    <p class="customer-store-hero-subtitle">Quality medicines and trusted pharmacy care, all in one place. Safe medicines, easy ordering, and professional support.</p>
+                    <div class="customer-store-hero-actions">
+                        <a th:href="@{/customer/medicines}" href="/customer/medicines" class="btn btn-primary" style="padding: 12px 24px; font-size: 16px;">Shop Medicines</a>
+                        <a href="/customer/orders" class="btn btn-secondary" style="padding: 12px 24px; font-size: 16px;">Order History</a>
+                        <a href="/customer/prescriptions/upload" class="btn btn-secondary" style="padding: 12px 24px; font-size: 16px;">Upload Prescription</a>
+                    </div>
+                </div>
+                <img th:src="@{/images/home-pharmacy-hero.svg}" alt="Pharmacy Care" class="customer-store-hero-image" onerror="this.src='/images/generic-medicine.png'">
+            </section>
+
+            <!-- Feature Cards -->
+            <section class="feature-grid">
+                <div class="feature-card">
+                    <span class="feature-icon">✓</span>
+                    <span>Genuine Medicines</span>
+                </div>
+                <div class="feature-card">
+                    <span class="feature-icon">✓</span>
+                    <span>Secure Payments</span>
+                </div>
+                <div class="feature-card">
+                    <span class="feature-icon">✓</span>
+                    <span>Easy Ordering</span>
+                </div>
+                <div class="feature-card">
+                    <span class="feature-icon">✓</span>
+                    <span>Prescription Support</span>
+                </div>
+            </section>
+
+            <!-- Category Section -->
+            <section class="store-categories">
+                <h2 class="store-section-title">Shop by Category</h2>
+                <div class="category-grid">
+                    <a th:each="cat : ${categories}" th:href="@{/customer/medicines(category=${cat.id})}" class="category-card">
+                        <div class="category-card-icon" th:text="${cat.icon != null ? cat.icon : '💊'}">💊</div>
+                        <span class="category-card-title" th:text="${cat.name}">Category Name</span>
+                    </a>
+                </div>
+            </section>
+
+            <!-- Popular Medicines Section -->
+            <section class="store-popular-medicines" style="margin-top: 48px;">
+                <div class="panel-header" style="margin-bottom: 24px;">
+                    <h2>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 20px; height: 20px; margin-right: 8px; vertical-align: text-bottom;"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"></path></svg>
+                        Popular Medicines
+                    </h2>
+                    <a th:href="@{/customer/medicines}" href="/customer/medicines" class="btn btn-secondary btn-sm">View All Medicines →</a>
+                </div>
+                <div id="popular-medicines-grid" class="medicine-product-grid">
+                    <div class="product-card skeleton-card"><div class="skeleton-img"></div><div class="skeleton-line w60"></div><div class="skeleton-line w80"></div><div class="skeleton-line w40"></div></div>
+                    <div class="product-card skeleton-card"><div class="skeleton-img"></div><div class="skeleton-line w60"></div><div class="skeleton-line w80"></div><div class="skeleton-line w40"></div></div>
+                    <div class="product-card skeleton-card"><div class="skeleton-img"></div><div class="skeleton-line w60"></div><div class="skeleton-line w80"></div><div class="skeleton-line w40"></div></div>
+                    <div class="product-card skeleton-card"><div class="skeleton-img"></div><div class="skeleton-line w60"></div><div class="skeleton-line w80"></div><div class="skeleton-line w40"></div></div>
+                </div>
+            </section>
+
+            <!-- Dashboard Stats -->
+            <div class="page-header" style="margin-top: 48px; border-top: 1px solid var(--border); padding-top: 32px;">
+                <span class="eyebrow">YOUR ACCOUNT</span>
+                <h2>Recent Activity</h2>
+            </div>
+            
+            <div id="customer-dashboard-error" class="error-state" hidden role="alert"></div>
+            
+            <div class="kpi-grid">
+                <article class="kpi-card">
+                    <div class="kpi-info">
+                        <span>My orders</span>
+                        <h3 id="customer-order-count">--</h3>
+                        <small style="color: var(--text-muted);">All submitted orders</small>
+                    </div>
+                    <div class="kpi-icon indigo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16c0 1.1.9 2 2 2h12a2 2 0 0 0 2-2V8l-6-6z"/><path d="M14 3v5h5M16 13H8M16 17H8M10 9H8"/></svg></div>
+                </article>
+                <article class="kpi-card">
+                    <div class="kpi-info">
+                        <span>Pending</span>
+                        <h3 id="customer-pending-count">--</h3>
+                        <small style="color: var(--text-muted);">Processing orders</small>
+                    </div>
+                    <div class="kpi-icon amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+                </article>
+                <article class="kpi-card">
+                    <div class="kpi-info">
+                        <span>Completed</span>
+                        <h3 id="customer-completed-count">--</h3>
+                        <small style="color: var(--text-muted);">Dispensed orders</small>
+                    </div>
+                    <div class="kpi-icon teal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div>
+                </article>
+                <article class="kpi-card">
+                    <div class="kpi-info">
+                        <span>Prescriptions</span>
+                        <h3 id="customer-prescription-count">--</h3>
+                        <small style="color: var(--text-muted);">Uploaded records</small>
+                    </div>
+                    <div class="kpi-icon rose"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M12 18v-6M9 15h6"/></svg></div>
+                </article>
+            </div>
+
+            <section class="card-panel">
+                <div class="panel-header">
+                    <h2>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                        Recent Orders
+                    </h2>
+                    <a href="/customer/orders" class="btn btn-secondary btn-sm">Order History →</a>
+                </div>
+                <div id="customer-recent-orders">
+                    <div class="loading-state">Loading your orders...</div>
+                </div>
+            </section>
+        </main>
+    </div>
+</div>
+<script th:src="@{/js/customer.js}" defer></script>
+<div th:replace="~{fragments :: footer}"></div>
+</body>
+</html>

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Medicine Details | Northstar Pharmacy</title>
+    <meta name="description" content="View full medicine details, pricing, availability, and add to cart at Northstar Pharmacy.">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="stylesheet" th:href="@{/css/customer-store.css}">
+    <link rel="icon" type="image/png" th:href="@{/images/favicon.png}">
+</head>
+<body class="customer-page">
+<div class="app-container">
+    <div th:replace="~{fragments :: customerSidebar('medicines')}"></div>
+    <div class="main-wrapper">
+        <div th:replace="~{fragments :: topbar('Medicine Details')}"></div>
+        <main class="content-body">
+
+            <!-- Breadcrumb -->
+            <div class="shop-breadcrumb" style="margin-bottom: 24px;">
+                <a href="/customer/dashboard">Home</a>
+                <span>›</span>
+                <a href="/customer/medicines">All Medicines</a>
+                <span>›</span>
+                <span id="breadcrumb-medicine-name">Medicine Details</span>
+            </div>
+
+            <div id="product-error" class="error-state" hidden role="alert"></div>
+
+            <!-- Loading skeleton -->
+            <div id="product-loading" class="product-details-container">
+                <div class="product-details-image" style="background: #f1f5f9;">
+                    <div class="skeleton-img" style="width: 100%; height: 280px; border-radius: 16px;"></div>
+                </div>
+                <div class="product-details-info">
+                    <div class="skeleton-line w40" style="height: 16px; margin-bottom: 12px;"></div>
+                    <div class="skeleton-line w80" style="height: 32px; margin-bottom: 12px;"></div>
+                    <div class="skeleton-line w60" style="height: 24px; margin-bottom: 24px;"></div>
+                    <div class="skeleton-line w100" style="height: 14px; margin-bottom: 8px;"></div>
+                    <div class="skeleton-line w80" style="height: 14px; margin-bottom: 8px;"></div>
+                    <div class="skeleton-line w60" style="height: 14px;"></div>
+                </div>
+            </div>
+
+            <div id="product-details" class="product-details-container" style="display: none;"></div>
+
+        </main>
+    </div>
+</div>
+<script th:src="@{/js/shop.js}" defer></script>
+<script th:src="@{/js/customer.js}" defer></script>
+<div th:replace="~{fragments :: footer}"></div>
+</body>
+</html>

@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prescription Queue | Northstar Pharmacy</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="icon" type="image/png" th:href="@{/images/favicon.png}">
+</head>
+<body>
+<div class="app-container">
+    <div th:replace="~{fragments :: sidebar('prescriptions')}"></div>
+
+    <div class="main-wrapper">
+        <div th:replace="~{fragments :: topbar('Clinical Prescriptions')}"></div>
+
+        <main class="content-body">
+            <div class="page-header">
+                <h1>Clinical Prescription Review Queue</h1>
+                <p>Verify doctor prescriptions, validate patient eligibility, and approve items for pharmacist dispensing.</p>
+            </div>
+
+            <div id="toast" style="display: none;" class="alert-box"></div>
+            <div id="prescriptions-error" class="error-state" hidden role="alert"></div>
+
+            <div class="split-layout">
+                <!-- Upload Prescription Form -->
+                <div class="card-panel">
+                    <div class="panel-header">
+                        <h2>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><line x1="9" y1="15" x2="15" y2="15"></line></svg>
+                            Upload Prescription
+                        </h2>
+                    </div>
+
+                    <form id="upload-form" class="form-stack" enctype="multipart/form-data">
+                        <div class="form-group">
+                            <label>Patient User ID</label>
+                            <input class="input-control" name="patientId" type="number" placeholder="e.g. 1" value="1" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Prescribing Doctor / Clinic</label>
+                            <input class="input-control" name="doctorName" placeholder="e.g. Dr. Emily Watson, MD" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Clinical Notes / Dosage</label>
+                            <textarea class="textarea-control" name="notes" placeholder="e.g. Take 1 tablet twice daily after meals..."></textarea>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Prescription Document / Scan</label>
+                            <input class="input-control" name="file" type="file" style="padding: 8px;">
+                        </div>
+
+                        <button type="submit" class="btn btn-primary" style="margin-top: 6px;">
+                            Upload to Verification Queue
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Prescription Queue Table -->
+                <div class="card-panel">
+                    <div class="panel-header">
+                        <div>
+                            <h2>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+                                Review Queue & History
+                            </h2>
+                            <p>Pharmacist clinical decision ledger.</p>
+                        </div>
+                        <span id="rx-count" class="badge badge-info">0 records</span>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="custom-table">
+                            <thead>
+                                <tr>
+                                    <th>RX Code</th>
+                                    <th>Patient</th>
+                                    <th>Prescriber</th>
+                                    <th>Status</th>
+                                    <th>Decision</th>
+                                </tr>
+                            </thead>
+                            <tbody id="prescriptions-tbody">
+                                <tr><td colspan="5" style="text-align: center; color: var(--text-muted);">Loading prescriptions...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<script>
+    const toast = document.getElementById('toast');
+    function showToast(msg, isSuccess) {
+        toast.textContent = msg;
+        toast.className = 'alert-box ' + (isSuccess ? 'alert-success' : 'alert-error');
+        toast.style.display = 'flex';
+        setTimeout(() => { toast.style.display = 'none'; }, 4000);
+    }
+
+    async function loadPrescriptions() {
+        try {
+            const res = await fetch('/api/prescriptions');
+            if (res.ok) {
+                const list = await res.json();
+                document.getElementById('rx-count').textContent = list.length + ' records';
+                renderPrescriptions(list);
+                document.getElementById('prescriptions-error').hidden = true;
+            } else {
+                throw new Error('Unable to load prescriptions.');
+            }
+        } catch (e) {
+            const error = document.getElementById('prescriptions-error');
+            error.textContent = 'Unable to load prescriptions. Please refresh and try again.';
+            error.hidden = false;
+        }
+    }
+
+    function renderPrescriptions(list) {
+        const tbody = document.getElementById('prescriptions-tbody');
+        if (!list || list.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 30px; color: var(--text-muted);">No prescription records found.</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = list.map(p => {
+            let statusBadge = '<span class="badge badge-warning">⏳ PENDING</span>';
+            if (p.status === 'VERIFIED') statusBadge = '<span class="badge badge-success">✓ VERIFIED</span>';
+            else if (p.status === 'REJECTED') statusBadge = '<span class="badge badge-danger">✕ REJECTED</span>';
+
+            return `
+                <tr>
+                    <td><strong style="font-family: var(--font-mono); color: var(--primary);">RX-${String(p.id).padStart(4, '0')}</strong></td>
+                    <td><span style="font-weight: 600;">${p.patientName || 'Patient #' + p.id}</span></td>
+                    <td><span style="color: var(--text-muted); font-size: 13px;">${p.doctorName || 'Not specified'}</span></td>
+                    <td>${statusBadge}</td>
+                    <td>
+                        ${p.status === 'PENDING' ? `
+                            <div style="display: flex; gap: 6px;">
+                                <button class="btn btn-success btn-sm" onclick="reviewRx(${p.id}, 'verify')">Verify</button>
+                                <button class="btn btn-danger btn-sm" onclick="reviewRx(${p.id}, 'reject')">Reject</button>
+                            </div>
+                        ` : '<span style="font-size: 12px; color: var(--text-light); font-weight: 500;">Decided</span>'}
+                    </td>
+                </tr>
+            `;
+        }).join('');
+    }
+
+    async function reviewRx(id, action) {
+        try {
+            const res = await fetch(`/api/prescriptions/${id}/${action}`, { method: 'PUT' });
+            if (res.ok) {
+                showToast(`Prescription RX-${id} has been ${action}ed.`, true);
+                loadPrescriptions();
+            } else {
+                const err = await res.json();
+                showToast(err.message || 'Review failed.', false);
+            }
+        } catch (e) {
+            showToast('Review request error.', false);
+        }
+    }
+
+    document.getElementById('upload-form').onsubmit = async e => {
+        e.preventDefault();
+        try {
+            const res = await fetch('/api/prescriptions', {
+                method: 'POST',
+                body: new FormData(e.target)
+            });
+            if (res.ok) {
+                showToast('Prescription uploaded successfully.', true);
+                e.target.reset();
+                loadPrescriptions();
+            } else {
+                const err = await res.json();
+                showToast(err.message || 'Upload failed.', false);
+            }
+        } catch (err) {
+            showToast('Upload network error.', false);
+        }
+    };
+
+    loadPrescriptions();
+</script>
+    <div th:replace="~{fragments :: footer}"></div>
+</body>
+</html>

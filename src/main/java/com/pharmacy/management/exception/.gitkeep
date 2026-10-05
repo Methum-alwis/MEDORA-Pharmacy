@@ -1,0 +1,4 @@
+package com.pharmacy.management.exception;
+
+// Custom exception classes and global exception handlers go here.
+// Use @ControllerAdvice + @ExceptionHandler to return structured error responses.

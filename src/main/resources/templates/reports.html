@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sales & Inventory Reports | Northstar Pharmacy</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="icon" type="image/png" th:href="@{/images/favicon.png}">
+    <style>
+        .report-nav-tabs {
+            display: flex;
+            gap: 8px;
+            border-bottom: 2px solid var(--border);
+            margin-bottom: 24px;
+        }
+        .report-nav-btn {
+            padding: 10px 18px;
+            background: transparent;
+            border: none;
+            border-bottom: 3px solid transparent;
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: -2px;
+        }
+        .report-nav-btn:hover {
+            color: var(--primary);
+        }
+        .report-nav-btn.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+        }
+        .period-pill-group {
+            display: flex;
+            gap: 6px;
+            background: #f1f5f9;
+            padding: 4px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border);
+        }
+        .period-pill-btn {
+            padding: 6px 14px;
+            border: none;
+            background: transparent;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-muted);
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .period-pill-btn.active {
+            background: white;
+            color: var(--primary);
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        }
+        .kpi-stat-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 18px 20px;
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .kpi-stat-title {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+        }
+        .kpi-stat-val {
+            font-size: 22px;
+            font-weight: 800;
+            color: var(--text-main);
+        }
+        .kpi-stat-sub {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+        .badge-status {
+            display: inline-block;
+            padding: 3px 8px;
+            font-size: 11px;
+            font-weight: 700;
+            border-radius: 9999px;
+            text-transform: uppercase;
+        }
+        .badge-healthy { background: #dcfce7; color: #15803d; }
+        .badge-low { background: #fef3c7; color: #b45309; }
+        .badge-danger { background: #fee2e2; color: #b91c1c; }
+        .batch-tag {
+            display: inline-block;
+            background: #f1f5f9;
+            border: 1px solid #e2e8f0;
+            border-radius: 4px;
+            padding: 2px 6px;
+            font-size: 11px;
+            margin: 2px 0;
+        }
+    </style>
+</head>
+<body>
+<div class="app-container">
+    <div th:replace="~{fragments :: sidebar('reports')}"></div>
+
+    <div class="main-wrapper">
+        <div th:replace="~{fragments :: topbar('Reports & Analytics')}"></div>
+
+        <main class="content-body">
+        <header class="page-header" style="margin-bottom: 20px;">
+            <div>
+                <h1 style="font-size: 24px; font-weight: 800; color: var(--text-main); margin: 0;">Reports & Analytics</h1>
+                <p style="color: var(--text-muted); font-size: 14px; margin: 4px 0 0 0;">
+                    Periodic sales performance, Cash/Card payment breakdowns, live inventory health and batch movements.
+                </p>
+            </div>
+            <div style="display: flex; gap: 10px;">
+                <button type="button" class="btn btn-secondary" onclick="exportCurrentReport()" style="display: inline-flex; align-items: center; gap: 6px;">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                    Export CSV
+                </button>
+                <button type="button" class="btn btn-primary" onclick="window.print()" style="display: inline-flex; align-items: center; gap: 6px;">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+                    Print
+                </button>
+            </div>
+        </header>
+
+        <!-- Top Navigation Tabs -->
+        <nav class="report-nav-tabs">
+            <button type="button" class="report-nav-btn active" id="tab-btn-sales" onclick="switchMainTab('sales')">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+                Sales & Revenue (US39)
+            </button>
+            <button type="button" class="report-nav-btn" id="tab-btn-inventory" onclick="switchMainTab('inventory')">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"></path><path d="m8.5 8.5 7 7"></path></svg>
+                Inventory & Batches (US40)
+            </button>
+            <button type="button" class="report-nav-btn" id="tab-btn-movements" onclick="switchMainTab('movements')">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path><polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path></svg>
+                Stock Movements Audit
+            </button>
+        </nav>
+
+        <!-- ======================= 1. SALES REPORT PANEL ======================= -->
+        <section id="panel-sales" class="report-panel-content">
+            <!-- Period Controls Toolbar -->
+            <div class="card-panel" style="padding: 16px 20px; margin-bottom: 20px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
+                    <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+                        <span style="font-size: 13px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Period:</span>
+                        <div class="period-pill-group">
+                            <button type="button" class="period-pill-btn active" id="pill-today" onclick="selectPeriod('today')">Daily (Today)</button>
+                            <button type="button" class="period-pill-btn" id="pill-week" onclick="selectPeriod('week')">Weekly (This Week)</button>
+                            <button type="button" class="period-pill-btn" id="pill-month" onclick="selectPeriod('month')">Monthly (This Month)</button>
+                        </div>
+                    </div>
+
+                    <form id="sales-period-form" onsubmit="event.preventDefault(); applyCustomDateRange();" style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                        <div style="display: flex; align-items: center; gap: 6px;">
+                            <label style="font-size: 12px; font-weight: 600; color: var(--text-muted);">From:</label>
+                            <input type="date" id="sales-from" class="input-control" style="height: 34px; padding: 4px 8px; font-size: 13px;">
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 6px;">
+                            <label style="font-size: 12px; font-weight: 600; color: var(--text-muted);">To:</label>
+                            <input type="date" id="sales-to" class="input-control" style="height: 34px; padding: 4px 8px; font-size: 13px;">
+                        </div>
+                        <button type="submit" class="btn btn-primary" style="height: 34px; padding: 0 14px; font-size: 13px;">Apply</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- KPI Summary Cards -->
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px;">
+                <div class="kpi-stat-card">
+                    <span class="kpi-stat-title">Total Sales (Collected)</span>
+                    <span class="kpi-stat-val" id="sales-kpi-collected" style="color: var(--primary);">Rs. 0.00</span>
+                    <span class="kpi-stat-sub" id="sales-kpi-invoiced">Invoiced: Rs. 0.00</span>
+                </div>
+                <div class="kpi-stat-card">
+                    <span class="kpi-stat-title">Orders Processed</span>
+                    <span class="kpi-stat-val" id="sales-kpi-orders">0</span>
+                    <span class="kpi-stat-sub" id="sales-kpi-invoices">0 Invoices</span>
+                </div>
+                <div class="kpi-stat-card">
+                    <span class="kpi-stat-title">Cash Payments</span>
+                    <span class="kpi-stat-val" id="sales-kpi-cash-total" style="color: #059669;">Rs. 0.00</span>
+                    <span class="kpi-stat-sub" id="sales-kpi-cash-count">0 Cash Orders</span>
+                </div>
+                <div class="kpi-stat-card">
+                    <span class="kpi-stat-title">Card Payments</span>
+                    <span class="kpi-stat-val" id="sales-kpi-card-total" style="color: #2563eb;">Rs. 0.00</span>
+                    <span class="kpi-stat-sub" id="sales-kpi-card-count">0 Card Orders (Masked)</span>
+                </div>
+                <div class="kpi-stat-card">
+                    <span class="kpi-stat-title">Period Growth</span>
+                    <span class="kpi-stat-val" id="sales-kpi-growth">0%</span>
+                    <span class="kpi-stat-sub" id="sales-kpi-growth-sub">vs previous period</span>
+                </div>
+            </div>
+
+            <!-- Period Sales Transactions Table -->
+            <div class="card-panel" style="padding: 20px;">
+                <h3 style="font-size: 16px; font-weight: 700; margin-bottom: 14px;">Invoices & Sales In Selected Period</h3>
+                <div style="overflow-x: auto;">
+                    <table class="table" style="width: 100%;">
+                        <thead>
+                            <tr style="background: #f8fafc;">
+                                <th>Invoice #</th>
+                                <th>Order Ref</th>
+                                <th>Customer</th>
+                                <th>Medicines Breakdown</th>
+                                <th style="text-align: right;">Total Amount</th>
+                                <th style="text-align: right;">Amount Paid</th>
+                                <th>Status</th>
+                                <th>Created</th>
+                            </tr>
+                        </thead>
+                        <tbody id="sales-period-tbody">
+                            <tr>
+                                <td colspan="8" style="text-align: center; padding: 30px; color: var(--text-muted);">
+                                    Loading period sales...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ======================= 2. INVENTORY REPORT PANEL ======================= -->
+        <section id="panel-inventory" class="report-panel-content" style="display: none;">
+            <div class="card-panel" style="padding: 16px 20px; margin-bottom: 20px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
+                    <div style="display: flex; gap: 8px;">
+                        <button type="button" class="btn btn-secondary active" id="inv-filter-all" onclick="filterInventory('all')" style="font-size: 13px;">All Stock</button>
+                        <button type="button" class="btn btn-secondary" id="inv-filter-low" onclick="filterInventory('low')" style="font-size: 13px;">Low Stock Only</button>
+                        <button type="button" class="btn btn-secondary" id="inv-filter-expired" onclick="filterInventory('expired')" style="font-size: 13px;">Expired Batches Only</button>
+                    </div>
+                    <div style="display: flex; gap: 8px; align-items: center;">
+                        <input type="text" id="inv-search-input" class="input-control" placeholder="Search medicine name / SKU..." oninput="searchInventoryTable(this.value)" style="height: 36px; min-width: 240px; font-size: 13px;">
+                    </div>
+                </div>
+            </div>
+
+            <div class="card-panel" style="padding: 20px;">
+                <div style="overflow-x: auto;">
+                    <table class="table" style="width: 100%;">
+                        <thead>
+                            <tr style="background: #f8fafc;">
+                                <th>Medicine</th>
+                                <th>Category</th>
+                                <th style="text-align: right;">Available Stock (Non-Expired)</th>
+                                <th style="text-align: right;">Physical Stock</th>
+                                <th style="text-align: right;">Min Threshold</th>
+                                <th>Status</th>
+                                <th style="min-width: 250px;">Batch Breakdown & Expiry</th>
+                            </tr>
+                        </thead>
+                        <tbody id="inventory-tbody">
+                            <tr>
+                                <td colspan="7" style="text-align: center; padding: 30px; color: var(--text-muted);">
+                                    Loading inventory report...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ======================= 3. STOCK MOVEMENTS PANEL ======================= -->
+        <section id="panel-movements" class="report-panel-content" style="display: none;">
+            <div class="card-panel" style="padding: 20px;">
+                <h3 style="font-size: 16px; font-weight: 700; margin-bottom: 14px;">Recent Stock Movements & Dispensing Audit</h3>
+                <div style="overflow-x: auto;">
+                    <table class="table" style="width: 100%;">
+                        <thead>
+                            <tr style="background: #f8fafc;">
+                                <th>Date & Time</th>
+                                <th>Medicine</th>
+                                <th>Action / Type</th>
+                                <th style="text-align: right;">Qty Changed</th>
+                                <th style="text-align: right;">Stock (Before &rarr; After)</th>
+                                <th>Reference / Reason</th>
+                                <th>Performed By</th>
+                            </tr>
+                        </thead>
+                        <tbody id="movements-tbody">
+                            <tr>
+                                <td colspan="7" style="text-align: center; padding: 30px; color: var(--text-muted);">
+                                    Loading stock movements...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+        </main>
+    </div>
+</div>
+
+<!-- Reports Interactive Script -->
+<script>
+    let activeMainTab = 'sales';
+    let currentPeriod = 'today';
+    let rawInvoices = [];
+    let rawInventory = [];
+    let rawMovements = [];
+    let activeInvFilter = 'all';
+
+    function switchMainTab(tab) {
+        activeMainTab = tab;
+        document.querySelectorAll('.report-nav-btn').forEach(btn => btn.classList.remove('active'));
+        document.querySelectorAll('.report-panel-content').forEach(p => p.style.display = 'none');
+
+        document.getElementById('tab-btn-' + tab)?.classList.add('active');
+        document.getElementById('panel-' + tab).style.display = 'block';
+
+        if (tab === 'sales') {
+            loadSalesPeriod(currentPeriod);
+        } else if (tab === 'inventory') {
+            loadInventory();
+        } else if (tab === 'movements') {
+            loadMovements();
+        }
+    }
+
+    function selectPeriod(p) {
+        currentPeriod = p;
+        document.querySelectorAll('.period-pill-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById('pill-' + p)?.classList.add('active');
+
+        const today = new Date();
+        const iso = d => d.toISOString().slice(0, 10);
+
+        let fromDate = iso(today);
+        let toDate = iso(today);
+
+        if (p === 'week') {
+            const day = today.getDay();
+            const diff = today.getDate() - day + (day === 0 ? -6 : 1); // Monday
+            const monday = new Date(today.setDate(diff));
+            fromDate = iso(monday);
+            toDate = iso(new Date());
+        } else if (p === 'month') {
+            fromDate = iso(new Date(today.getFullYear(), today.getMonth(), 1));
+            toDate = iso(new Date());
+        }
+
+        document.getElementById('sales-from').value = fromDate;
+        document.getElementById('sales-to').value = toDate;
+
+        fetchSalesReport(fromDate, toDate);
+    }
+
+    function applyCustomDateRange() {
+        const from = document.getElementById('sales-from').value;
+        const to = document.getElementById('sales-to').value;
+        if (!from || !to) return;
+        document.querySelectorAll('.period-pill-btn').forEach(b => b.classList.remove('active'));
+        fetchSalesReport(from, to);
+    }
+
+    async function fetchSalesReport(from, to) {
+        const fmt = n => 'Rs. ' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        try {
+            const [salesRes, historyRes] = await Promise.all([
+                fetch(`/api/reports/sales?from=${from}&to=${to}`),
+                fetch(`/api/reports/sales/history?from=${from}&to=${to}`)
+            ]);
+
+            if (salesRes.ok) {
+                const s = await salesRes.json();
+                document.getElementById('sales-kpi-collected').textContent = fmt(s.collected);
+                document.getElementById('sales-kpi-invoiced').textContent = 'Invoiced: ' + fmt(s.invoiced);
+                document.getElementById('sales-kpi-orders').textContent = s.ordersCount || 0;
+                document.getElementById('sales-kpi-invoices').textContent = (s.invoiceCount || 0) + ' Invoices';
+                document.getElementById('sales-kpi-cash-total').textContent = fmt(s.cashTotal);
+                document.getElementById('sales-kpi-cash-count').textContent = (s.cashCount || 0) + ' Cash Orders';
+                document.getElementById('sales-kpi-card-total').textContent = fmt(s.cardTotal);
+                document.getElementById('sales-kpi-card-count').textContent = (s.cardCount || 0) + ' Card Orders (Masked)';
+                
+                const growth = Number(s.changePercent || 0);
+                const growthEl = document.getElementById('sales-kpi-growth');
+                growthEl.textContent = (growth >= 0 ? '+' : '') + growth.toFixed(1) + '%';
+                growthEl.style.color = growth >= 0 ? '#15803d' : '#b91c1c';
+            }
+
+            if (historyRes.ok) {
+                rawInvoices = await historyRes.json();
+                renderInvoicesTable(rawInvoices);
+            }
+        } catch (err) {
+            console.error('Failed to load sales report:', err);
+        }
+    }
+
+    function renderInvoicesTable(invoices) {
+        const tbody = document.getElementById('sales-period-tbody');
+        if (!invoices || invoices.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding: 30px; color: var(--text-muted);">No sales invoices in this period.</td></tr>';
+            return;
+        }
+
+        const fmt = n => 'Rs. ' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        tbody.innerHTML = invoices.map(i => {
+            const orderRef = i.order ? 'ORD-' + String(i.order.id).padStart(4, '0') : '-';
+            const cust = i.customer ? (i.customer.fullName || i.customer.username) : 'Walk-in';
+            const dateStr = i.createdAt ? new Date(i.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-';
+            const statusBadge = i.status === 'PAID' ? '<span class="badge-status badge-healthy">PAID</span>' : '<span class="badge-status badge-low">' + i.status + '</span>';
+
+            return `
+                <tr>
+                    <td><strong>${escapeHtml(i.invoiceNumber || 'INV-' + i.id)}</strong></td>
+                    <td><span style="font-weight: 600; color: var(--primary);">${orderRef}</span></td>
+                    <td>${escapeHtml(cust)}</td>
+                    <td style="max-width: 250px; font-size: 12px; color: var(--text-muted); word-break: break-word;">${escapeHtml(i.lineSummary || '-')}</td>
+                    <td style="text-align: right; font-weight: 700;">${fmt(i.total)}</td>
+                    <td style="text-align: right; font-weight: 600; color: #059669;">${fmt(i.amountPaid)}</td>
+                    <td>${statusBadge}</td>
+                    <td style="font-size: 12px; white-space: nowrap;">${dateStr}</td>
+                </tr>
+            `;
+        }).join('');
+    }
+
+    async function loadInventory() {
+        const tbody = document.getElementById('inventory-tbody');
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding: 30px; color: var(--text-muted);">Loading inventory report...</td></tr>';
+        try {
+            const res = await fetch('/api/reports/inventory/detailed');
+            if (res.ok) {
+                rawInventory = await res.json();
+                renderInventoryTable(rawInventory);
+            } else {
+                throw new Error('Failed to load inventory.');
+            }
+        } catch (e) {
+            tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding: 30px; color: #dc2626;">Error: ${e.message}</td></tr>`;
+        }
+    }
+
+    function filterInventory(type) {
+        activeInvFilter = type;
+        document.querySelectorAll('#panel-inventory .btn-secondary').forEach(b => b.classList.remove('active'));
+        document.getElementById('inv-filter-' + type)?.classList.add('active');
+
+        let filtered = rawInventory;
+        if (type === 'low') {
+            filtered = rawInventory.filter(item => item.lowStock);
+        } else if (type === 'expired') {
+            filtered = rawInventory.filter(item => item.expired);
+        }
+        renderInventoryTable(filtered);
+    }
+
+    function searchInventoryTable(query) {
+        const q = (query || '').toLowerCase().trim();
+        let filtered = rawInventory;
+        if (activeInvFilter === 'low') filtered = filtered.filter(i => i.lowStock);
+        else if (activeInvFilter === 'expired') filtered = filtered.filter(i => i.expired);
+
+        if (q) {
+            filtered = filtered.filter(i => 
+                (i.medicineName && i.medicineName.toLowerCase().includes(q)) ||
+                (i.sku && i.sku.toLowerCase().includes(q))
+            );
+        }
+        renderInventoryTable(filtered);
+    }
+
+    function renderInventoryTable(items) {
+        const tbody = document.getElementById('inventory-tbody');
+        if (!items || items.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding: 30px; color: var(--text-muted);">No medicines match the selected filter.</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = items.map(m => {
+            const statusBadge = m.availableNonExpiredStock === 0 
+                ? '<span class="badge-status badge-danger">Out of Stock</span>'
+                : (m.lowStock ? '<span class="badge-status badge-low">Low Stock</span>' : '<span class="badge-status badge-healthy">Normal</span>');
+
+            const batchList = (m.batches && m.batches.length > 0) ? m.batches.map(b => {
+                const isExp = b.isExpired;
+                const expStyle = isExp ? 'color:#dc2626; font-weight:700;' : 'color:var(--text-muted);';
+                return `<div class="batch-tag">
+                    <strong>Batch:</strong> ${escapeHtml(b.batchNumber)} | <strong>Qty:</strong> ${b.quantity} | <span style="${expStyle}">Exp: ${b.expiryDate}${isExp ? ' (EXPIRED)' : ''}</span>
+                </div>`;
+            }).join('') : '<span style="color:var(--text-muted); font-size:12px;">No batch records</span>';
+
+            return `
+                <tr>
+                    <td>
+                        <strong style="color: var(--text-main); font-size: 14px;">${escapeHtml(m.medicineName)}</strong>
+                        <div style="font-size: 11px; color: var(--text-muted);">SKU: ${escapeHtml(m.sku || '-')}</div>
+                    </td>
+                    <td>${escapeHtml(m.categoryName || '-')}</td>
+                    <td style="text-align: right; font-weight: 800; font-size: 15px; color: ${m.availableNonExpiredStock <= m.minimumStockThreshold ? '#dc2626' : 'var(--text-main)'};">
+                        ${m.availableNonExpiredStock}
+                    </td>
+                    <td style="text-align: right; color: var(--text-muted);">${m.totalPhysicalStock}</td>
+                    <td style="text-align: right; color: var(--text-muted);">${m.minimumStockThreshold}</td>
+                    <td>${statusBadge}</td>
+                    <td>${batchList}</td>
+                </tr>
+            `;
+        }).join('');
+    }
+
+    async function loadMovements() {
+        const tbody = document.getElementById('movements-tbody');
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding: 30px; color: var(--text-muted);">Loading stock movement transactions...</td></tr>';
+        try {
+            const res = await fetch('/api/reports/inventory/movements');
+            if (res.ok) {
+                rawMovements = await res.json();
+                renderMovementsTable(rawMovements);
+            } else {
+                throw new Error('Failed to load stock movements.');
+            }
+        } catch (e) {
+            tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding: 30px; color: #dc2626;">Error: ${e.message}</td></tr>`;
+        }
+    }
+
+    function renderMovementsTable(movements) {
+        const tbody = document.getElementById('movements-tbody');
+        if (!movements || movements.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding: 30px; color: var(--text-muted);">No stock movements recorded yet.</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = movements.map(t => {
+            const dateStr = t.date ? new Date(t.date).toLocaleString('en-US', {
+                month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+            }) : '-';
+
+            const isPositive = t.type === 'STOCK_IN' || t.type === 'RETURN';
+            const qtySign = isPositive ? '+' : '-';
+            const qtyColor = isPositive ? '#059669' : '#dc2626';
+
+            return `
+                <tr>
+                    <td style="white-space: nowrap; font-size: 12px;">${dateStr}</td>
+                    <td><strong style="color: var(--text-main);">${escapeHtml(t.medicineName)}</strong></td>
+                    <td><span class="badge-status" style="background:#e0f2fe; color:#0369a1;">${t.type}</span></td>
+                    <td style="text-align: right; font-weight: 700; color: ${qtyColor};">${qtySign}${Math.abs(t.quantity)}</td>
+                    <td style="text-align: right; font-size: 12px; color: var(--text-muted);">${t.previousStock} &rarr; <strong>${t.newStock}</strong></td>
+                    <td style="font-size: 12px; color: var(--text-muted);">${escapeHtml(t.reference || '-')}</td>
+                    <td style="font-size: 12px;">${escapeHtml(t.performedBy)}</td>
+                </tr>
+            `;
+        }).join('');
+    }
+
+    function escapeHtml(text) {
+        if (!text) return '';
+        return String(text).replace(/[&<>"']/g, function(m) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[m];
+        });
+    }
+
+    function exportCurrentReport() {
+        if (activeMainTab === 'sales') {
+            if (!rawInvoices || rawInvoices.length === 0) { alert('No sales data to export.'); return; }
+            const headers = ["Invoice Number", "Order ID", "Customer", "Subtotal", "Tax", "Discount", "Total", "Amount Paid", "Status", "Date"];
+            const rows = rawInvoices.map(i => [
+                i.invoiceNumber,
+                i.order ? i.order.id : '',
+                `"${(i.customer ? i.customer.fullName || i.customer.username : 'Walk-in').replace(/"/g, '""')}"`,
+                i.subtotal, i.tax, i.discount, i.total, i.amountPaid, i.status, i.createdAt
+            ]);
+            downloadCsv("sales_report.csv", headers, rows);
+        } else if (activeMainTab === 'inventory') {
+            if (!rawInventory || rawInventory.length === 0) { alert('No inventory data to export.'); return; }
+            const headers = ["Medicine", "SKU", "Category", "Available Non-Expired Stock", "Physical Stock", "Min Threshold", "Low Stock", "Expired Batches"];
+            const rows = rawInventory.map(m => [
+                `"${m.medicineName.replace(/"/g, '""')}"`,
+                m.sku,
+                m.categoryName,
+                m.availableNonExpiredStock,
+                m.totalPhysicalStock,
+                m.minimumStockThreshold,
+                m.lowStock ? "YES" : "NO",
+                m.expired ? "YES" : "NO"
+            ]);
+            downloadCsv("inventory_report.csv", headers, rows);
+        } else if (activeMainTab === 'movements') {
+            if (!rawMovements || rawMovements.length === 0) { alert('No stock movements to export.'); return; }
+            const headers = ["Transaction ID", "Medicine", "Type", "Quantity", "Previous Stock", "New Stock", "Reference", "Performed By", "Date"];
+            const rows = rawMovements.map(t => [
+                t.transactionId,
+                `"${t.medicineName.replace(/"/g, '""')}"`,
+                t.type, t.quantity, t.previousStock, t.newStock,
+                `"${(t.reference || '').replace(/"/g, '""')}"`,
+                `"${(t.performedBy || '').replace(/"/g, '""')}"`,
+                t.date
+            ]);
+            downloadCsv("stock_movements_report.csv", headers, rows);
+        }
+    }
+
+    function downloadCsv(filename, headers, rows) {
+        const csv = "data:text/csv;charset=utf-8," + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+        const link = document.createElement("a");
+        link.setAttribute("href", encodeURI(csv));
+        link.setAttribute("download", filename);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        selectPeriod('today');
+    });
+</script>
+<div th:replace="~{fragments :: footer}"></div>
+</body>
+</html>

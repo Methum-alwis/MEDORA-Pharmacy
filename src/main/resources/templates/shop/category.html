@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${activeCategory != null ? activeCategory.name + ' Medicines' : 'Category'} + ' | Northstar Pharmacy'">Category | Northstar Pharmacy</title>
+    <meta name="description" th:content="'Browse ' + ${activeCategory != null ? activeCategory.name : 'Category'} + ' medicines at Northstar Pharmacy. Genuine products, easy ordering.'">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="stylesheet" th:href="@{/css/customer-store.css}">
+    <link rel="icon" type="image/png" th:href="@{/images/favicon.png}">
+</head>
+<body class="shop-page customer-page">
+<div class="app-container">
+    <div th:replace="~{fragments :: customerSidebar('shop')}"></div>
+    <div class="main-wrapper">
+        <div th:replace="~{fragments :: topbar('Shop by Category')}"></div>
+        <main class="content-body">
+
+            <!-- Breadcrumb -->
+            <div class="shop-page-header">
+                <div>
+                    <span class="eyebrow" style="color: var(--primary);">SHOP BY CATEGORY</span>
+                    <h1 id="cat-page-title" th:text="${activeCategory != null ? activeCategory.name + ' Medicines' : 'Category Medicines'}" style="font-size: 32px; margin: 4px 0 8px;">Category Medicines</h1>
+                    <p id="cat-page-subtitle" th:text="'Medicines available in the ' + ${activeCategory != null ? activeCategory.name : 'Category'} + ' category.'" style="color: var(--text-muted); font-size: 15px;">Medicines in this category.</p>
+                </div>
+                <div class="shop-breadcrumb">
+                    <a href="/customer/dashboard">Home</a>
+                    <span>›</span>
+                    <a href="/customer/shop">All Medicines</a>
+                    <span>›</span>
+                    <span th:text="${activeCategory != null ? activeCategory.name : 'Category'}">Category</span>
+                </div>
+            </div>
+
+            <!-- Search Bar -->
+            <div class="store-search-bar">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input id="medicine-search" type="search" class="store-search-input"
+                       th:placeholder="'Search in ' + ${activeCategory != null ? activeCategory.name : 'Category'} + '...'">
+                <button class="store-search-btn" type="button" id="shop-search-btn">Search</button>
+            </div>
+
+            <!-- Sort toolbar -->
+            <div class="shop-toolbar" style="justify-content: flex-end;">
+                <div class="shop-sort-row">
+                    <label style="font-weight: 600; color: var(--text-muted); font-size: 14px; white-space: nowrap;">Sort by:</label>
+                    <select id="sort-select" class="sort-select-control">
+                        <option value="name">Name A–Z</option>
+                        <option value="name_desc">Name Z–A</option>
+                        <option value="price_asc">Price: Low → High</option>
+                        <option value="price_desc">Price: High → Low</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="shop-results-info" class="shop-results-info" hidden></div>
+            <div id="shop-error" class="error-state" hidden role="alert"></div>
+
+            <!-- Product Grid -->
+            <div id="shop-grid" class="medicine-product-grid">
+                <div class="product-card skeleton-card"><div class="skeleton-img"></div><div class="skeleton-line w60"></div><div class="skeleton-line w80"></div><div class="skeleton-line w40"></div></div>
+                <div class="product-card skeleton-card"><div class="skeleton-img"></div><div class="skeleton-line w60"></div><div class="skeleton-line w80"></div><div class="skeleton-line w40"></div></div>
+                <div class="product-card skeleton-card"><div class="skeleton-img"></div><div class="skeleton-line w60"></div><div class="skeleton-line w80"></div><div class="skeleton-line w40"></div></div>
+                <div class="product-card skeleton-card"><div class="skeleton-img"></div><div class="skeleton-line w60"></div><div class="skeleton-line w80"></div><div class="skeleton-line w40"></div></div>
+            </div>
+
+            <div style="text-align: center; margin-top: 40px;">
+                <a href="/customer/shop" class="btn btn-secondary">← View All Medicines</a>
+            </div>
+
+        </main>
+    </div>
+</div>
+<div id="shop-data"
+     th:attr="data-category=${activeCategory != null ? activeCategory.id : ''}"
+     style="display:none"></div>
+<script th:src="@{/js/shop.js}" defer></script>
+<script th:src="@{/js/customer.js}" defer></script>
+<div th:replace="~{fragments :: footer}"></div>
+</body>
+</html>

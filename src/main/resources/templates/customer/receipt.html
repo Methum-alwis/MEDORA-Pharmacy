@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Payment Receipt | Northstar Pharmacy</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="stylesheet" th:href="@{/css/customer-store.css}">
+    <link rel="icon" type="image/png" th:href="@{/images/favicon.png}">
+    <style>
+        .receipt-card {
+            max-width: 640px;
+            margin: 20px auto;
+            background: #ffffff;
+            border-radius: var(--radius-lg);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.01);
+            border: 1px solid var(--border);
+            padding: 40px;
+        }
+        .receipt-header {
+            text-align: center;
+            border-bottom: 2px dashed var(--border);
+            padding-bottom: 24px;
+            margin-bottom: 24px;
+        }
+        .receipt-logo {
+            font-size: 24px;
+            font-weight: 800;
+            color: var(--primary);
+            letter-spacing: -0.5px;
+            margin-bottom: 4px;
+        }
+        .receipt-subtitle {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .receipt-meta {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 24px;
+            font-size: 14px;
+        }
+        .receipt-meta-item strong {
+            display: block;
+            color: var(--text-main);
+            font-weight: 600;
+        }
+        .receipt-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 24px;
+        }
+        .receipt-table th {
+            text-align: left;
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 8px;
+        }
+        .receipt-table td {
+            padding: 12px 0;
+            border-bottom: 1px solid #f1f5f9;
+            font-size: 14px;
+            color: var(--text-main);
+        }
+        .receipt-totals {
+            border-top: 2px dashed var(--border);
+            padding-top: 16px;
+            margin-bottom: 24px;
+        }
+        .receipt-totals-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 14px;
+            padding: 4px 0;
+            color: var(--text-muted);
+        }
+        .receipt-totals-row.final-total {
+            font-size: 20px;
+            font-weight: 800;
+            color: var(--primary);
+            border-top: 1px solid var(--border);
+            padding-top: 12px;
+            margin-top: 8px;
+        }
+        .receipt-badge {
+            display: inline-block;
+            background: var(--success-bg);
+            color: var(--success);
+            border: 1px solid var(--success-border);
+            font-weight: 700;
+            font-size: 12px;
+            padding: 4px 12px;
+            border-radius: 99px;
+            text-transform: uppercase;
+        }
+        .no-print-actions {
+            display: flex;
+            gap: 16px;
+            justify-content: center;
+            margin-top: 32px;
+        }
+
+        @media print {
+            body {
+                background: #ffffff !important;
+                color: #000000 !important;
+            }
+            .customer-sidebar, .topbar, .no-print-actions, footer {
+                display: none !important;
+            }
+            .app-container, .main-wrapper, .content-body {
+                margin: 0 !important;
+                padding: 0 !important;
+                box-shadow: none !important;
+            }
+            .receipt-card {
+                border: none !important;
+                box-shadow: none !important;
+                padding: 0 !important;
+                max-width: 100% !important;
+            }
+        }
+    </style>
+</head>
+<body class="customer-page">
+<div class="app-container">
+    <div th:replace="~{fragments :: customerSidebar('orders')}"></div>
+    <div class="main-wrapper">
+        <div th:replace="~{fragments :: topbar('Payment Receipt')}"></div>
+        <main class="content-body">
+
+            <!-- Success Alert Banner if just redirected from payment -->
+            <div th:if="${paymentSuccess}" class="alert-box alert-success" style="max-width: 640px; margin: 20px auto 0; display: flex; align-items: center; gap: 12px; background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: var(--radius-md); padding: 16px; color: #065f46;">
+                <span style="font-size: 22px; font-weight: bold; line-height: 1;">✓</span>
+                <div>
+                    <strong style="font-size: 15px; display: block;">Payment Completed Successfully!</strong>
+                    <span style="display: block; font-size: 13px; margin-top: 2px;">Your order has been confirmed. An official receipt has been issued below.</span>
+                </div>
+            </div>
+
+            <div class="receipt-card">
+                <div class="receipt-header">
+                    <div class="receipt-logo">🏥 NORTHSTAR PHARMACY</div>
+                    <div class="receipt-subtitle">Official Payment Receipt</div>
+                </div>
+
+                <div class="receipt-meta">
+                    <div class="receipt-meta-item">
+                        <span style="color: var(--text-muted);">Receipt No:</span>
+                        <strong th:text="${receipt != null ? receipt.receiptNumber : ('REC-' + #numbers.formatInteger(invoice.id, 4))}">REC-0001</strong>
+                    </div>
+                    <div class="receipt-meta-item" style="text-align: right;">
+                        <span style="color: var(--text-muted);">Invoice No:</span>
+                        <strong th:text="${invoice.invoiceNumber != null ? invoice.invoiceNumber : 'INV-' + invoice.id}">INV-0001</strong>
+                    </div>
+                    <div class="receipt-meta-item">
+                        <span style="color: var(--text-muted);">Order No:</span>
+                        <strong th:text="${'ORD-' + #numbers.formatInteger(order.id, 4)}">ORD-0001</strong>
+                    </div>
+                    <div class="receipt-meta-item" style="text-align: right;">
+                        <span style="color: var(--text-muted);">Date:</span>
+                        <strong th:text="${#temporals.format(receipt != null ? receipt.createdAt : invoice.createdAt, 'dd MMMM yyyy HH:mm')}">16 Sep 2026</strong>
+                    </div>
+                    <div class="receipt-meta-item">
+                        <span style="color: var(--text-muted);">Customer:</span>
+                        <strong th:text="${invoice.customer.fullName != null && !invoice.customer.fullName.isEmpty() ? invoice.customer.fullName : invoice.customer.username}">Customer Name</strong>
+                    </div>
+                    <div class="receipt-meta-item" style="text-align: right;">
+                        <span style="color: var(--text-muted);">Email:</span>
+                        <strong th:text="${invoice.customer.email}">customer@pharmacy.local</strong>
+                    </div>
+                    <div class="receipt-meta-item">
+                        <span style="color: var(--text-muted);">Transaction Ref:</span>
+                        <strong style="font-family: monospace;" th:text="${payment != null && payment.transactionReference != null ? payment.transactionReference : (receipt != null && receipt.transactionReference != null ? receipt.transactionReference : 'N/A')}">PAY-SIM-123456</strong>
+                    </div>
+                    <div class="receipt-meta-item" style="text-align: right;">
+                        <span style="color: var(--text-muted);">Payment Status:</span>
+                        <div><span class="receipt-badge" th:text="${payment != null ? payment.status : (receipt != null ? receipt.paymentStatus : invoice.status)}">PAID</span></div>
+                    </div>
+                </div>
+
+                <!-- Items Table -->
+                <table class="receipt-table">
+                    <thead>
+                        <tr>
+                            <th>Item</th>
+                            <th style="text-align: center;">Qty</th>
+                            <th style="text-align: right;">Price</th>
+                            <th style="text-align: right;">Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="item : ${order.items}">
+                            <td th:text="${item.medicine.name}">Paracetamol 500mg</td>
+                            <td style="text-align: center;" th:text="${item.quantity}">2</td>
+                            <td style="text-align: right;" th:text="${'Rs. ' + #numbers.formatDecimal(item.medicine.unitPrice, 1, 'COMMA', 2, 'POINT')}">Rs. 250.00</td>
+                            <td style="text-align: right;" th:text="${'Rs. ' + #numbers.formatDecimal(item.medicine.unitPrice * item.quantity, 1, 'COMMA', 2, 'POINT')}">Rs. 500.00</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <!-- Totals -->
+                <div class="receipt-totals">
+                    <div class="receipt-totals-row">
+                        <span>Subtotal</span>
+                        <span th:text="${'Rs. ' + #numbers.formatDecimal(invoice.subtotal, 1, 'COMMA', 2, 'POINT')}">Rs. 650.00</span>
+                    </div>
+                    <div class="receipt-totals-row" th:if="${invoice.tax != null and invoice.tax > 0}">
+                        <span>Tax</span>
+                        <span th:text="${'Rs. ' + #numbers.formatDecimal(invoice.tax, 1, 'COMMA', 2, 'POINT')}">Rs. 0.00</span>
+                    </div>
+                    <div class="receipt-totals-row final-total">
+                        <span>TOTAL PAID</span>
+                        <span th:text="${'Rs. ' + #numbers.formatDecimal(invoice.total, 1, 'COMMA', 2, 'POINT')}">Rs. 650.00</span>
+                    </div>
+                </div>
+
+                <!-- Payment Details -->
+                <div style="background: #f8fafc; border-radius: var(--radius-md); padding: 16px; font-size: 13px; color: var(--text-muted); margin-top: 20px;" th:if="${payment != null or receipt != null}">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                        <span>Payment Method:</span>
+                        <div style="display: flex; align-items: center; gap: 6px;">
+                            <span th:if="${(payment != null && payment.reference != null && payment.reference.contains('[SIMULATED]')) || (receipt != null && receipt.transactionReference != null && receipt.transactionReference.contains('SIM'))}" style="font-size: 11px; background: #fef3c7; color: #92400e; padding: 2px 6px; border-radius: 4px; font-weight: 700;">SIMULATED</span>
+                            <strong style="color: var(--text-main);" th:text="${(payment != null ? payment.method : receipt.paymentMethod) + ((payment != null && payment.cardLast4 != null) ? ' (' + payment.cardBrand + ' **** ' + payment.cardLast4 + ')' : ((receipt != null && receipt.cardLast4 != null) ? ' (' + receipt.cardBrand + ' **** ' + receipt.cardLast4 + ')' : ''))}">CARD (VISA **** 4521)</strong>
+                        </div>
+                    </div>
+                    <div style="display: flex; justify-content: space-between;">
+                        <span>Transaction Reference:</span>
+                        <strong style="font-family: monospace; color: var(--text-main);" th:text="${payment != null && payment.transactionReference != null ? payment.transactionReference : receipt.transactionReference}">PAY-2026-000125</strong>
+                    </div>
+                </div>
+
+                <div class="no-print-actions">
+                    <button onclick="window.print()" class="btn btn-primary" style="height: 48px; padding: 0 24px; cursor: pointer;">🖨️ Print Receipt</button>
+                    <a th:href="@{'/customer/orders/' + ${order.id}}" class="btn btn-secondary" style="height: 48px; padding: 0 24px; display: inline-flex; align-items: center; text-decoration: none;">View Order</a>
+                    <a href="/shop" class="btn btn-secondary" style="height: 48px; padding: 0 24px; display: inline-flex; align-items: center; text-decoration: none;">Continue Shopping</a>
+                </div>
+            </div>
+
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments :: footer}"></div>
+</body>
+</html>

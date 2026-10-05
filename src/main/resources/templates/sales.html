@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Completed Sales Records | Northstar Pharmacy</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="icon" type="image/png" th:href="@{/images/favicon.png}">
+    <style>
+        .filter-panel {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 18px 20px;
+            margin-bottom: 24px;
+            box-shadow: var(--shadow-sm);
+        }
+        .filter-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 14px;
+            align-items: flex-end;
+        }
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        .filter-group label {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        .kpi-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 18px 20px;
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .kpi-title {
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--text-muted);
+        }
+        .kpi-value {
+            font-size: 24px;
+            font-weight: 800;
+            color: var(--text-main);
+        }
+        .kpi-sub {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+        .sales-table th {
+            background: #f8fafc;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--text-muted);
+            font-weight: 700;
+            padding: 12px 14px;
+        }
+        .sales-table td {
+            padding: 12px 14px;
+            vertical-align: middle;
+            font-size: 13px;
+        }
+        .method-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 9999px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+        .method-cash {
+            background: #ecfdf5;
+            color: #065f46;
+            border: 1px solid #a7f3d0;
+        }
+        .method-card {
+            background: #eff6ff;
+            color: #1e40af;
+            border: 1px solid #bfdbfe;
+        }
+        .table-responsive {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            overflow-x: auto;
+            box-shadow: var(--shadow-sm);
+        }
+        .btn-receipt {
+            padding: 6px 12px;
+            font-size: 12px;
+            font-weight: 600;
+            border-radius: var(--radius-sm);
+            background: var(--bg-page);
+            border: 1px solid var(--border);
+            color: var(--primary);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .btn-receipt:hover {
+            background: var(--primary);
+            color: #fff;
+            border-color: var(--primary);
+        }
+    </style>
+</head>
+<body>
+<div class="app-container">
+    <div th:replace="~{fragments :: sidebar('sales')}"></div>
+
+    <div class="main-wrapper">
+        <div th:replace="~{fragments :: topbar('Completed Sales')}"></div>
+
+        <main class="content-body">
+        <header class="page-header" style="margin-bottom: 20px;">
+            <div>
+                <h1 style="font-size: 24px; font-weight: 800; color: var(--text-main); margin: 0;">Completed Sales Records</h1>
+                <p style="color: var(--text-muted); font-size: 14px; margin: 4px 0 0 0;">
+                    Search, filter, and audit all completed sales transactions from MySQL database.
+                </p>
+            </div>
+            <div style="display: flex; gap: 10px;">
+                <button type="button" class="btn btn-secondary" onclick="exportSalesToCsv()" style="display: inline-flex; align-items: center; gap: 6px;">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                    Export CSV
+                </button>
+                <button type="button" class="btn btn-primary" onclick="window.print()" style="display: inline-flex; align-items: center; gap: 6px;">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+                    Print Report
+                </button>
+            </div>
+        </header>
+
+        <!-- KPI Metrics Summary -->
+        <div class="kpi-grid">
+            <div class="kpi-card">
+                <span class="kpi-title">Total Revenue</span>
+                <span class="kpi-value" id="kpi-total-revenue">Rs. 0.00</span>
+                <span class="kpi-sub" id="kpi-total-count">0 Completed Transactions</span>
+            </div>
+            <div class="kpi-card">
+                <span class="kpi-title">Cash Payments</span>
+                <span class="kpi-value" style="color: #059669;" id="kpi-cash-revenue">Rs. 0.00</span>
+                <span class="kpi-sub" id="kpi-cash-count">0 Sales</span>
+            </div>
+            <div class="kpi-card">
+                <span class="kpi-title">Card Payments</span>
+                <span class="kpi-value" style="color: #2563eb;" id="kpi-card-revenue">Rs. 0.00</span>
+                <span class="kpi-sub" id="kpi-card-count">0 Sales (Encrypted/Masked)</span>
+            </div>
+            <div class="kpi-card">
+                <span class="kpi-title">Average Ticket</span>
+                <span class="kpi-value" id="kpi-avg-ticket">Rs. 0.00</span>
+                <span class="kpi-sub">Per Transaction</span>
+            </div>
+        </div>
+
+        <!-- Filter & Search Toolbar -->
+        <div class="filter-panel">
+            <form id="sales-filter-form" onsubmit="event.preventDefault(); loadSales();">
+                <div class="filter-grid">
+                    <div class="filter-group">
+                        <label for="filter-order-id">Order ID</label>
+                        <input type="number" id="filter-order-id" class="input-control" placeholder="e.g. 101" style="height: 38px;">
+                    </div>
+                    <div class="filter-group">
+                        <label for="filter-customer">Customer</label>
+                        <input type="text" id="filter-customer" class="input-control" placeholder="Name, username, email" style="height: 38px;">
+                    </div>
+                    <div class="filter-group">
+                        <label for="filter-method">Payment Method</label>
+                        <select id="filter-method" class="input-control" style="height: 38px;">
+                            <option value="">All Methods</option>
+                            <option value="CASH">Cash</option>
+                            <option value="CARD">Card</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label for="filter-ref">Transaction / Ref</label>
+                        <input type="text" id="filter-ref" class="input-control" placeholder="Ref, REC, or INV" style="height: 38px;">
+                    </div>
+                    <div class="filter-group">
+                        <label for="filter-from">From Date</label>
+                        <input type="date" id="filter-from" class="input-control" style="height: 38px;">
+                    </div>
+                    <div class="filter-group">
+                        <label for="filter-to">To Date</label>
+                        <input type="date" id="filter-to" class="input-control" style="height: 38px;">
+                    </div>
+                    <div style="display: flex; gap: 8px;">
+                        <button type="submit" class="btn btn-primary" style="height: 38px; flex: 1;">Filter</button>
+                        <button type="button" class="btn btn-secondary" onclick="resetFilters()" style="height: 38px;">Reset</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <!-- Sales Ledger Table -->
+        <div class="table-responsive">
+            <table class="table sales-table" style="width: 100%; margin: 0;">
+                <thead>
+                    <tr>
+                        <th>Date & Time</th>
+                        <th>Order ID</th>
+                        <th>Invoice / Receipt</th>
+                        <th>Customer</th>
+                        <th style="max-width: 250px;">Medicines Sold</th>
+                        <th>Payment Method</th>
+                        <th>Cashier</th>
+                        <th style="text-align: right;">Total Amount</th>
+                        <th style="text-align: center;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="sales-tbody">
+                    <tr>
+                        <td colspan="9" style="text-align: center; padding: 40px; color: var(--text-muted);">
+                            Loading sales transactions...
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        </main>
+    </div>
+</div>
+
+<!-- Dynamic Script for Live Sales Search -->
+<script>
+    let currentSales = [];
+
+    async function loadSales() {
+        const orderId = document.getElementById('filter-order-id').value.trim();
+        const customer = document.getElementById('filter-customer').value.trim();
+        const method = document.getElementById('filter-method').value.trim();
+        const ref = document.getElementById('filter-ref').value.trim();
+        const from = document.getElementById('filter-from').value;
+        const to = document.getElementById('filter-to').value;
+
+        const params = new URLSearchParams();
+        if (orderId) params.append('orderId', orderId);
+        if (customer) params.append('customer', customer);
+        if (method) params.append('paymentMethod', method);
+        if (ref) params.append('transactionReference', ref);
+        if (from) params.append('fromDate', from);
+        if (to) params.append('toDate', to);
+
+        const tbody = document.getElementById('sales-tbody');
+        tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; padding: 40px; color: var(--text-muted);">Searching sales records...</td></tr>';
+
+        try {
+            // First attempt cashier API, fallback to billing API if needed
+            let res = await fetch('/api/cashier/sales/search?' + params.toString());
+            if (!res.ok) {
+                res = await fetch('/api/billing/sales/search?' + params.toString());
+            }
+            if (!res.ok) throw new Error('Failed to load sales data (' + res.status + ')');
+            
+            currentSales = await res.json();
+            renderSales(currentSales);
+            updateKpis(currentSales);
+        } catch (err) {
+            console.error('Error fetching sales:', err);
+            tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding: 40px; color: #dc2626;">Error loading sales: ${err.message}</td></tr>`;
+        }
+    }
+
+    function renderSales(sales) {
+        const tbody = document.getElementById('sales-tbody');
+        if (!sales || sales.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; padding: 40px; color: var(--text-muted);">No sales records found matching the filter criteria.</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = sales.map(s => {
+            const dateStr = s.date ? new Date(s.date).toLocaleString('en-US', {
+                year: 'numeric', month: 'short', day: 'numeric',
+                hour: '2-digit', minute: '2-digit'
+            }) : '-';
+
+            const methodClass = s.paymentMethod === 'CASH' ? 'method-cash' : 'method-card';
+            const methodLabel = s.paymentMethod === 'CARD' ? (s.maskedCard || 'CARD') : 'CASH';
+            
+            const amountFormatted = 'Rs. ' + Number(s.totalAmount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+            const receiptBtn = s.invoiceId ? `
+                <a href="/api/billing/invoices/${s.invoiceId}/receipt" target="_blank" class="btn-receipt">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+                    Receipt
+                </a>` : '-';
+
+            return `
+                <tr>
+                    <td style="white-space: nowrap; font-weight: 500;">${dateStr}</td>
+                    <td><strong style="color: var(--primary);">ORD-${String(s.orderId).padStart(4, '0')}</strong></td>
+                    <td style="font-size: 12px;">
+                        <div><strong>${s.invoiceNumber || '-'}</strong></div>
+                        <div style="color: var(--text-muted);">${s.receiptNumber || '-'}</div>
+                    </td>
+                    <td>
+                        <div style="font-weight: 600; color: var(--text-main);">${escapeHtml(s.customerName)}</div>
+                        <div style="font-size: 11px; color: var(--text-muted);">${escapeHtml(s.customerEmail)}</div>
+                    </td>
+                    <td style="max-width: 250px; font-size: 12px; color: var(--text-muted); word-break: break-word;">
+                        ${escapeHtml(s.medicinesSummary)}
+                    </td>
+                    <td>
+                        <span class="method-badge ${methodClass}">
+                            ${escapeHtml(methodLabel)}
+                        </span>
+                        ${s.transactionReference && s.transactionReference !== '-' ? `<div style="font-size: 10px; color: var(--text-muted); margin-top: 3px;">Ref: ${escapeHtml(s.transactionReference)}</div>` : ''}
+                    </td>
+                    <td>
+                        <span style="font-size: 12px; font-weight: 500;">${escapeHtml(s.cashierName)}</span>
+                    </td>
+                    <td style="text-align: right; font-weight: 700; color: var(--text-main); font-size: 14px;">
+                        ${amountFormatted}
+                    </td>
+                    <td style="text-align: center;">
+                        ${receiptBtn}
+                    </td>
+                </tr>
+            `;
+        }).join('');
+    }
+
+    function updateKpis(sales) {
+        let totalRevenue = 0;
+        let cashRevenue = 0;
+        let cashCount = 0;
+        let cardRevenue = 0;
+        let cardCount = 0;
+
+        sales.forEach(s => {
+            const amt = Number(s.totalAmount) || 0;
+            totalRevenue += amt;
+            if (s.paymentMethod === 'CASH') {
+                cashRevenue += amt;
+                cashCount++;
+            } else if (s.paymentMethod === 'CARD') {
+                cardRevenue += amt;
+                cardCount++;
+            }
+        });
+
+        const fmt = (n) => 'Rs. ' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+        document.getElementById('kpi-total-revenue').textContent = fmt(totalRevenue);
+        document.getElementById('kpi-total-count').textContent = sales.length + ' Completed Transactions';
+        document.getElementById('kpi-cash-revenue').textContent = fmt(cashRevenue);
+        document.getElementById('kpi-cash-count').textContent = cashCount + ' Sales';
+        document.getElementById('kpi-card-revenue').textContent = fmt(cardRevenue);
+        document.getElementById('kpi-card-count').textContent = cardCount + ' Sales (Encrypted/Masked)';
+        document.getElementById('kpi-avg-ticket').textContent = sales.length > 0 ? fmt(totalRevenue / sales.length) : 'Rs. 0.00';
+    }
+
+    function resetFilters() {
+        document.getElementById('sales-filter-form').reset();
+        loadSales();
+    }
+
+    function escapeHtml(text) {
+        if (!text) return '';
+        return String(text).replace(/[&<>"']/g, function(m) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[m];
+        });
+    }
+
+    function exportSalesToCsv() {
+        if (!currentSales || currentSales.length === 0) {
+            alert('No sales to export.');
+            return;
+        }
+        const headers = ["Transaction ID", "Order ID", "Invoice Number", "Receipt Number", "Customer Name", "Customer Email", "Payment Method", "Card/Ref", "Cashier", "Total Amount", "Date"];
+        const rows = currentSales.map(s => [
+            s.transactionId,
+            'ORD-' + String(s.orderId).padStart(4, '0'),
+            s.invoiceNumber,
+            s.receiptNumber,
+            `"${(s.customerName || '').replace(/"/g, '""')}"`,
+            s.customerEmail,
+            s.paymentMethod,
+            `"${(s.maskedCard || s.transactionReference || '').replace(/"/g, '""')}"`,
+            `"${(s.cashierName || '').replace(/"/g, '""')}"`,
+            s.totalAmount,
+            s.date
+        ]);
+        const csvContent = "data:text/csv;charset=utf-8," + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+        const encodedUri = encodeURI(csvContent);
+        const link = document.createElement("a");
+        link.setAttribute("href", encodedUri);
+        link.setAttribute("download", "completed_sales_report.csv");
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        loadSales();
+    });
+</script>
+<div th:replace="~{fragments :: footer}"></div>
+</body>
+</html>

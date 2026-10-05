@@ -1,0 +1,55 @@
+HELP.md
+target/
+.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+### STS ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+### IntelliJ IDEA ###
+.idea
+*.iws
+*.iml
+*.ipr
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+### VS Code ###
+.vscode/
+
+### Local Environment & Secrets ###
+.env
+.env.*
+application-local.properties
+run-local.ps1
+run-local.bat
+
+# Security & secrets
+*.pem
+*.key
+application-secrets.properties
+
+# Local scratch/session data
+scratch/
+uploads/
+
+# Archives
+*.zip
+
+# Legacy database dump containing historical development PII/password hashes
+database.sql

@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Orders & Fulfillment | Northstar Pharmacy</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="icon" type="image/png" th:href="@{/images/favicon.png}">
+    <style>
+        /* Dedicated Order Ledger horizontal scrolling layout */
+        .order-ledger-card {
+            min-width: 0;
+            max-width: 100%;
+        }
+
+        .order-ledger-scroll-container {
+            width: 100%;
+            max-width: 100%;
+            overflow-x: auto;
+            overflow-y: hidden;
+            -webkit-overflow-scrolling: touch;
+            overscroll-behavior-x: contain;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            margin-top: 6px;
+            background: #ffffff;
+            box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.02);
+            scrollbar-width: thin;
+            scrollbar-color: var(--primary) #f1f5f9;
+        }
+
+        .order-ledger-scroll-container::-webkit-scrollbar {
+            height: 10px;
+        }
+
+        .order-ledger-scroll-container::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 5px;
+        }
+
+        .order-ledger-scroll-container::-webkit-scrollbar-thumb {
+            background: #94a3b8;
+            border-radius: 5px;
+            border: 2px solid #f1f5f9;
+        }
+
+        .order-ledger-scroll-container::-webkit-scrollbar-thumb:hover {
+            background: var(--primary);
+        }
+
+        .order-ledger-table {
+            width: 100%;
+            min-width: 1180px;
+            border-collapse: separate;
+            border-spacing: 0;
+        }
+
+        .order-ledger-table th,
+        .order-ledger-table td {
+            white-space: nowrap;
+        }
+
+        .order-ledger-table th.col-medicines,
+        .order-ledger-table td.col-medicines {
+            white-space: normal;
+            min-width: 190px;
+            max-width: 280px;
+            word-break: break-word;
+        }
+
+        .order-ledger-table td.col-actions {
+            min-width: 170px;
+        }
+
+        .order-ledger-table td.col-actions .action-buttons-wrap {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+            flex-wrap: nowrap;
+        }
+    </style>
+</head>
+<body>
+<div class="app-container">
+    <div th:replace="~{fragments :: sidebar(${activeTab != null ? activeTab : 'orders'})}"></div>
+
+    <div class="main-wrapper">
+        <div th:replace="~{fragments :: topbar('Order Fulfillment')}"></div>
+
+        <main class="content-body">
+            <div class="page-header">
+                <h1 id="orders-page-title">Fulfillment & Order Processing</h1>
+                <p id="orders-page-description">Search and process customer orders with role-protected fulfillment actions.</p>
+            </div>
+
+            <div id="toast" style="display: none;" class="alert-box"></div>
+            <div id="orders-error" class="error-state" hidden role="alert"></div>
+
+            <div class="split-layout">
+                <!-- Create Order Form -->
+                <div id="create-order-panel" class="card-panel" sec:authorize="hasAnyRole('CASHIER', 'ADMIN')">
+                    <div class="panel-header">
+                        <h2>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg>
+                            Create Patient Order
+                        </h2>
+                    </div>
+
+                    <form id="create-order-form" class="form-stack">
+                        <div class="form-group">
+                            <label>Customer User ID (or 1 for Admin demo)</label>
+                            <input class="input-control" name="customerId" type="number" placeholder="e.g. 1" value="1" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Prescription ID <span style="color: var(--text-muted); font-size: 12px;">(optional)</span></label>
+                            <input class="input-control" name="prescriptionId" type="number" placeholder="e.g. 1">
+                        </div>
+
+                        <div class="form-group">
+                            <label>Select Medication</label>
+                            <select class="select-control" name="medicineId" id="medicine-select" required>
+                                <option value="">Select available medicine...</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Dispense Quantity</label>
+                            <input class="input-control" name="quantity" type="number" min="1" value="1" required>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary" style="margin-top: 6px;">
+                            Submit Order
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Order History -->
+                <div class="card-panel order-ledger-card">
+                    <div class="panel-header">
+                        <div>
+                            <h2>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+                                Order Ledger
+                            </h2>
+                            <p>Track status and execute order transitions.</p>
+                        </div>
+                        <span id="order-count" class="badge badge-info">0 orders</span>
+                    </div>
+
+                    <!-- Filter & Search Toolbar (outside horizontal scroll container) -->
+                    <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:18px;">
+                        <input id="order-search" class="input-control" style="flex:1;min-width:240px;" placeholder="Search order ID, customer name, username, or email...">
+                        <select id="order-type" class="select-control" style="min-width:140px;">
+                            <option value="">All Types</option>
+                            <option value="PRESCRIPTION">Prescription</option>
+                            <option value="NORMAL">Normal</option>
+                        </select>
+                        <select id="order-status" class="select-control" style="min-width:140px;">
+                            <option value="">All Statuses</option>
+                            <option value="PENDING">Pending / New</option>
+                            <option value="CONFIRMED">Confirmed</option>
+                            <option value="PROCESSING">Processing</option>
+                            <option value="READY">Ready</option>
+                            <option value="DISPENSED">Dispensed / Completed</option>
+                            <option value="CANCELLED">Cancelled</option>
+                        </select>
+                        <input id="order-from-date" class="input-control" type="date" aria-label="Orders from date">
+                        <input id="order-to-date" class="input-control" type="date" aria-label="Orders to date">
+                        <button class="btn btn-secondary" type="button" onclick="loadOrdersAndMedicines()">Search</button>
+                    </div>
+
+                    <!-- Horizontally scrollable Order Ledger container -->
+                    <div class="table-responsive order-ledger-scroll-container">
+                        <table class="custom-table order-ledger-table">
+                            <thead>
+                                <tr>
+                                    <th style="min-width: 95px;">Order #</th>
+                                    <th style="min-width: 130px;">Customer</th>
+                                    <th style="min-width: 110px;">Type</th>
+                                    <th style="min-width: 110px;">Prescription</th>
+                                    <th class="col-medicines" style="min-width: 190px;">Medicines</th>
+                                    <th style="min-width: 160px;">Order Date</th>
+                                    <th style="min-width: 90px;">Total</th>
+                                    <th style="min-width: 105px;">Payment</th>
+                                    <th style="min-width: 135px;">Status</th>
+                                    <th style="min-width: 170px;">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="orders-tbody">
+                                <tr><td colspan="10" style="text-align: center; color: var(--text-muted);">Loading orders...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<span id="pharmacist-actions" sec:authorize="hasAnyRole('PHARMACIST', 'ADMIN')" hidden></span>
+<span id="cashier-actions" sec:authorize="hasAnyRole('CASHIER', 'ADMIN')" hidden></span>
+<script>
+    const toast = document.getElementById('toast');
+    const historyMode = window.location.pathname.endsWith('/history') || window.location.pathname.includes('order-history') || window.location.pathname.includes('/history');
+    const createPanel = document.getElementById('create-order-panel');
+    const splitLayout = document.querySelector('.split-layout');
+    if (historyMode) {
+        document.getElementById('orders-page-title').textContent = 'Customer Order History';
+        document.getElementById('orders-page-description').textContent = 'Review previous customer orders and open read-only order details.';
+        if (createPanel) createPanel.style.display = 'none';
+        if (splitLayout) splitLayout.style.gridTemplateColumns = 'minmax(0, 1fr)';
+        // Ensure sidebar accurately selects Order History
+        document.querySelectorAll('.sidebar-nav a').forEach(function(a) {
+            const href = a.getAttribute('href') || '';
+            if (href.includes('order-history') || href.endsWith('/history')) {
+                a.classList.add('active');
+            } else if (href === '/orders' || href.endsWith('/orders')) {
+                a.classList.remove('active');
+            }
+        });
+    } else if (!createPanel && splitLayout) {
+        splitLayout.style.gridTemplateColumns = 'minmax(0, 1fr)';
+    }
+    function showToast(msg, isSuccess) {
+        toast.textContent = msg;
+        toast.className = 'alert-box ' + (isSuccess ? 'alert-success' : 'alert-error');
+        toast.style.display = 'flex';
+        setTimeout(() => { toast.style.display = 'none'; }, 4500);
+    }
+
+    async function loadOrdersAndMedicines() {
+        try {
+            // Load medicines for dropdown (if create form exists)
+            fetch('/api/inventory')
+                .then(r => r.ok ? r.json() : [])
+                .then(medicines => {
+                    const select = document.getElementById('medicine-select');
+                    if (select && Array.isArray(medicines)) {
+                        select.innerHTML = '<option value="">Select available medicine...</option>' +
+                            medicines.map(m => `<option value="${m.id}">${m.name} (${m.stockQuantity} in stock - $${Number(m.unitPrice).toFixed(2)})</option>`).join('');
+                    }
+                })
+                .catch(err => console.warn('Could not populate medicines dropdown:', err));
+
+            // Load enriched orders summary
+            const ordersRes = await fetch('/api/orders/summary?' + new URLSearchParams({
+                query: document.getElementById('order-search').value.trim(),
+                orderType: document.getElementById('order-type').value,
+                status: document.getElementById('order-status').value,
+                fromDate: document.getElementById('order-from-date').value,
+                toDate: document.getElementById('order-to-date').value
+            }));
+
+            if (!ordersRes.ok) {
+                throw new Error('Unable to load order data from server.');
+            }
+
+            const orders = await ordersRes.json();
+            document.getElementById('order-count').textContent = orders.length + ' orders';
+            renderOrders(orders);
+            document.getElementById('orders-error').hidden = true;
+        } catch (e) {
+            const error = document.getElementById('orders-error');
+            error.textContent = 'Unable to load orders. Please refresh and try again.';
+            error.hidden = false;
+        }
+    }
+
+    function getStatusBadge(status) {
+        switch (status) {
+            case 'DISPENSED':
+            case 'COMPLETED': return '<span class="badge badge-success">✓ COMPLETED</span>';
+            case 'READY': return '<span class="badge badge-info">● READY</span>';
+            case 'PROCESSING': return '<span class="badge badge-primary">⚙ PROCESSING</span>';
+            case 'CONFIRMED': return '<span class="badge badge-info">✔ CONFIRMED</span>';
+            case 'CANCELLED': return '<span class="badge badge-danger">✕ CANCELLED</span>';
+            case 'NEW':
+            case 'PENDING':
+            default: return '<span class="badge badge-warning">⏳ NEW / PENDING</span>';
+        }
+    }
+
+    function getPaymentBadge(status) {
+        switch (status) {
+            case 'PAID': return '<span class="badge badge-success">PAID</span>';
+            case 'PARTIALLY_PAID': return '<span class="badge badge-warning">PARTIAL</span>';
+            case 'ISSUED': return '<span class="badge badge-info">ISSUED</span>';
+            case 'VOID': return '<span class="badge badge-danger">VOID</span>';
+            default: return '<span class="badge badge-secondary">UNPAID</span>';
+        }
+    }
+
+    function renderOrders(orders) {
+        const tbody = document.getElementById('orders-tbody');
+        if (!orders || orders.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="10" style="text-align: center; padding: 30px; color: var(--text-muted);">No orders found.</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = orders.map(o => {
+            const itemsText = o.items && o.items.length > 0
+                ? o.items.map(i => `${i.medicineName} ×${i.quantity}`).join(', ')
+                : 'No items';
+            const customerName = o.customerName || o.customerUsername || 'Customer';
+            const isCompleted = o.orderStatus === 'DISPENSED' || o.orderStatus === 'COMPLETED' || o.orderStatus === 'CANCELLED';
+            const canAction = !historyMode && !isCompleted;
+            const total = Number(o.total || 0);
+            const orderDate = o.createdAt ? new Date(o.createdAt).toLocaleString() : '-';
+
+            const typeBadge = o.orderType === 'PRESCRIPTION'
+                ? '<span class="badge badge-info" style="font-size:11px;">PRESCRIPTION</span>'
+                : '<span class="badge badge-secondary" style="font-size:11px;">NORMAL</span>';
+
+            const rxBadge = o.prescriptionId
+                ? `<span class="badge badge-warning" style="font-size:11px;font-family:var(--font-mono);">RX-${String(o.prescriptionId).padStart(4, '0')}</span>`
+                : '<span style="color:var(--text-muted);font-size:12px;">—</span>';
+
+            return `
+                <tr>
+                    <td><strong style="font-family: var(--font-mono); color: var(--primary);">${o.orderNumber || '#ORD-' + String(o.id).padStart(4, '0')}</strong></td>
+                    <td><span style="font-weight: 600;">${customerName}</span></td>
+                    <td>${typeBadge}</td>
+                    <td>${rxBadge}</td>
+                    <td class="col-medicines"><span style="font-size: 13px; color: var(--text-muted);">${itemsText}</span></td>
+                    <td><span style="font-size: 12px; color: var(--text-muted);">${orderDate}</span></td>
+                    <td><strong>$${total.toFixed(2)}</strong></td>
+                    <td>${getPaymentBadge(o.paymentStatus)}</td>
+                    <td>${getStatusBadge(o.orderStatus)}</td>
+                    <td class="col-actions">
+                        <div class="action-buttons-wrap">
+                            <a class="btn btn-secondary btn-sm" href="/orders/${o.id}">View</a>
+                            ${canAction ? `
+                                ${o.orderStatus === 'PENDING' || o.orderStatus === 'NEW' ? `<button class="btn btn-primary btn-sm" onclick="changeStatus(${o.id}, 'CONFIRMED')">Confirm</button>` : ''}
+                                ${o.orderStatus === 'CONFIRMED' ? `<button class="btn btn-secondary btn-sm" onclick="changeStatus(${o.id}, 'PROCESSING')">Process</button>` : ''}
+                                ${o.orderStatus === 'PROCESSING' ? `<button class="btn btn-info btn-sm" onclick="changeStatus(${o.id}, 'READY')">Ready</button>` : ''}
+                                ${o.orderStatus === 'READY' ? `<button class="btn btn-success btn-sm" onclick="dispenseOrder(${o.id})">Complete</button>` : ''}
+                                <button class="btn btn-danger btn-sm" onclick="cancelOrder(${o.id})">✕</button>
+                            ` : '<span style="font-size: 12px; color: var(--text-light); font-weight: 500;">Closed</span>'}
+                        </div>
+                    </td>
+                </tr>
+            `;
+        }).join('');
+    }
+
+    async function changeStatus(id, newStatus) {
+        try {
+            const res = await fetch(`/api/orders/${id}/status`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ status: newStatus })
+            });
+            if (res.ok) {
+                showToast(`Order #${id} status updated to ${newStatus}.`, true);
+                loadOrdersAndMedicines();
+            } else {
+                const err = await res.json();
+                showToast(err.message || 'Status update failed.', false);
+            }
+        } catch (e) {
+            showToast('Network error updating status.', false);
+        }
+    }
+
+    async function dispenseOrder(id) {
+        try {
+            const res = await fetch(`/api/orders/${id}/dispense`, { method: 'POST' });
+            if (res.ok) {
+                showToast(`Order #${id} dispensed and stock deducted.`, true);
+                loadOrdersAndMedicines();
+            } else {
+                const err = await res.json();
+                showToast(err.message || 'Dispense failed.', false);
+            }
+        } catch (e) {
+            showToast('Dispense error.', false);
+        }
+    }
+
+    async function cancelOrder(id) {
+        try {
+            const res = await fetch(`/api/orders/${id}/cancel`, { method: 'PUT' });
+            if (res.ok) {
+                showToast(`Order #${id} cancelled.`, true);
+                loadOrdersAndMedicines();
+            }
+        } catch (e) {
+            showToast('Cancel error.', false);
+        }
+    }
+
+    const createOrderForm = document.getElementById('create-order-form');
+    if (createOrderForm) {
+        createOrderForm.onsubmit = async e => {
+            e.preventDefault();
+            const f = new FormData(e.target);
+            try {
+                const res = await fetch('/api/orders', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        customerId: Number(f.get('customerId')),
+                        prescriptionId: f.get('prescriptionId') ? Number(f.get('prescriptionId')) : null,
+                        items: [{
+                            medicineId: Number(f.get('medicineId')),
+                            quantity: Number(f.get('quantity'))
+                        }]
+                    })
+                });
+                if (res.ok) {
+                    showToast('Order created successfully.', true);
+                    loadOrdersAndMedicines();
+                } else {
+                    const err = await res.json();
+                    showToast(err.message || 'Order creation failed.', false);
+                }
+            } catch (err) {
+                showToast('Network error.', false);
+            }
+        };
+    }
+
+    loadOrdersAndMedicines();
+</script>
+    <div th:replace="~{fragments :: footer}"></div>
+</body>
+</html>

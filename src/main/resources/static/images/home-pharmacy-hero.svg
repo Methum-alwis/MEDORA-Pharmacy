@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 620" role="img" aria-labelledby="title desc">
+  <title id="title">Pharmacy care illustration</title>
+  <desc id="desc">A teal pharmacy storefront with a medical cross, medicine bottles, and a delivery parcel.</desc>
+  <rect width="760" height="620" rx="40" fill="#dff5f2"/>
+  <circle cx="598" cy="118" r="74" fill="#bce9e4"/>
+  <circle cx="130" cy="496" r="92" fill="#c9eeea"/>
+  <path d="M112 220 380 88l268 132v264H112z" fill="#fff" stroke="#0b5962" stroke-width="8"/>
+  <path d="M84 220 380 70l296 150" fill="none" stroke="#0b5962" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M156 246h448v238H156z" fill="#effaf8"/>
+  <path d="M220 484V320h320v164" fill="#f7fffe" stroke="#78cfc8" stroke-width="6"/>
+  <path d="M280 484V374h200v110" fill="#c9eeea" stroke="#0b5962" stroke-width="7"/>
+  <rect x="188" y="270" width="384" height="54" rx="12" fill="#0f9f9a"/>
+  <path d="M348 278h64v16h-64zM372 254v64" stroke="#fff" stroke-width="16" stroke-linecap="round"/>
+  <g transform="translate(545 342)">
+    <rect width="104" height="122" rx="16" fill="#f4d27b" stroke="#7a5b1e" stroke-width="6"/>
+    <path d="M12 38h80v48H12z" fill="#fff5d5"/>
+    <path d="M34 62h36M52 44v36" stroke="#0f9f9a" stroke-width="8" stroke-linecap="round"/>
+    <path d="M0 30 52 0l52 30" fill="#f9e2a8" stroke="#7a5b1e" stroke-width="6" stroke-linejoin="round"/>
+  </g>
+  <g transform="translate(86 364)">
+    <rect width="104" height="122" rx="18" fill="#8bd7d0" stroke="#0b5962" stroke-width="6"/>
+    <path d="M18 40h68v56H18z" fill="#fff"/>
+    <path d="M35 68h34M52 51v34" stroke="#0f9f9a" stroke-width="8" stroke-linecap="round"/>
+    <path d="M18 40 52 18l34 22" fill="#c9eeea" stroke="#0b5962" stroke-width="6" stroke-linejoin="round"/>
+  </g>
+  <path d="M646 494c24-52 72-76 98-42 20 26-5 68-44 76-24 5-44-6-54-34Z" fill="#0f9f9a"/>
+  <path d="M686 485c6-22 20-39 42-44" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>
+</svg>

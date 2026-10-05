@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Order Details | Northstar Pharmacy</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="stylesheet" th:href="@{/css/customer-store.css}">
+    <link rel="icon" type="image/png" th:href="@{/images/favicon.png}">
+</head>
+<body class="customer-page">
+<div class="app-container">
+    <div th:replace="~{fragments :: customerSidebar('orders')}"></div>
+    <div class="main-wrapper">
+        <div th:replace="~{fragments :: topbar('Order Details')}"></div>
+        <main class="content-body">
+            
+            <a href="/customer/orders" style="display: inline-flex; align-items: center; gap: 8px; margin-bottom: 24px; font-weight: 600;">
+                <span>←</span> Back to My Orders
+            </a>
+            
+            <div id="order-detail-error" class="error-state" hidden role="alert"></div>
+            
+            <div id="order-detail" class="customer-order-detail" style="max-width: 800px;">
+                <div class="loading-state">Loading order details...</div>
+            </div>
+            
+        </main>
+    </div>
+</div>
+<script th:src="@{/js/customer.js}" defer></script>
+<div th:replace="~{fragments :: footer}"></div>
+</body>
+</html>

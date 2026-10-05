@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Saved Payment Cards | Northstar Pharmacy</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="stylesheet" th:href="@{/css/payment.css}">
+    <link rel="icon" type="image/png" th:href="@{/images/favicon.png}">
+</head>
+<body class="customer-page">
+<div class="app-container">
+    <div th:replace="~{fragments :: customerSidebar('cards')}"></div>
+
+    <div class="main-wrapper">
+        <div th:replace="~{fragments :: topbar('My Saved Cards')}"></div>
+
+        <main class="content-body">
+            <div class="page-header" style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 16px;">
+                <div>
+                    <span class="eyebrow">PAYMENT METHODS</span>
+                    <h1>My Saved Payment Cards</h1>
+                    <p>Manage your saved credit/debit cards for fast, secure checkout.</p>
+                </div>
+                <button id="open-add-card-btn" class="btn btn-primary" type="button">+ Add New Card</button>
+            </div>
+
+            <div id="cards-message" class="alert-box" hidden role="status"></div>
+
+            <div id="cards-container">
+                <div class="loading-state">Loading your saved payment cards...</div>
+            </div>
+
+            <!-- Add Card Modal -->
+            <div id="add-card-modal" class="modal-backdrop" style="display: none;">
+                <div class="modal-card" style="max-width: 480px;">
+                    <div class="modal-header">
+                        <h3>Add New Payment Card</h3>
+                        <button type="button" class="modal-close" id="close-add-card-modal">&times;</button>
+                    </div>
+
+                    <!-- Visual Card Preview -->
+                    <div class="visual-card-wrapper" style="margin-top: 10px;">
+                        <div class="visual-card">
+                            <div class="visual-card-top">
+                                <span class="visual-card-brand">PHARMACY CARD</span>
+                                <span class="visual-card-logo" id="visual-card-logo-display">VISA</span>
+                            </div>
+                            <div class="visual-card-chip"></div>
+                            <div class="visual-card-number" id="visual-card-number-display">•••• •••• •••• ••••</div>
+                            <div class="visual-card-bottom">
+                                <div>
+                                    <div class="visual-card-holder-label">CARDHOLDER NAME</div>
+                                    <div class="visual-card-holder-name" id="visual-card-name-display">YOUR NAME</div>
+                                </div>
+                                <div>
+                                    <div class="visual-card-expiry-label">EXPIRES</div>
+                                    <div class="visual-card-expiry-value" id="visual-card-expiry-display">MM/YY</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <form id="add-card-form" class="form-stack">
+                        <div class="form-group">
+                            <label>Cardholder Name</label>
+                            <input class="input-control" id="card-holder-input" type="text" placeholder="e.g. METHUM ALWIS" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Card Number</label>
+                            <input class="input-control" id="card-number-input" type="text" placeholder="4532 1234 5678 4521" maxlength="19" required>
+                        </div>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px;">
+                            <div class="form-group">
+                                <label>Month</label>
+                                <select class="select-control" id="card-month-select" required>
+                                    <option value="">MM</option>
+                                    <option value="01">01</option><option value="02">02</option><option value="03">03</option><option value="04">04</option><option value="05">05</option><option value="06">06</option><option value="07">07</option><option value="08">08</option><option value="09">09</option><option value="10">10</option><option value="11">11</option><option value="12">12</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Year</label>
+                                <select class="select-control" id="card-year-select" required>
+                                    <option value="">YYYY</option>
+                                    <option value="2026">2026</option><option value="2027">2027</option><option value="2028">2028</option><option value="2029">2029</option><option value="2030">2030</option><option value="2031">2031</option><option value="2032">2032</option><option value="2033">2033</option><option value="2034">2034</option><option value="2035">2035</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>CVV</label>
+                                <input class="input-control" id="card-cvv-input" type="password" placeholder="•••" maxlength="4" required>
+                            </div>
+                        </div>
+
+                        <div class="form-group" style="margin-top: 6px;">
+                            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; text-transform: none; font-size: 14px;">
+                                <input type="checkbox" id="card-default-checkbox"> Set as default payment card
+                            </label>
+                        </div>
+
+                        <div id="add-card-error" class="alert-box alert-error" style="display: none;"></div>
+
+                        <div class="modal-footer" style="margin-top: 14px;">
+                            <button type="button" class="btn btn-secondary" id="cancel-add-card-modal">Cancel</button>
+                            <button type="submit" class="btn btn-primary" id="save-card-btn">Save Card</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+        </main>
+    </div>
+</div>
+
+<script th:src="@{/js/card-preview.js}"></script>
+<script>
+    (() => {
+        const container = document.getElementById('cards-container');
+        const modal = document.getElementById('add-card-modal');
+        const msg = document.getElementById('cards-message');
+        const errorBox = document.getElementById('add-card-error');
+
+        const csrfToken = document.querySelector('meta[name="_csrf"]')?.content || '';
+        const csrfHeader = document.querySelector('meta[name="_csrf_header"]')?.content || 'X-CSRF-TOKEN';
+
+        function showMsg(text, isError = false) {
+            msg.textContent = text;
+            msg.className = `alert-box ${isError ? 'alert-error' : 'alert-success'}`;
+            msg.hidden = false;
+        }
+
+        async function loadCards() {
+            try {
+                const res = await fetch('/api/customer/cards');
+                if (!res.ok) throw new Error('Failed to load saved cards.');
+                const cards = await res.json();
+                renderCards(cards);
+            } catch (err) {
+                container.innerHTML = `<div class="error-state">${err.message}</div>`;
+            }
+        }
+
+        function renderCards(cards) {
+            if (!cards || cards.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state" style="text-align: center; padding: 40px; background: #fff; border-radius: 12px; border: 1px solid #e2e8f0;">
+                        <h3>No Saved Cards</h3>
+                        <p style="color: #64748b; margin-top: 6px;">You have no saved payment cards. Click "+ Add New Card" to save one.</p>
+                    </div>`;
+                return;
+            }
+
+            container.innerHTML = `
+                <div class="saved-cards-grid">
+                    ${cards.map(card => `
+                        <div class="saved-card-item ${card.isDefault ? 'selected' : ''}">
+                            <div class="saved-card-header">
+                                <span class="saved-card-brand-tag">${card.cardBrand}</span>
+                                ${card.isDefault ? '<span class="badge-default-card">DEFAULT</span>' : ''}
+                            </div>
+                            <div class="saved-card-masked">${card.maskedNumber}</div>
+                            <div style="font-weight: 700; font-size: 13px; text-transform: uppercase; color: #334155; margin-bottom: 8px;">${card.cardholderName}</div>
+                            <div class="saved-card-meta">
+                                <span>Expires: ${card.expiryMonth}/${card.expiryYear.slice(-2)}</span>
+                                <div style="display: flex; gap: 8px;">
+                                    ${!card.isDefault ? `<button class="btn btn-secondary btn-sm set-default-btn" data-id="${card.id}">Default</button>` : ''}
+                                    <button class="btn btn-danger btn-sm remove-card-btn" data-id="${card.id}">Remove</button>
+                                </div>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>`;
+
+            document.querySelectorAll('.set-default-btn').forEach(b => {
+                b.addEventListener('click', () => setDefault(b.dataset.id));
+            });
+            document.querySelectorAll('.remove-card-btn').forEach(b => {
+                b.addEventListener('click', () => removeCard(b.dataset.id));
+            });
+        }
+
+        async function setDefault(id) {
+            try {
+                const res = await fetch(`/api/customer/cards/${id}/default`, {
+                    method: 'PUT',
+                    headers: { [csrfHeader]: csrfToken }
+                });
+                if (!res.ok) throw new Error('Could not set default card.');
+                showMsg('Default payment card updated.');
+                loadCards();
+            } catch (err) {
+                showMsg(err.message, true);
+            }
+        }
+
+        async function removeCard(id) {
+            if (!confirm('Are you sure you want to remove this saved card?')) return;
+            try {
+                const res = await fetch(`/api/customer/cards/${id}`, {
+                    method: 'DELETE',
+                    headers: { [csrfHeader]: csrfToken }
+                });
+                if (!res.ok) throw new Error('Could not remove saved card.');
+                showMsg('Saved payment card removed.');
+                loadCards();
+            } catch (err) {
+                showMsg(err.message, true);
+            }
+        }
+
+        document.getElementById('open-add-card-btn').onclick = () => {
+            modal.style.display = 'flex';
+            errorBox.style.display = 'none';
+        };
+
+        const closeModal = () => { modal.style.display = 'none'; };
+        document.getElementById('close-add-card-modal').onclick = closeModal;
+        document.getElementById('cancel-add-card-modal').onclick = closeModal;
+
+        document.getElementById('add-card-form').onsubmit = async (e) => {
+            e.preventDefault();
+            errorBox.style.display = 'none';
+
+            const payload = {
+                cardholderName: document.getElementById('card-holder-input').value,
+                cardNumber: document.getElementById('card-number-input').value,
+                expiryMonth: document.getElementById('card-month-select').value,
+                expiryYear: document.getElementById('card-year-select').value,
+                cvv: document.getElementById('card-cvv-input').value,
+                saveCard: true,
+                setAsDefault: document.getElementById('card-default-checkbox').checked
+            };
+
+            try {
+                const res = await fetch('/api/customer/cards', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', [csrfHeader]: csrfToken },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!res.ok) {
+                    const data = await res.json().catch(() => ({}));
+                    throw new Error(data.message || 'Validation error saving card.');
+                }
+
+                closeModal();
+                showMsg('New payment card saved successfully.');
+                loadCards();
+            } catch (err) {
+                errorBox.textContent = err.message;
+                errorBox.style.display = 'block';
+            }
+        };
+
+        loadCards();
+    })();
+</script>
+<div th:replace="~{fragments :: footer}"></div>
+</body>
+</html>

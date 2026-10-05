@@ -1,0 +1,4 @@
+package com.pharmacy.management.config;
+
+// Application-level configuration beans go here (e.g., CORS, Bean definitions,
+// ModelMapper, OpenAPI/Swagger, etc.).

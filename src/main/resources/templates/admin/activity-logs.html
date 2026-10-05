@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>System Activity Logs | Northstar Pharmacy</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="icon" type="image/png" th:href="@{/images/favicon.png}">
+    <style>
+        .role-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 3px 10px;
+            border-radius: 9999px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .role-admin { background: #e0e7ff; color: #4338ca; border: 1px solid #c7d2fe; }
+        .role-pharmacist { background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; }
+        .role-cashier { background: #dcfce7; color: #15803d; border: 1px solid #bbf7d0; }
+        .role-customer { background: #fef3c7; color: #b45309; border: 1px solid #fde68a; }
+        .role-unknown { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+
+        .action-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 3px 8px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 700;
+            font-family: var(--font-mono);
+        }
+        .action-login { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+        .action-logout { background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; }
+        .action-register { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+        .action-other { background: #faf5ff; color: #7e22ce; border: 1px solid #e9d5ff; }
+
+        .ip-pill {
+            font-family: var(--font-mono);
+            font-size: 12px;
+            color: var(--text-muted);
+            background: #f8fafc;
+            padding: 2px 6px;
+            border-radius: 4px;
+            border: 1px solid var(--border);
+        }
+
+        .filter-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 14px;
+            align-items: flex-end;
+        }
+        .stat-card-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        .mini-stat-card {
+            background: #ffffff;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border);
+            padding: 16px;
+            box-shadow: var(--shadow-sm);
+        }
+        .mini-stat-card .title {
+            font-size: 12px;
+            color: var(--text-muted);
+            font-weight: 600;
+            text-transform: uppercase;
+            margin-bottom: 6px;
+        }
+        .mini-stat-card .val {
+            font-size: 24px;
+            font-weight: 800;
+            color: var(--text-main);
+        }
+    </style>
+</head>
+<body>
+<div class="app-container">
+    <div th:replace="~{fragments :: sidebar('activity-logs')}"></div>
+
+    <div class="main-wrapper">
+        <div th:replace="~{fragments :: topbar('System Activity Logs')}"></div>
+
+        <main class="content-body">
+            <div class="page-header">
+                <h1>Security Audit Trail & Activity Logs</h1>
+                <p>Track all authenticated sessions, logins, logouts, administrative interventions, and transaction events.</p>
+            </div>
+
+            <!-- Workspace Sub-navigation -->
+            <div class="admin-subnav" style="display: flex; gap: 10px; margin: 0 0 24px 0; padding-bottom: 14px; border-bottom: 1px solid var(--border); flex-wrap: wrap;">
+                <a th:href="@{/admin/users}" class="btn btn-secondary btn-sm" style="display: inline-flex; align-items: center; gap: 6px;">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                    <span>Staff Accounts Directory</span>
+                </a>
+                <a th:href="@{/admin/prescriptions}" class="btn btn-secondary btn-sm" style="display: inline-flex; align-items: center; gap: 6px;">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+                    <span>Customer Prescriptions Queue</span>
+                </a>
+                <a th:href="@{/admin/activity-logs}" class="btn btn-primary btn-sm" style="display: inline-flex; align-items: center; gap: 6px;">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+                    <span>Activity Logs & Audit Trail</span>
+                </a>
+            </div>
+
+            <!-- Stats Ribbon -->
+            <div class="stat-card-row">
+                <div class="mini-stat-card">
+                    <div class="title">Total Matches</div>
+                    <div class="val" th:text="${totalLogs}">0</div>
+                </div>
+                <div class="mini-stat-card">
+                    <div class="title">Login Events</div>
+                    <div class="val" style="color: #059669;" th:text="${loginCount}">0</div>
+                </div>
+                <div class="mini-stat-card">
+                    <div class="title">Logout Events</div>
+                    <div class="val" style="color: #475569;" th:text="${logoutCount}">0</div>
+                </div>
+                <div class="mini-stat-card">
+                    <div class="title">Filter Status</div>
+                    <div class="val" style="font-size: 16px; font-weight: 600; color: var(--primary);"
+                         th:text="${!#strings.isEmpty(username) or !#strings.isEmpty(selectedRole) or !#strings.isEmpty(selectedAction) or !#strings.isEmpty(selectedDate) ? 'Filtered' : 'All Events'}">
+                        All Events
+                    </div>
+                </div>
+            </div>
+
+            <!-- Search & Filters Card -->
+            <div class="card-panel" style="margin-bottom: 24px;">
+                <div class="panel-header">
+                    <h2>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
+                        Filter & Search Activity
+                    </h2>
+                </div>
+
+                <form th:action="@{/admin/activity-logs}" method="get" class="filter-grid">
+                    <div class="form-group">
+                        <label for="usernameFilter">Username</label>
+                        <input id="usernameFilter" name="username" class="input-control" placeholder="Filter by username..." th:value="${username}">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="roleFilter">Role</label>
+                        <select id="roleFilter" name="role" class="select-control">
+                            <option value="">All Roles</option>
+                            <option th:each="r : ${roles}" th:value="${r}" th:text="${r}" th:selected="${r == selectedRole}"></option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="actionFilter">Action</label>
+                        <select id="actionFilter" name="action" class="select-control">
+                            <option value="">All Actions</option>
+                            <option th:each="a : ${actions}" th:value="${a}" th:text="${a}" th:selected="${a == selectedAction}"></option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="dateFilter">Date</label>
+                        <input id="dateFilter" name="date" type="date" class="input-control" th:value="${selectedDate}">
+                    </div>
+
+                    <div style="display: flex; gap: 8px;">
+                        <button type="submit" class="btn btn-primary" style="flex: 1; justify-content: center;">
+                            Apply Filters
+                        </button>
+                        <a th:href="@{/admin/activity-logs}" class="btn btn-secondary" style="justify-content: center;" title="Reset Filters">
+                            Reset
+                        </a>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Activity Logs Table -->
+            <div class="card-panel">
+                <div class="panel-header" style="display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <h2>Activity Records</h2>
+                        <p style="font-size: 13px; color: var(--text-muted); margin-top: 2px;">
+                            Displaying <span th:text="${logs.size()}">0</span> activity entries
+                        </p>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>User ID</th>
+                                <th>User</th>
+                                <th>Email</th>
+                                <th>Role</th>
+                                <th>Action</th>
+                                <th>Description</th>
+                                <th>IP Address</th>
+                                <th>Date & Time</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:if="${#lists.isEmpty(logs)}">
+                                <td colspan="9" style="text-align: center; padding: 36px 16px; color: var(--text-muted);">
+                                    <div style="font-size: 28px; margin-bottom: 8px;">🔍</div>
+                                    <div style="font-size: 16px; font-weight: 600;">No activity logs found</div>
+                                    <div style="font-size: 13px;">Try adjusting or clearing your search filters above.</div>
+                                </td>
+                            </tr>
+                            <tr th:each="log : ${logs}">
+                                <td style="font-weight: 600; color: var(--text-muted);" th:text="${log.id}">1</td>
+                                <td>
+                                    <span th:text="${log.userId != null ? log.userId : '-'}" style="font-family: var(--font-mono); font-weight: 600;">1</span>
+                                </td>
+                                <td>
+                                    <div style="font-weight: 700; color: var(--text-main);" th:text="${log.displayUsername}">admin</div>
+                                    <div style="font-size: 12px; color: var(--text-muted);" th:text="${log.displayFullName}">System Administrator</div>
+                                </td>
+                                <td>
+                                    <span style="font-size: 13px; color: var(--text-main);" th:text="${log.displayEmail}">admin@pharmacy.local</span>
+                                </td>
+                                <td>
+                                    <span class="role-badge"
+                                          th:classappend="${'role-' + #strings.toLowerCase(log.displayRole)}"
+                                          th:text="${log.displayRole}">
+                                        ADMIN
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="action-badge"
+                                          th:classappend="${log.action == 'LOGIN' ? 'action-login' : (log.action == 'LOGOUT' ? 'action-logout' : (log.action == 'REGISTER' ? 'action-register' : 'action-other'))}"
+                                          th:text="${log.action}">
+                                        LOGIN
+                                    </span>
+                                </td>
+                                <td>
+                                    <span style="font-weight: 500;" th:text="${log.description}">Admin logged in successfully</span>
+                                </td>
+                                <td>
+                                    <span class="ip-pill" th:text="${log.ipAddress != null ? log.ipAddress : '-'}">0:0:0:0:0:0:0:1</span>
+                                </td>
+                                <td style="font-size: 12px; color: var(--text-muted); white-space: nowrap;">
+                                    <span th:text="${log.timestamp != null ? #temporals.format(log.timestamp, 'yyyy-MM-dd HH:mm:ss') : '-'}">2026-09-21 22:30:00</span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<div th:replace="~{fragments :: footer}"></div>
+</body>
+</html>
