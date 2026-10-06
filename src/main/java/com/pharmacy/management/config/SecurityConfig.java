@@ -15,6 +15,8 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
+import org.springframework.security.config.annotation.web.configuration.WebSecurityCustomizer;
+import jakarta.servlet.DispatcherType;
 import org.springframework.http.MediaType;
 import org.springframework.http.HttpMethod;
 import java.nio.charset.StandardCharsets;
@@ -48,6 +50,14 @@ public class SecurityConfig {
     }
 
     @Bean
+    public WebSecurityCustomizer webSecurityCustomizer() {
+        return (web) -> web.ignoring().requestMatchers(
+            AntPathRequestMatcher.antMatcher("/frontend-assets/**"),
+            AntPathRequestMatcher.antMatcher("/favicon.ico")
+        );
+    }
+
+    @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
             .authenticationProvider(authenticationProvider())
@@ -73,17 +83,34 @@ public class SecurityConfig {
             )
             // ── URL-based role access (US-07) ─────────────────────────
             .authorizeHttpRequests(auth -> auth
+                .dispatcherTypeMatchers(DispatcherType.FORWARD, DispatcherType.ERROR).permitAll()
                 // Public: login, register, static assets
                 .requestMatchers(
-                    "/", "/index.html", "/epics", "/login", "/register", "/customer/login", "/customer/register",
-                    "/staff/login", "/pharmacist/login",
-                    "/cashier/login",
-                    "/customer/forgot-password", "/customer/reset-password", "/forgot-password", "/reset-password",
-                    "/shop", "/shop/**",
-                    "/css/**", "/js/**", "/images/**", "/frontend-assets/**", "/favicon.ico",
-                    "/api/health",
-                    "/api/payment/**", "/api/payments/**",
-                    "/error"
+                    AntPathRequestMatcher.antMatcher("/"),
+                    AntPathRequestMatcher.antMatcher("/index.html"),
+                    AntPathRequestMatcher.antMatcher("/frontend-assets/**"),
+                    AntPathRequestMatcher.antMatcher("/css/**"),
+                    AntPathRequestMatcher.antMatcher("/js/**"),
+                    AntPathRequestMatcher.antMatcher("/images/**"),
+                    AntPathRequestMatcher.antMatcher("/favicon.ico"),
+                    AntPathRequestMatcher.antMatcher("/epics"),
+                    AntPathRequestMatcher.antMatcher("/login"),
+                    AntPathRequestMatcher.antMatcher("/register"),
+                    AntPathRequestMatcher.antMatcher("/customer/login"),
+                    AntPathRequestMatcher.antMatcher("/customer/register"),
+                    AntPathRequestMatcher.antMatcher("/staff/login"),
+                    AntPathRequestMatcher.antMatcher("/pharmacist/login"),
+                    AntPathRequestMatcher.antMatcher("/cashier/login"),
+                    AntPathRequestMatcher.antMatcher("/customer/forgot-password"),
+                    AntPathRequestMatcher.antMatcher("/customer/reset-password"),
+                    AntPathRequestMatcher.antMatcher("/forgot-password"),
+                    AntPathRequestMatcher.antMatcher("/reset-password"),
+                    AntPathRequestMatcher.antMatcher("/shop"),
+                    AntPathRequestMatcher.antMatcher("/shop/**"),
+                    AntPathRequestMatcher.antMatcher("/api/health"),
+                    AntPathRequestMatcher.antMatcher("/api/payment/**"),
+                    AntPathRequestMatcher.antMatcher("/api/payments/**"),
+                    AntPathRequestMatcher.antMatcher("/error")
                 ).permitAll()
 
                 .requestMatchers(HttpMethod.GET, "/api/inventory", "/api/inventory/**").permitAll()
