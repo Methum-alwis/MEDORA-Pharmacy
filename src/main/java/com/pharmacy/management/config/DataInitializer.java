@@ -43,7 +43,8 @@ public class DataInitializer implements CommandLineRunner {
         prepareRoleSchema();
         seedRoles();
         if (isProduction()) {
-            log.info("Production profile active (prod): Skipping default admin and test accounts seeding.");
+            log.info("Production profile active (prod): Skipping test accounts seeding.");
+            seedProductionAdminUser();
         } else {
             seedAdminUser();
             seedTestAccounts();
@@ -53,12 +54,48 @@ public class DataInitializer implements CommandLineRunner {
         backfillActivityLogs();
     }
 
-    private boolean isProduction() {
+    boolean isProduction() {
         if (environment == null) {
             return false;
         }
         return Arrays.stream(environment.getActiveProfiles())
                 .anyMatch(profile -> profile.equalsIgnoreCase("prod") || profile.equalsIgnoreCase("production"));
+    }
+
+    void seedProductionAdminUser() {
+        boolean hasAdmin = userRepository.existsByUsername("admin")
+                || userRepository.countByRole_NameAndActiveTrue(Role.RoleName.ADMIN) > 0;
+        if (hasAdmin) {
+            log.info("Production administrator already exists. Skipping bootstrap.");
+            return;
+        }
+
+        if (userRepository.existsByUsername("admin") || userRepository.existsByEmail("admin@pharmacy.local")) {
+            log.info("User 'admin' or email 'admin@pharmacy.local' already exists. Skipping bootstrap.");
+            return;
+        }
+
+        String rawPassword = environment != null ? environment.getProperty("INITIAL_ADMIN_PASSWORD") : null;
+        if (rawPassword == null || rawPassword.isBlank()) {
+            log.warn("Production administrator bootstrap skipped: INITIAL_ADMIN_PASSWORD environment variable is not configured.");
+            return;
+        }
+
+        Role adminRole = roleRepository.findByName(Role.RoleName.ADMIN)
+                .orElseThrow(() -> new IllegalStateException("ADMIN role not seeded"));
+
+        User admin = User.builder()
+                .username("admin")
+                .fullName("System Administrator")
+                .email("admin@pharmacy.local")
+                .phone("0000000000")
+                .password(passwordEncoder.encode(rawPassword))
+                .role(adminRole)
+                .active(true)
+                .build();
+
+        userRepository.save(admin);
+        log.info("Initialized production administrator account — username: admin");
     }
 
     private void backfillActivityLogs() {
@@ -135,18 +172,23 @@ public class DataInitializer implements CommandLineRunner {
         Role adminRole = roleRepository.findByName(Role.RoleName.ADMIN)
                 .orElseThrow(() -> new IllegalStateException("ADMIN role not seeded"));
 
+        String rawPassword = environment != null ? environment.getProperty("INITIAL_ADMIN_PASSWORD") : null;
+        if (rawPassword == null || rawPassword.isBlank()) {
+            rawPassword = "Admin@123";
+        }
+
         User admin = User.builder()
                 .username("admin")
                 .fullName("System Administrator")
                 .email("admin@pharmacy.local")
                 .phone("0000000000")
-                .password(passwordEncoder.encode("Admin@123"))
+                .password(passwordEncoder.encode(rawPassword))
                 .role(adminRole)
                 .active(true)
                 .build();
 
         userRepository.save(admin);
-        log.info("Seeded default admin user — username: admin, password: Admin@123");
+        log.info("Seeded default admin user — username: admin");
     }
 
     private void seedMedicines() {
