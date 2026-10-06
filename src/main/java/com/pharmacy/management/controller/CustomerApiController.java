@@ -199,7 +199,7 @@ public class CustomerApiController {
             @RequestParam Long orderId,
             Authentication authentication) {
         com.pharmacy.management.dto.PaymentResponseDto response =
-                customerPurchaseService.processCashPayment(currentUser(authentication), orderId);
+                purchaseService.processCashPayment(currentUser(authentication), orderId);
         return ResponseEntity.ok(response);
     }
 
