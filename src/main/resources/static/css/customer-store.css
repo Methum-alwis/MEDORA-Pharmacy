@@ -406,17 +406,32 @@
     .category-grid { grid-template-columns: repeat(4, 1fr); }
 }
 @media (max-width: 640px) {
-    .medicine-product-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
-    .category-grid { grid-template-columns: repeat(3, 1fr); }
-    .customer-store-hero { flex-direction: column; padding: 32px 24px; text-align: center; }
-    .customer-store-hero-actions { justify-content: center; }
-    .customer-store-hero-image { width: 100%; margin-top: 24px; }
-    .product-details-container { grid-template-columns: 1fr; padding: 24px; gap: 24px; }
-    .shop-toolbar { flex-direction: column; align-items: stretch; }
-    .shop-filters-row { overflow-x: auto; }
-    .popular-medicines-header { flex-direction: column; }
-    .shop-page-header { flex-direction: column; }
+    .medicine-product-grid { grid-template-columns: repeat(2, 1fr); gap: 14px; }
+    .category-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .customer-store-hero { flex-direction: column; padding: 28px 20px; text-align: center; }
+    .customer-store-hero-actions { justify-content: center; flex-direction: column; width: 100%; }
+    .customer-store-hero-actions .btn { width: 100%; min-height: 44px; }
+    .customer-store-hero-image { width: 100%; max-width: 280px; margin: 20px auto 0; }
+    .product-details-container { grid-template-columns: 1fr; padding: 20px; gap: 20px; }
+    .shop-toolbar { flex-direction: column; align-items: stretch; gap: 12px; }
+    .shop-filters-row { overflow-x: auto; padding-bottom: 6px; }
+    .popular-medicines-header { flex-direction: column; align-items: flex-start; }
+    .shop-page-header { flex-direction: column; align-items: flex-start; }
 }
-@media (max-width: 400px) {
-    .medicine-product-grid { grid-template-columns: 1fr; }
+@media (max-width: 480px) {
+    .medicine-product-grid { grid-template-columns: 1fr; gap: 16px; }
+    .category-grid { grid-template-columns: 1fr; }
+    .feature-grid { grid-template-columns: 1fr; }
+    .customer-order-card { flex-direction: column; align-items: stretch !important; }
+    .customer-order-actions { align-items: stretch !important; margin-top: 12px; }
+    .customer-order-actions .btn { width: 100%; min-height: 44px; text-align: center; }
+}
+
+/* Accessible focus ring and touch target rules */
+button, input, select, textarea, a.btn {
+    min-height: 40px;
+}
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
 }

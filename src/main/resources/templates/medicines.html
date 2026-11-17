@@ -60,7 +60,7 @@
                         </div>
 
                         <div class="form-group">
-                            <label>Unit Price ($)</label>
+                            <label>Unit Price (Rs.)</label>
                             <input class="input-control" name="unitPrice" type="number" min="0" step="0.01" value="12.50" required>
                         </div>
 
@@ -187,7 +187,7 @@
                         </div>
                         <div style="text-align: right;">
                             <div style="font-size: 11px; text-transform: uppercase; color: var(--text-muted); font-weight: 700; letter-spacing: 0.05em;">Unit Price</div>
-                            <div id="view-med-price" style="font-size: 22px; font-weight: 800; color: var(--primary);">$0.00</div>
+                            <div id="view-med-price" style="font-size: 22px; font-weight: 800; color: var(--primary);">Rs. 0.00</div>
                         </div>
                     </div>
                     <p id="view-med-desc" style="color: var(--text-muted); font-size: 13px; line-height: 1.5; margin-top: 10px; border-top: 1px dashed var(--border); padding-top: 8px;">Description text</p>
@@ -290,7 +290,7 @@
             </div>
 
             <div class="form-group">
-                <label>Unit Price ($)</label>
+                <label>Unit Price (Rs.)</label>
                 <input class="input-control" id="edit-price" name="unitPrice" type="number" min="0" step="0.01" required>
             </div>
 
@@ -456,7 +456,7 @@
                     <strong style="font-size: 15px; color: ${m.stockQuantity <= m.minimumStock ? 'var(--danger)' : 'var(--success)'};">${m.stockQuantity}</strong>
                 </td>
                 <td>${m.minimumStock}</td>
-                <td><span style="font-weight: 600; color: #0f172a;">$${Number(m.unitPrice).toFixed(2)}</span></td>
+                <td><span style="font-weight: 600; color: #0f172a;">Rs. ${Number(m.unitPrice).toFixed(2)}</span></td>
                 <td style="text-align: right;">
                     <div style="display: inline-flex; gap: 6px;">
                         <button class="btn btn-info btn-sm view-details-btn" onclick="openViewDetailsModal(${m.id})" title="View Complete Medicine Details">
@@ -698,7 +698,7 @@
             document.getElementById('view-med-name').textContent = med.name || '-';
             document.getElementById('view-med-category').textContent = med.categoryName || (med.category ? med.category.name : 'Uncategorized');
             document.getElementById('view-med-sku').textContent = med.sku || '-';
-            document.getElementById('view-med-price').textContent = '$' + Number(med.price || med.unitPrice || 0).toFixed(2);
+            document.getElementById('view-med-price').textContent = 'Rs. ' + Number(med.price || med.unitPrice || 0).toFixed(2);
             document.getElementById('view-med-stock').textContent = (med.availableStock !== undefined ? med.availableStock : med.stockQuantity) + ' units';
             document.getElementById('view-med-min').textContent = (med.minimumStock || 0) + ' units';
             document.getElementById('view-med-expiry').textContent = med.expiryDate || 'N/A';

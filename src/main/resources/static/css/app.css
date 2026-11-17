@@ -4,41 +4,41 @@
   --font-main: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'JetBrains Mono', monospace;
 
-  /* Primary Palette */
-  --primary: #0f9f9a;
-  --primary-hover: #087f7b;
-  --primary-light: #e7f8f7;
-  --primary-glow: rgba(15, 159, 154, 0.16);
+  /* Primary Palette - Deep Teal */
+  --primary: #0f766e;
+  --primary-hover: #115e59;
+  --primary-light: #f0fdfa;
+  --primary-glow: rgba(15, 118, 110, 0.16);
 
   /* Teal / Medical Accent */
-  --accent: #35c5bd;
-  --accent-glow: rgba(53, 197, 189, 0.16);
-  --teal: #0f9f9a;
-  --teal-light: #e7f8f7;
+  --accent: #14b8a6;
+  --accent-glow: rgba(20, 184, 166, 0.16);
+  --teal: #0f766e;
+  --teal-light: #f0fdfa;
 
   /* Semantic Colors */
   --success: #10b981;
   --success-bg: #ecfdf5;
   --success-border: #a7f3d0;
-  --warning: #f59e0b;
+  --warning: #d97706;
   --warning-bg: #fffbeb;
   --warning-border: #fde68a;
   --danger: #ef4444;
   --danger-bg: #fef2f2;
   --danger-border: #fecaca;
-  --info: #3b82f6;
-  --info-bg: #eff6ff;
+  --info: #0284c7;
+  --info-bg: #f0f9ff;
   --info-border: #bfdbfe;
 
-  /* Neutral Surface Colors */
-  --bg-page: #f4f9f8;
+  /* Neutral Surface Colors: Bright White & Soft Mint */
+  --bg-page: #f7fbf9;
   --bg-card: #ffffff;
-  --bg-sidebar: #092f3a;
-  --bg-sidebar-hover: #124b56;
-  --border: #dceceb;
-  --border-focus: #0f9f9a;
+  --bg-sidebar: #0b3734;
+  --bg-sidebar-hover: #134e4a;
+  --border: #e2e8f0;
+  --border-focus: #0f766e;
   --text-main: #0f172a;
-  --text-muted: #64748b;
+  --text-muted: #475569;
   --text-light: #94a3b8;
 
   /* Shadows */
@@ -112,14 +112,14 @@ a:hover {
   width: 44px;
   height: 44px;
   border-radius: var(--radius-md);
-  background: linear-gradient(135deg, #6366f1 0%, #0ea5e9 100%);
+  background: linear-gradient(135deg, #0f766e 0%, #14b8a6 100%);
   display: flex;
   align-items: center;
   justify-content: center;
   color: #ffffff;
   font-weight: 800;
   font-size: 22px;
-  box-shadow: 0 4px 14px rgba(99, 102, 241, 0.4);
+  box-shadow: 0 4px 14px rgba(15, 118, 110, 0.35);
 }
 
 .brand-text h2 {
@@ -211,10 +211,10 @@ a:hover {
 }
 
 .sidebar-nav a.active {
-  background: linear-gradient(135deg, rgba(99, 102, 241, 0.2) 0%, rgba(14, 165, 233, 0.15) 100%);
+  background: linear-gradient(135deg, rgba(15, 118, 110, 0.25) 0%, rgba(20, 184, 166, 0.15) 100%);
   color: #ffffff;
   font-weight: 600;
-  border: 1px solid rgba(99, 102, 241, 0.3);
+  border: 1px solid rgba(20, 184, 166, 0.35);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
 }
 
@@ -470,7 +470,7 @@ a:hover {
   transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.kpi-icon.indigo { background: #eef2ff; color: #4f46e5; }
+.kpi-icon.indigo { background: #f0fdfa; color: #0f766e; }
 .kpi-icon.teal { background: #f0fdfa; color: #0d9488; }
 .kpi-icon.amber { background: #fffbeb; color: #d97706; }
 .kpi-icon.rose { background: #fef2f2; color: #e11d48; }
@@ -628,7 +628,7 @@ a:hover {
 }
 
 .pw-toggle:hover {
-  color: var(--primary, #6366f1);
+  color: var(--primary, #0f766e);
   transform: scale(1.1);
 }
 
@@ -684,13 +684,13 @@ a:hover {
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
+  background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%);
   color: #ffffff;
-  box-shadow: 0 2px 8px rgba(79, 70, 229, 0.25);
+  box-shadow: 0 2px 8px rgba(15, 118, 110, 0.25);
 }
 .btn-primary:hover {
-  background: linear-gradient(135deg, #4338ca 0%, #4f46e5 100%);
-  box-shadow: 0 6px 18px rgba(79, 70, 229, 0.38);
+  background: linear-gradient(135deg, #115e59 0%, #0f766e 100%);
+  box-shadow: 0 6px 18px rgba(15, 118, 110, 0.35);
   color: #ffffff;
 }
 
@@ -1063,7 +1063,7 @@ a:hover {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: radial-gradient(circle at top right, #e0e7ff 0%, #f8fafc 60%, #f1f5f9 100%);
+  background: radial-gradient(circle at top right, #f0fdf4 0%, #f7fbf9 60%, #ecfdf5 100%);
   padding: 24px;
 }
 
@@ -1098,7 +1098,7 @@ a:hover {
   left: 0;
   width: 100%;
   height: 5px;
-  background: linear-gradient(90deg, #4f46e5, #0ea5e9, #10b981);
+  background: linear-gradient(90deg, #0f766e, #14b8a6, #10b981);
 }
 
 .auth-header {
@@ -1111,14 +1111,14 @@ a:hover {
   height: 52px;
   margin: 0 auto 16px;
   border-radius: var(--radius-md);
-  background: linear-gradient(135deg, #4f46e5 0%, #0ea5e9 100%);
+  background: linear-gradient(135deg, #0f766e 0%, #14b8a6 100%);
   display: flex;
   align-items: center;
   justify-content: center;
   color: #fff;
   font-weight: 800;
   font-size: 26px;
-  box-shadow: 0 8px 18px rgba(79, 70, 229, 0.3);
+  box-shadow: 0 8px 18px rgba(15, 118, 110, 0.25);
 }
 
 .auth-header h1 {

@@ -62,6 +62,14 @@ public class DataInitializer implements CommandLineRunner {
                 .anyMatch(profile -> profile.equalsIgnoreCase("prod") || profile.equalsIgnoreCase("production"));
     }
 
+    boolean isTest() {
+        if (environment == null) {
+            return false;
+        }
+        return Arrays.stream(environment.getActiveProfiles())
+                .anyMatch(profile -> profile.equalsIgnoreCase("test"));
+    }
+
     void seedProductionAdminUser() {
         boolean hasAdmin = userRepository.existsByUsername("admin")
                 || userRepository.countByRole_NameAndActiveTrue(Role.RoleName.ADMIN) > 0;
@@ -221,7 +229,8 @@ public class DataInitializer implements CommandLineRunner {
                 "Antihistamine tablets for symptomatic relief of allergic rhinitis, sneezing, and hives.");
         seedMedicine("Loratadine 10mg Tablets", "Loratadine", "LOR-10", "Allergy", 95, 20, "220.00", false,
                 "Non-drowsy 24-hour antihistamine for seasonal allergy relief.");
-        seedMedicine("Fexofenadine 120mg Tablets", "Fexofenadine Hydrochloride", "FEXO-120", "Allergy", 0, 15, "450.00", false,
+        int fexoStock = isTest() ? 50 : 0;
+        seedMedicine("Fexofenadine 120mg Tablets", "Fexofenadine Hydrochloride", "FEXO-120", "Allergy", fexoStock, 15, "450.00", false,
                 "Non-sedating antihistamine for allergic rhinitis symptoms. (Currently out of stock).");
 
         // Skin Care

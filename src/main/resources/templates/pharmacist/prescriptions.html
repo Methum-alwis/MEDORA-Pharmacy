@@ -205,7 +205,7 @@
         select.innerHTML = '<option value="">-- Choose Medicine --</option>' +
             catalogMedicines
                 .filter(m => m.active !== false && (m.stockQuantity > 0 || m.stock > 0))
-                .map(m => `<option value="${m.id}" data-name="${escapeHtml(m.name)}" data-price="${m.unitPrice || 0}">${escapeHtml(m.name)} ($${Number(m.unitPrice || 0).toFixed(2)}) - Stock: ${m.stockQuantity ?? m.stock}</option>`)
+                .map(m => `<option value="${m.id}" data-name="${escapeHtml(m.name)}" data-price="${m.unitPrice || 0}">${escapeHtml(m.name)} (Rs. ${Number(m.unitPrice || 0).toFixed(2)}) - Stock: ${m.stockQuantity ?? m.stock}</option>`)
                 .join('');
     }
 
@@ -308,7 +308,7 @@
             <tr style="border-bottom: 1px solid var(--border);">
                 <td style="padding: 6px 10px;"><strong>${escapeHtml(item.medicineName)}</strong></td>
                 <td style="padding: 6px 10px; text-align: center;">${item.quantity}</td>
-                <td style="padding: 6px 10px; text-align: right;">$${(item.unitPrice * item.quantity).toFixed(2)}</td>
+                <td style="padding: 6px 10px; text-align: right;">Rs. ${(item.unitPrice * item.quantity).toFixed(2)}</td>
                 <td style="padding: 6px 10px; text-align: center;">
                     <button type="button" onclick="removeSelectedMed(${index})" style="background: none; border: none; color: var(--danger); cursor: pointer; font-size: 16px;">&times;</button>
                 </td>

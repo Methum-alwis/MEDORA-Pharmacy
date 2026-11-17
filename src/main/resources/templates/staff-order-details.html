@@ -81,7 +81,7 @@
                         <tfoot>
                             <tr>
                                 <td colspan="3" style="text-align: right; font-weight: 600; padding: 12px;">Order Total:</td>
-                                <td style="text-align: right; font-weight: 700; font-size: 18px; color: var(--primary); padding: 12px;">$<span id="total">0.00</span></td>
+                                <td style="text-align: right; font-weight: 700; font-size: 18px; color: var(--primary); padding: 12px;">Rs. <span id="total">0.00</span></td>
                             </tr>
                         </tfoot>
                     </table>
@@ -159,8 +159,8 @@
                         <tr>
                             <td><strong style="color: var(--text-main);">${item.medicineName || 'Medicine'}</strong></td>
                             <td style="text-align: center;">${item.quantity}</td>
-                            <td style="text-align: right;">$${price.toFixed(2)}</td>
-                            <td style="text-align: right;"><strong>$${sub.toFixed(2)}</strong></td>
+                            <td style="text-align: right;">Rs. ${price.toFixed(2)}</td>
+                            <td style="text-align: right;"><strong>Rs. ${sub.toFixed(2)}</strong></td>
                         </tr>
                     `;
                 }).join('');

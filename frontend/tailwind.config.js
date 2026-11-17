@@ -8,44 +8,58 @@ export default {
     extend: {
       colors: {
         pharmacy: {
-          primary:   '#0284c7', // trustworthy clinical blue
-          secondary: '#10b981', // healing emerald/mint
-          accent:    '#f43f5e', // rx red
-          dark:      '#0f172a',
+          primary:   '#0f766e', // deep teal
+          hover:     '#115e59', // deeper teal
+          light:     '#f0fdfa', // soft mint/teal tint
+          secondary: '#10b981', // clinical mint
+          accent:    '#d97706', // restrained warm amber
+          dark:      '#0f172a', // crisp dark readable text
+        },
+        teal: {
+          50:  '#f0fdfa',
+          100: '#ccfbf1',
+          200: '#99f6e4',
+          300: '#5eead4',
+          400: '#2dd4bf',
+          500: '#14b8a6',
+          600: '#0d9488',
+          700: '#0f766e',
+          800: '#115e59',
+          900: '#134e4a',
+          950: '#042f2e',
         },
         medical: {
-          50:  '#f0f9ff',
-          100: '#e0f2fe',
-          200: '#bae6fd',
-          300: '#7dd3fc',
-          400: '#38bdf8',
-          500: '#0ea5e9',
-          600: '#0284c7',
-          700: '#0369a1',
-          800: '#075985',
-          900: '#0c4a6e',
-          950: '#082f49',
+          50:  '#f0fdfa',
+          100: '#ccfbf1',
+          200: '#99f6e4',
+          300: '#5eead4',
+          400: '#2dd4bf',
+          500: '#14b8a6',
+          600: '#0d9488',
+          700: '#0f766e',
+          800: '#115e59',
+          900: '#134e4a',
+          950: '#042f2e',
         },
         mint: {
-          50:  '#f0fdf4',
-          100: '#dcfce7',
-          200: '#bbf7d0',
-          300: '#86efac',
-          400: '#4ade80',
-          500: '#22c55e',
-          600: '#16a34a',
-          700: '#15803d',
-          800: '#166534',
-          900: '#14532d',
+          50:  '#f7fbf9',
+          100: '#e6f7f0',
+          200: '#cbf0df',
+          300: '#9ee3c4',
+          400: '#64cea2',
+          500: '#34b382',
+          600: '#24956a',
+          700: '#1e7756',
+          800: '#1c5e46',
+          900: '#194d3a',
         },
-        sage: {
-          50:  '#f4f7f5',
-          100: '#e3ece6',
-          200: '#c7d9cc',
-          300: '#a3beaa',
-          500: '#6b8f78',
-          600: '#557460',
-          700: '#455d4d',
+        warm: {
+          50:  '#fffbeb',
+          100: '#fef3c7',
+          200: '#fde68a',
+          500: '#f59e0b',
+          600: '#d97706',
+          700: '#b45309',
         },
         rx: {
           50:  '#fff1f2',
@@ -56,12 +70,15 @@ export default {
         }
       },
       boxShadow: {
-        'card': '0 2px 10px rgba(15, 23, 42, 0.05)',
-        'card-hover': '0 14px 34px -4px rgba(15, 23, 42, 0.12)',
+        'soft': '0 2px 8px -1px rgba(15, 118, 110, 0.06), 0 1px 3px rgba(0, 0, 0, 0.04)',
+        'card': '0 2px 12px -2px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(15, 118, 110, 0.04)',
+        'card-hover': '0 14px 34px -4px rgba(15, 118, 110, 0.12), 0 4px 12px -2px rgba(15, 23, 42, 0.06)',
         'drawer': '-8px 0 35px rgba(15, 23, 42, 0.18)',
+        'elevated': '0 20px 40px -12px rgba(15, 118, 110, 0.15)',
       },
       borderRadius: {
-        '2xl': '1rem',
+        'xl': '0.875rem',
+        '2xl': '1.125rem',
         '3xl': '1.5rem',
       }
     },

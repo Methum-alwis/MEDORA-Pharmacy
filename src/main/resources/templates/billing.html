@@ -284,7 +284,7 @@
                             <div class="pos-summary-card">
                                 <div class="pos-summary-row">
                                     <span>Items Subtotal:</span>
-                                    <strong id="pos-subtotal-text" style="color: var(--text-main); font-size: 15px;">$0.00</strong>
+                                    <strong id="pos-subtotal-text" style="color: var(--text-main); font-size: 15px;">Rs. 0.00</strong>
                                 </div>
 
                                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 8px 0;">
@@ -292,7 +292,7 @@
                                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2px;">
                                             <label style="font-size: 11px; font-weight: 600; color: var(--text-muted);">Discount</label>
                                             <div class="calc-toggle-group">
-                                                <button type="button" class="calc-toggle-btn active" id="pos-disc-type-amount" onclick="setPosDiscountType('AMOUNT')">$ Fixed</button>
+                                                <button type="button" class="calc-toggle-btn active" id="pos-disc-type-amount" onclick="setPosDiscountType('AMOUNT')">Rs. Fixed</button>
                                                 <button type="button" class="calc-toggle-btn" id="pos-disc-type-pct" onclick="setPosDiscountType('PERCENTAGE')">% Percent</button>
                                             </div>
                                         </div>
@@ -318,19 +318,19 @@
 
                                 <div class="pos-summary-row">
                                     <span>Discount Applied:</span>
-                                    <span id="pos-discount-text" style="color: var(--danger); font-weight: 600;">-$0.00</span>
+                                    <span id="pos-discount-text" style="color: var(--danger); font-weight: 600;">-Rs. 0.00</span>
                                 </div>
                                 <div class="pos-summary-row">
                                     <span>Taxable Base:</span>
-                                    <span id="pos-taxable-text">$0.00</span>
+                                    <span id="pos-taxable-text">Rs. 0.00</span>
                                 </div>
                                 <div class="pos-summary-row">
                                     <span>Calculated Tax:</span>
-                                    <span id="pos-tax-text">+$0.00</span>
+                                    <span id="pos-tax-text">+Rs. 0.00</span>
                                 </div>
                                 <div class="pos-summary-row total-row">
                                     <span>Total Payable:</span>
-                                    <span id="pos-total-text" style="color: var(--primary);">$0.00</span>
+                                    <span id="pos-total-text" style="color: var(--primary);">Rs. 0.00</span>
                                 </div>
 
                                 <div id="pos-calc-warning" class="calc-alert warning"></div>
@@ -361,17 +361,17 @@
                                         </select>
                                     </div>
                                     <div>
-                                        <label style="font-size: 12px; font-weight: 600;">Amount Received ($)</label>
+                                        <label style="font-size: 12px; font-weight: 600;">Amount Received (Rs.)</label>
                                         <input class="input-control" id="pos-pay-amount" type="number" min="0.00" step="0.01" value="0.00" oninput="calculatePosChange()" style="padding: 6px 10px; font-weight: 700;">
                                     </div>
                                     <div style="grid-column: span 2;">
                                         <label style="font-size: 11px; font-weight: 600; color: var(--text-muted); display: block;">Quick Cash Tendered:</label>
                                         <div class="tender-btn-group">
                                             <button type="button" class="tender-btn" onclick="tenderExact()">Exact</button>
-                                            <button type="button" class="tender-btn" onclick="tenderRound(10)">$10</button>
-                                            <button type="button" class="tender-btn" onclick="tenderRound(20)">$20</button>
-                                            <button type="button" class="tender-btn" onclick="tenderRound(50)">$50</button>
-                                            <button type="button" class="tender-btn" onclick="tenderRound(100)">$100</button>
+                                            <button type="button" class="tender-btn" onclick="tenderRound(500)">Rs. 500</button>
+                                            <button type="button" class="tender-btn" onclick="tenderRound(1000)">Rs. 1,000</button>
+                                            <button type="button" class="tender-btn" onclick="tenderRound(2000)">Rs. 2,000</button>
+                                            <button type="button" class="tender-btn" onclick="tenderRound(5000)">Rs. 5,000</button>
                                         </div>
                                     </div>
 
@@ -379,7 +379,7 @@
                                     <div style="grid-column: span 2;">
                                         <div id="pos-change-box" class="change-box due">
                                             <span id="pos-change-label">💰 Change Due:</span>
-                                            <span id="pos-change-val" style="font-size: 18px;">$0.00</span>
+                                            <span id="pos-change-val" style="font-size: 18px;">Rs. 0.00</span>
                                         </div>
                                     </div>
 
@@ -443,7 +443,7 @@
                                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2px;">
                                             <label style="font-size: 11px; font-weight: 600; color: var(--text-muted);">Discount</label>
                                             <div class="calc-toggle-group">
-                                                <button type="button" class="calc-toggle-btn active" id="order-disc-type-amount" onclick="setOrderDiscountType('AMOUNT')">$ Fixed</button>
+                                                <button type="button" class="calc-toggle-btn active" id="order-disc-type-amount" onclick="setOrderDiscountType('AMOUNT')">Rs. Fixed</button>
                                                 <button type="button" class="calc-toggle-btn" id="order-disc-type-pct" onclick="setOrderDiscountType('PERCENTAGE')">% Percent</button>
                                             </div>
                                         </div>
@@ -469,23 +469,23 @@
 
                                 <div class="pos-summary-row">
                                     <span>Items Subtotal:</span>
-                                    <strong id="order-subtotal-text" style="color: var(--text-main);">$0.00</strong>
+                                    <strong id="order-subtotal-text" style="color: var(--text-main);">Rs. 0.00</strong>
                                 </div>
                                 <div class="pos-summary-row">
                                     <span>Discount Applied:</span>
-                                    <span id="order-discount-text" style="color: var(--danger); font-weight: 600;">-$0.00</span>
+                                    <span id="order-discount-text" style="color: var(--danger); font-weight: 600;">-Rs. 0.00</span>
                                 </div>
                                 <div class="pos-summary-row">
                                     <span>Taxable Base:</span>
-                                    <span id="order-taxable-text">$0.00</span>
+                                    <span id="order-taxable-text">Rs. 0.00</span>
                                 </div>
                                 <div class="pos-summary-row">
                                     <span>Calculated Tax:</span>
-                                    <span id="order-tax-text">+$0.00</span>
+                                    <span id="order-tax-text">+Rs. 0.00</span>
                                 </div>
                                 <div class="pos-summary-row total-row">
                                     <span>Total Payable:</span>
-                                    <span id="order-total-text" style="color: var(--primary);">$0.00</span>
+                                    <span id="order-total-text" style="color: var(--primary);">Rs. 0.00</span>
                                 </div>
                             </div>
 
@@ -570,13 +570,13 @@
                 <div style="font-size: 15px; font-weight: 700; color: var(--text-main);" id="pay-inv-num">Invoice #INV-0001</div>
                 <div style="font-size: 13px; color: var(--text-muted); margin-top: 2px;">
                     Customer: <span id="pay-customer" style="font-weight: 600;">Customer</span> &bull; 
-                    Total: <strong id="pay-total">$0.00</strong> &bull; 
-                    Balance Due: <strong id="pay-balance" style="color: var(--danger);">$0.00</strong>
+                    Total: <strong id="pay-total">Rs. 0.00</strong> &bull; 
+                    Balance Due: <strong id="pay-balance" style="color: var(--danger);">Rs. 0.00</strong>
                 </div>
             </div>
 
             <div class="form-group">
-                <label>Payment Amount ($)</label>
+                <label>Payment Amount (Rs.)</label>
                 <input class="input-control" id="pay-amount" type="number" min="0.01" step="0.01" required style="font-size: 16px; font-weight: 700;">
             </div>
 
@@ -663,7 +663,7 @@
                 select.innerHTML = '<option value="">Select available medicine...</option>' +
                     loadedMedicines.map(m => {
                         const price = Number(m.unitPrice || 0).toFixed(2);
-                        return `<option value="${m.id}">${m.name} [In stock: ${m.stockQuantity}] - $${price}</option>`;
+                        return `<option value="${m.id}">${m.name} [In stock: ${m.stockQuantity}] - Rs. ${price}</option>`;
                     }).join('');
             }
         } catch (e) {
@@ -744,13 +744,13 @@
             return `
                 <tr>
                     <td><strong>${item.name}</strong></td>
-                    <td>$${item.unitPrice.toFixed(2)}</td>
+                    <td>Rs. ${item.unitPrice.toFixed(2)}</td>
                     <td>
                         <input type="number" min="1" max="${item.stockQuantity}" value="${item.quantity}"
                                onchange="updatePosItemQty(${index}, this.value)"
                                class="input-control" style="width: 70px; padding: 4px 6px; font-size: 13px;">
                     </td>
-                    <td><strong>$${lineTotal}</strong></td>
+                    <td><strong>Rs. ${lineTotal}</strong></td>
                     <td style="text-align: center;">
                         <button type="button" class="btn-remove-item" onclick="removePosItem(${index})" title="Remove item">&times;</button>
                     </td>
@@ -817,16 +817,16 @@
         const subtotal = posItems.reduce((sum, item) => sum + (item.unitPrice * item.quantity), 0);
         let rawDisc = parseFloat(document.getElementById('pos-discount').value) || 0;
         let discount = 0;
-        let discountDisplay = '-$0.00';
+        let discountDisplay = '-Rs. 0.00';
 
         if (posDiscountType === 'PERCENTAGE') {
             if (rawDisc > 100) { rawDisc = 100; document.getElementById('pos-discount').value = '100'; }
             discount = (subtotal * rawDisc) / 100;
-            discountDisplay = `-$${discount.toFixed(2)} (${rawDisc}%)`;
+            discountDisplay = `-Rs. ${discount.toFixed(2)} (${rawDisc}%)`;
         } else {
             discount = Math.min(rawDisc, subtotal);
             if (rawDisc > subtotal) document.getElementById('pos-discount').value = subtotal.toFixed(2);
-            discountDisplay = `-$${discount.toFixed(2)}`;
+            discountDisplay = `-Rs. ${discount.toFixed(2)}`;
         }
 
         let taxRate = parseFloat(document.getElementById('pos-tax-rate').value);
@@ -836,11 +836,11 @@
         const tax = taxable * taxRate;
         const total = taxable + tax;
 
-        document.getElementById('pos-subtotal-text').textContent = `$${subtotal.toFixed(2)}`;
+        document.getElementById('pos-subtotal-text').textContent = `Rs. ${subtotal.toFixed(2)}`;
         document.getElementById('pos-discount-text').textContent = discountDisplay;
-        document.getElementById('pos-taxable-text').textContent = `$${taxable.toFixed(2)}`;
-        document.getElementById('pos-tax-text').textContent = `+$${tax.toFixed(2)} (${(taxRate * 100).toFixed(0)}%)`;
-        document.getElementById('pos-total-text').textContent = `$${total.toFixed(2)}`;
+        document.getElementById('pos-taxable-text').textContent = `Rs. ${taxable.toFixed(2)}`;
+        document.getElementById('pos-tax-text').textContent = `+Rs. ${tax.toFixed(2)} (${(taxRate * 100).toFixed(0)}%)`;
+        document.getElementById('pos-total-text').textContent = `Rs. ${total.toFixed(2)}`;
 
         const payAmountInput = document.getElementById('pos-pay-amount');
         if (document.getElementById('pos-pay-now').checked && (!payAmountInput.value || parseFloat(payAmountInput.value) === 0 || payAmountInput.dataset.autoFilled === 'true')) {
@@ -852,7 +852,7 @@
     }
 
     function calculatePosChange() {
-        const totalText = document.getElementById('pos-total-text').textContent.replace('$', '');
+        const totalText = document.getElementById('pos-total-text').textContent.replace('$', '').replace('Rs.', '').trim();
         const total = parseFloat(totalText) || 0;
         const paid = parseFloat(document.getElementById('pos-pay-amount').value) || 0;
         const changeBox = document.getElementById('pos-change-box');
@@ -863,17 +863,17 @@
             const change = paid - total;
             changeBox.className = 'change-box due';
             changeLabel.textContent = '💰 Change Due:';
-            changeVal.textContent = `$${change.toFixed(2)}`;
+            changeVal.textContent = `Rs. ${change.toFixed(2)}`;
         } else {
             const balance = total - paid;
             changeBox.className = 'change-box balance';
             changeLabel.textContent = '⏳ Remaining Balance:';
-            changeVal.textContent = `$${balance.toFixed(2)}`;
+            changeVal.textContent = `Rs. ${balance.toFixed(2)}`;
         }
     }
 
     function tenderExact() {
-        const totalText = document.getElementById('pos-total-text').textContent.replace('$', '');
+        const totalText = document.getElementById('pos-total-text').textContent.replace('$', '').replace('Rs.', '').trim();
         const total = parseFloat(totalText) || 0;
         const input = document.getElementById('pos-pay-amount');
         input.value = total.toFixed(2);
@@ -882,7 +882,7 @@
     }
 
     function tenderRound(amount) {
-        const totalText = document.getElementById('pos-total-text').textContent.replace('$', '');
+        const totalText = document.getElementById('pos-total-text').textContent.replace('$', '').replace('Rs.', '').trim();
         const total = parseFloat(totalText) || 0;
         const input = document.getElementById('pos-pay-amount');
         let val = amount;
@@ -923,7 +923,7 @@
             });
             if (res.ok) {
                 const data = await res.json();
-                succEl.textContent = `✓ Server verified: Total $${Number(data.total).toFixed(2)} | Change Due: $${Number(data.changeDue).toFixed(2)}`;
+                succEl.textContent = `✓ Server verified: Total Rs. ${Number(data.total).toFixed(2)} | Change Due: Rs. ${Number(data.changeDue).toFixed(2)}`;
                 succEl.style.display = 'block';
                 if (data.warnings && data.warnings.length > 0) {
                     warnEl.innerHTML = '⚠ ' + data.warnings.join('<br>⚠ ');
@@ -988,7 +988,7 @@
 
             if (res.ok) {
                 const createdInvoice = await res.json();
-                showToast(`Bill #${createdInvoice.invoiceNumber || 'INV-' + createdInvoice.id} created successfully! Total: $${Number(createdInvoice.total).toFixed(2)}`, true, createdInvoice.id);
+                showToast(`Bill #${createdInvoice.invoiceNumber || 'INV-' + createdInvoice.id} created successfully! Total: Rs. ${Number(createdInvoice.total).toFixed(2)}`, true, createdInvoice.id);
 
                 // Reset POS form
                 posItems = [];
@@ -1098,9 +1098,9 @@
                     return `
                         <tr>
                             <td><strong>${item.medicine?.name || 'Item'}</strong></td>
-                            <td style="text-align: right;">$${price.toFixed(2)}</td>
+                            <td style="text-align: right;">Rs. ${price.toFixed(2)}</td>
                             <td style="text-align: center;">${qty}</td>
-                            <td style="text-align: right;"><strong>$${line}</strong></td>
+                            <td style="text-align: right;"><strong>Rs. ${line}</strong></td>
                         </tr>
                     `;
                 }).join('');
@@ -1122,16 +1122,16 @@
         const subtotal = order.items.reduce((sum, item) => sum + ((Number(item.medicine?.unitPrice) || 0) * (item.quantity || 0)), 0);
         let rawDisc = parseFloat(document.getElementById('order-discount').value) || 0;
         let discount = 0;
-        let discountDisplay = '-$0.00';
+        let discountDisplay = '-Rs. 0.00';
 
         if (orderDiscountType === 'PERCENTAGE') {
             if (rawDisc > 100) { rawDisc = 100; document.getElementById('order-discount').value = '100'; }
             discount = (subtotal * rawDisc) / 100;
-            discountDisplay = `-$${discount.toFixed(2)} (${rawDisc}%)`;
+            discountDisplay = `-Rs. ${discount.toFixed(2)} (${rawDisc}%)`;
         } else {
             discount = Math.min(rawDisc, subtotal);
             if (rawDisc > subtotal) document.getElementById('order-discount').value = subtotal.toFixed(2);
-            discountDisplay = `-$${discount.toFixed(2)}`;
+            discountDisplay = `-Rs. ${discount.toFixed(2)}`;
         }
 
         let taxRate = parseFloat(document.getElementById('order-tax-rate').value);
@@ -1141,11 +1141,11 @@
         const tax = taxable * taxRate;
         const total = taxable + tax;
 
-        document.getElementById('order-subtotal-text').textContent = `$${subtotal.toFixed(2)}`;
+        document.getElementById('order-subtotal-text').textContent = `Rs. ${subtotal.toFixed(2)}`;
         document.getElementById('order-discount-text').textContent = discountDisplay;
-        document.getElementById('order-taxable-text').textContent = `$${taxable.toFixed(2)}`;
-        document.getElementById('order-tax-text').textContent = `+$${tax.toFixed(2)} (${(taxRate * 100).toFixed(0)}%)`;
-        document.getElementById('order-total-text').textContent = `$${total.toFixed(2)}`;
+        document.getElementById('order-taxable-text').textContent = `Rs. ${taxable.toFixed(2)}`;
+        document.getElementById('order-tax-text').textContent = `+Rs. ${tax.toFixed(2)} (${(taxRate * 100).toFixed(0)}%)`;
+        document.getElementById('order-total-text').textContent = `Rs. ${total.toFixed(2)}`;
     }
 
     function renderInvoices(list) {
@@ -1178,14 +1178,14 @@
                         <div style="font-size: 11px; color: var(--text-muted);">${inv.lineSummary || ''}</div>
                     </td>
                     <td><span style="font-size: 12px; color: var(--text-muted);">${cashierName}</span></td>
-                    <td><strong style="color: var(--text-main); font-size: 15px;">$${total.toFixed(2)}</strong></td>
-                    <td><span style="color: var(--success); font-weight: 600;">$${paid.toFixed(2)}</span></td>
+                    <td><strong style="color: var(--text-main); font-size: 15px;">Rs. ${total.toFixed(2)}</strong></td>
+                    <td><span style="color: var(--success); font-weight: 600;">Rs. ${paid.toFixed(2)}</span></td>
                     <td>${statusBadge}</td>
                     <td style="text-align: right;">
                         <div style="display: inline-flex; gap: 6px; align-items: center;">
                             ${!isPaid ? `
                                 <button class="btn btn-success btn-sm" onclick="openPaymentModal(${inv.id})">
-                                    💳 Pay $${balance.toFixed(2)}
+                                    💳 Pay Rs. ${balance.toFixed(2)}
                                 </button>
                             ` : ''}
                             <a href="/api/billing/invoices/${inv.id}/receipt" target="_blank" class="btn btn-secondary btn-sm" title="Print receipt">
@@ -1210,8 +1210,8 @@
         document.getElementById('pay-inv-id').value = inv.id;
         document.getElementById('pay-inv-num').textContent = `Invoice #${inv.invoiceNumber || 'INV-' + inv.id}`;
         document.getElementById('pay-customer').textContent = customerName;
-        document.getElementById('pay-total').textContent = `$${total.toFixed(2)}`;
-        document.getElementById('pay-balance').textContent = `$${balance.toFixed(2)}`;
+        document.getElementById('pay-total').textContent = `Rs. ${total.toFixed(2)}`;
+        document.getElementById('pay-balance').textContent = `Rs. ${balance.toFixed(2)}`;
         document.getElementById('pay-amount').value = balance.toFixed(2);
         document.getElementById('pay-amount').max = balance.toFixed(2);
         document.getElementById('pay-ref').value = '';
@@ -1250,7 +1250,7 @@
             });
 
             if (res.ok) {
-                showToast(`Payment of $${amount.toFixed(2)} recorded successfully via ${method}.`, true, id);
+                showToast(`Payment of Rs. ${amount.toFixed(2)} recorded successfully via ${method}.`, true, id);
                 closePaymentModal();
                 await refreshAll();
             } else {

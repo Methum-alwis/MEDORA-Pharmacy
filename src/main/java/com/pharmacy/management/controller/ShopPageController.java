@@ -12,7 +12,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class ShopPageController {
     private final CategoryService categoryService;
-    @GetMapping({"/customer/medicines", "/customer/shop", "/shop"})
+    @GetMapping({"/customer/medicines", "/customer/shop"})
     public String shop(@RequestParam(required = false) Long categoryId, Model model) {
         if (categoryId != null) {
             model.addAttribute("activeCategoryId", categoryId);

@@ -238,7 +238,7 @@
                     const select = document.getElementById('medicine-select');
                     if (select && Array.isArray(medicines)) {
                         select.innerHTML = '<option value="">Select available medicine...</option>' +
-                            medicines.map(m => `<option value="${m.id}">${m.name} (${m.stockQuantity} in stock - $${Number(m.unitPrice).toFixed(2)})</option>`).join('');
+                            medicines.map(m => `<option value="${m.id}">${m.name} (${m.stockQuantity} in stock - Rs. ${Number(m.unitPrice).toFixed(2)})</option>`).join('');
                     }
                 })
                 .catch(err => console.warn('Could not populate medicines dropdown:', err));
@@ -324,7 +324,7 @@
                     <td>${rxBadge}</td>
                     <td class="col-medicines"><span style="font-size: 13px; color: var(--text-muted);">${itemsText}</span></td>
                     <td><span style="font-size: 12px; color: var(--text-muted);">${orderDate}</span></td>
-                    <td><strong>$${total.toFixed(2)}</strong></td>
+                    <td><strong>Rs. ${total.toFixed(2)}</strong></td>
                     <td>${getPaymentBadge(o.paymentStatus)}</td>
                     <td>${getStatusBadge(o.orderStatus)}</td>
                     <td class="col-actions">

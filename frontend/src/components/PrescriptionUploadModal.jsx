@@ -2,11 +2,14 @@ import React, { useState, useRef } from 'react';
 import { useCart } from '../context/CartContext';
 
 export default function PrescriptionUploadModal() {
-  const { isUploadModalOpen, setIsUploadModalOpen, addPrescription, uploadedPrescriptions, setIsCartDrawerOpen } = useCart();
+  const { isUploadModalOpen, setIsUploadModalOpen, addPrescription, uploadedPrescriptions } = useCart();
 
   const [activeTab, setActiveTab] = useState(uploadedPrescriptions.length > 0 ? 'active' : 'upload');
   const [dragActive, setDragActive] = useState(false);
   const [selectedFile, setSelectedFile] = useState(null);
+  const [filePreviewUrl, setFilePreviewUrl] = useState(null);
+  const [fileError, setFileError] = useState('');
+  
   const [patientName, setPatientName] = useState('');
   const [patientPhone, setPatientPhone] = useState('');
   const [patientAge, setPatientAge] = useState('');
@@ -20,6 +23,36 @@ export default function PrescriptionUploadModal() {
   const fileInputRef = useRef(null);
 
   if (!isUploadModalOpen) return null;
+
+  const validateAndSetFile = (file) => {
+    setFileError('');
+    if (!file) return;
+
+    // Accepted types: pdf, jpg, jpeg, png
+    const validTypes = ['application/pdf', 'image/jpeg', 'image/jpg', 'image/png'];
+    const validExtensions = ['.pdf', '.jpg', '.jpeg', '.png'];
+    const hasValidExt = validExtensions.some(ext => file.name.toLowerCase().endsWith(ext));
+
+    if (!validTypes.includes(file.type) && !hasValidExt) {
+      setFileError('Invalid format. Please upload a PDF, JPG, or PNG document.');
+      return;
+    }
+
+    // 5MB max size
+    const maxSizeBytes = 5 * 1024 * 1024;
+    if (file.size > maxSizeBytes) {
+      setFileError('File exceeds 5MB limit. Please compress or choose a smaller file.');
+      return;
+    }
+
+    setSelectedFile(file);
+    if (file.type.startsWith('image/')) {
+      const url = URL.createObjectURL(file);
+      setFilePreviewUrl(url);
+    } else {
+      setFilePreviewUrl(null);
+    }
+  };
 
   const handleDrag = (e) => {
     e.preventDefault();
@@ -36,13 +69,24 @@ export default function PrescriptionUploadModal() {
     e.stopPropagation();
     setDragActive(false);
     if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-      setSelectedFile(e.dataTransfer.files[0]);
+      validateAndSetFile(e.dataTransfer.files[0]);
     }
   };
 
   const handleFileChange = (e) => {
     if (e.target.files && e.target.files[0]) {
-      setSelectedFile(e.target.files[0]);
+      validateAndSetFile(e.target.files[0]);
+    }
+  };
+
+  const removeFile = () => {
+    setSelectedFile(null);
+    if (filePreviewUrl) {
+      URL.revokeObjectURL(filePreviewUrl);
+      setFilePreviewUrl(null);
+    }
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
     }
   };
 
@@ -57,14 +101,21 @@ export default function PrescriptionUploadModal() {
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!selectedFile) {
-      alert('Please select or drag-and-drop a prescription image or PDF.');
+      setFileError('Please select or drag-and-drop a prescription image or PDF.');
+      return;
+    }
+    if (!patientName.trim()) {
+      alert('Please enter patient full name.');
+      return;
+    }
+    if (!patientPhone.trim()) {
+      alert('Please enter a reachable patient contact number.');
       return;
     }
 
     setIsSubmitting(true);
-    setUploadProgress(20);
+    setUploadProgress(15);
 
-    // Simulate clinical upload encryption progress
     const interval = setInterval(() => {
       setUploadProgress(prev => {
         if (prev >= 90) {
@@ -73,7 +124,7 @@ export default function PrescriptionUploadModal() {
         }
         return prev + 25;
       });
-    }, 180);
+    }, 150);
 
     setTimeout(() => {
       clearInterval(interval);
@@ -81,19 +132,20 @@ export default function PrescriptionUploadModal() {
         patientName,
         patientPhone,
         patientAge,
-        doctorName: doctorName || 'Clinical Specialist',
+        doctorName: doctorName || 'Registered Medical Practitioner',
         fileName: selectedFile.name,
         fileSize: formatFileSize(selectedFile.size),
-        notes: clinicalNotes
+        notes: clinicalNotes,
+        status: 'VERIFIED_READY'
       });
       setSubmittedRx(rx);
       setIsSubmitting(false);
-    }, 1100);
+    }, 1000);
   };
 
   const handleResetAndClose = () => {
     setIsUploadModalOpen(false);
-    setSelectedFile(null);
+    removeFile();
     setPatientName('');
     setPatientPhone('');
     setPatientAge('');
@@ -102,6 +154,7 @@ export default function PrescriptionUploadModal() {
     setSubmittedRx(null);
     setIsSubmitting(false);
     setUploadProgress(0);
+    setFileError('');
   };
 
   return (
@@ -114,17 +167,17 @@ export default function PrescriptionUploadModal() {
         <button
           onClick={handleResetAndClose}
           className="absolute top-5 right-5 w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center transition-colors cursor-pointer"
-          aria-label="Close upload modal"
+          aria-label="Close prescription modal"
         >
-          ✕
+          &times;
         </button>
 
         {!submittedRx ? (
           <>
             {/* Header */}
-            <div className="flex items-center gap-3.5 mb-4">
-              <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-2xl shadow-xs">
-                ℞
+            <div className="flex items-center gap-3.5 mb-5">
+              <div className="w-12 h-12 rounded-2xl bg-teal-50 border border-teal-200 text-teal-800 flex items-center justify-center font-bold text-xl shadow-soft">
+                Rx
               </div>
               <div>
                 <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
@@ -132,318 +185,384 @@ export default function PrescriptionUploadModal() {
                 </h2>
                 <p className="text-xs text-slate-500 font-medium">
                   {activeTab === 'active'
-                    ? 'Verified by licensed pharmacists and ready for counter dispensing'
-                    : 'Direct submission for licensed pharmacist review and counter dispensing'}
+                    ? 'Verified prescriptions eligible for dispensing and checkout'
+                    : 'Encrypted submission for clinical review by our licensed pharmacists'}
                 </p>
               </div>
             </div>
 
-            {/* Tab switch if there are existing prescriptions */}
-            {uploadedPrescriptions.length > 0 && (
-              <div className="flex items-center gap-2 mb-5 p-1 bg-slate-100 rounded-xl">
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('active')}
-                  className={`flex-1 py-2 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                    activeTab === 'active'
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  Active Prescriptions ({uploadedPrescriptions.length})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('upload')}
-                  className={`flex-1 py-2 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                    activeTab === 'upload'
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  + Upload New Script
-                </button>
-              </div>
-            )}
+            {/* Navigation Tabs */}
+            <div className="flex border-b border-slate-200 mb-5 text-xs font-bold">
+              <button
+                type="button"
+                onClick={() => setActiveTab('upload')}
+                className={`pb-2.5 px-4 border-b-2 transition-colors cursor-pointer ${
+                  activeTab === 'upload'
+                    ? 'border-teal-700 text-teal-800'
+                    : 'border-transparent text-slate-400 hover:text-slate-700'
+                }`}
+              >
+                + Upload New Prescription
+              </button>
 
-            {activeTab === 'active' && uploadedPrescriptions.length > 0 ? (
-              <div className="space-y-4">
-                {uploadedPrescriptions.map((rx) => (
-                  <div key={rx.id} className="bg-slate-50 border border-slate-200 rounded-2xl p-5 text-xs text-slate-700">
-                    <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-200">
-                      <div className="flex items-center gap-2">
-                        <span className="font-mono font-black text-sm text-slate-900">{rx.id}</span>
-                        <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold uppercase tracking-wide">
-                          ● {rx.status.replace('_', ' ')}
-                        </span>
-                      </div>
-                      <span className="text-slate-400 font-medium">Uploaded {rx.date || 'Today'} · {rx.timestamp || '09:45 AM'}</span>
-                    </div>
+              <button
+                type="button"
+                onClick={() => setActiveTab('active')}
+                className={`pb-2.5 px-4 border-b-2 transition-colors flex items-center gap-1.5 cursor-pointer ${
+                  activeTab === 'active'
+                    ? 'border-teal-700 text-teal-800'
+                    : 'border-transparent text-slate-400 hover:text-slate-700'
+                }`}
+              >
+                <span>Active Prescriptions</span>
+                <span className="w-5 h-5 rounded-full bg-teal-100 text-teal-900 flex items-center justify-center text-[10px] font-bold">
+                  {uploadedPrescriptions.length}
+                </span>
+              </button>
+            </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
-                      <div>
-                        <span className="text-[11px] text-slate-400 block font-medium">Patient Details</span>
-                        <strong className="text-slate-800 text-sm">{rx.patientName}</strong>
-                        <span className="text-slate-500 block">Phone: {rx.patientPhone} (Age {rx.patientAge})</span>
-                      </div>
-                      <div>
-                        <span className="text-[11px] text-slate-400 block font-medium">Prescribing Physician</span>
-                        <strong className="text-slate-800 text-sm">{rx.doctorName}</strong>
-                        <span className="text-slate-500 block">{rx.doctorRegNo ? `Reg: ${rx.doctorRegNo}` : 'Licensed Clinical Specialist'}</span>
-                      </div>
-                    </div>
+            {activeTab === 'active' ? (
+              /* ACTIVE PRESCRIPTIONS LIST TAB */
+              <div className="space-y-4 max-h-[460px] overflow-y-auto pr-1">
+                {uploadedPrescriptions.length > 0 ? (
+                  uploadedPrescriptions.map((rx) => {
+                    const isVerified = rx.status === 'VERIFIED_READY' || rx.status === 'VERIFIED';
+                    const isRejected = rx.status === 'REJECTED';
 
-                    <div className="p-3 bg-white rounded-xl border border-slate-200/90 mb-4">
-                      <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">
-                        Prescribed Medication & Dosage Instructions:
-                      </div>
-                      <p className="text-slate-900 font-bold text-sm mb-1 flex items-center gap-1.5">
-                        <span>💊</span>
-                        <span>{rx.approvedMedicineName || 'Amoxicillin Trihydrate 500mg'}</span>
-                      </p>
-                      <p className="text-slate-600 leading-relaxed text-[11px]">
-                        {rx.notes}
-                      </p>
-                      <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
-                        <span>File: <span className="font-mono text-slate-700">{rx.fileName}</span></span>
-                        <span>Size: {rx.fileSize}</span>
-                      </div>
-                    </div>
-
-                    <div className="flex flex-col sm:flex-row gap-2.5 justify-end">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          handleResetAndClose();
-                          setIsCartDrawerOpen(true);
-                        }}
-                        className="px-5 py-2.5 rounded-xl bg-medical-600 hover:bg-medical-700 text-white font-bold text-xs shadow-md shadow-medical-600/25 transition-all cursor-pointer"
+                    return (
+                      <div
+                        key={rx.id}
+                        className={`p-4 rounded-2xl border transition-all ${
+                          isVerified
+                            ? 'bg-emerald-50/50 border-emerald-200/90'
+                            : isRejected
+                            ? 'bg-rose-50/50 border-rose-200'
+                            : 'bg-amber-50/50 border-amber-200'
+                        }`}
                       >
-                        View in Cart & Checkout →
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setActiveTab('upload')}
-                        className="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 font-semibold text-xs transition-colors cursor-pointer"
-                      >
-                        Upload Another Script
-                      </button>
-                    </div>
+                        <div className="flex items-start justify-between gap-3 mb-2">
+                          <div className="flex items-center gap-2">
+                            <span className="font-mono text-xs font-black text-slate-900 bg-white px-2.5 py-1 rounded-md border border-slate-200 shadow-2xs">
+                              {rx.id}
+                            </span>
+                            <span className="text-xs text-slate-500 font-medium">
+                              {rx.date} &bull; {rx.timestamp}
+                            </span>
+                          </div>
+
+                          {isVerified ? (
+                            <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 text-[11px] font-extrabold flex items-center gap-1">
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
+                              Verified &amp; Ready
+                            </span>
+                          ) : isRejected ? (
+                            <span className="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-300 text-[11px] font-extrabold flex items-center gap-1">
+                              <span className="w-1.5 h-1.5 rounded-full bg-rose-600"></span>
+                              Rejected
+                            </span>
+                          ) : (
+                            <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300 text-[11px] font-extrabold flex items-center gap-1">
+                              <span className="w-1.5 h-1.5 rounded-full bg-amber-600 animate-pulse"></span>
+                              Under Pharmacist Review
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-700 mb-2.5">
+                          <div>
+                            <span className="text-slate-400">Patient:</span>{' '}
+                            <strong>{rx.patientName || 'Alice Customer'}</strong> {rx.patientAge ? `(${rx.patientAge} yrs)` : ''}
+                          </div>
+                          <div>
+                            <span className="text-slate-400">Doctor:</span>{' '}
+                            <strong>{rx.doctorName || 'Dr. Gregory House, MD'}</strong>
+                          </div>
+                          <div className="sm:col-span-2">
+                            <span className="text-slate-400">Document:</span>{' '}
+                            <span className="font-mono text-[11px] text-teal-800 font-semibold">{rx.fileName}</span>{' '}
+                            <span className="text-slate-400">({rx.fileSize || '1.2 MB'})</span>
+                          </div>
+                        </div>
+
+                        {rx.notes && (
+                          <div className="p-2.5 bg-white/80 rounded-xl text-xs text-slate-600 border border-slate-200/60 mb-3">
+                            <strong className="text-slate-800">Dosing/Pharmacist Instructions:</strong>{' '}
+                            {rx.notes}
+                          </div>
+                        )}
+
+                        {/* Status Message and Next Actions */}
+                        {isVerified ? (
+                          <div className="p-2.5 rounded-xl bg-emerald-100/60 border border-emerald-200 text-xs text-emerald-900 flex items-center justify-between">
+                            <span>
+                              <strong>Next Action:</strong> Prescribed items are cleared for dispensing. You may now complete checkout.
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setIsUploadModalOpen(false);
+                              }}
+                              className="shrink-0 px-3 py-1 rounded-lg bg-emerald-700 text-white font-bold text-[11px] shadow-2xs hover:bg-emerald-800 cursor-pointer"
+                            >
+                              Ready &rarr;
+                            </button>
+                          </div>
+                        ) : isRejected ? (
+                          <div className="p-2.5 rounded-xl bg-rose-100/60 border border-rose-200 text-xs text-rose-900">
+                            <strong>Rejection Note:</strong> {rx.rejectionReason || 'Prescription image is blurry or illegible. Please re-upload a high-resolution photo.'}
+                            <div className="mt-1.5">
+                              <button
+                                type="button"
+                                onClick={() => setActiveTab('upload')}
+                                className="font-bold underline text-rose-800 hover:text-rose-950 cursor-pointer"
+                              >
+                                Click here to re-upload with a clear scan &rarr;
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="p-2.5 rounded-xl bg-amber-100/60 border border-amber-200 text-xs text-amber-900">
+                            <strong>In Review:</strong> Pharmacist is currently checking stock and clinical dosage. Estimated wait: ~10 minutes.
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })
+                ) : (
+                  <div className="text-center py-10 bg-slate-50 rounded-2xl border border-slate-200">
+                    <p className="text-xs text-slate-500 mb-3">No prescriptions uploaded yet.</p>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('upload')}
+                      className="px-4 py-2 rounded-xl bg-teal-700 text-white font-bold text-xs"
+                    >
+                      Upload Your First Prescription
+                    </button>
                   </div>
-                ))}
+                )}
               </div>
             ) : (
-              <>
-                {/* Secure Encryption Notice */}
-                <div className="flex items-start gap-3 p-3.5 rounded-2xl bg-medical-50/80 border border-medical-200/90 text-medical-900 text-xs mb-6">
-                  <span className="text-base text-medical-600 font-bold shrink-0">🔒</span>
-                  <div>
-                    <strong className="font-bold text-medical-800 block">256-Bit SSL/HIPAA Encrypted Channel</strong>
-                    <span>Your medical records and prescription files are strictly confidential. Only authorized licensed pharmacists can inspect and fulfill your medication orders.</span>
-                  </div>
-                </div>
-
-                {/* Prescription Form */}
-                <form onSubmit={handleSubmit} className="space-y-4">
-              
-              {/* Drag and Drop Zone */}
-              <div>
-                <label className="block text-xs font-bold text-slate-800 uppercase tracking-wider mb-1.5">
-                  Prescription File (Image or PDF) *
-                </label>
-
+              /* UPLOAD NEW PRESCRIPTION FORM TAB */
+              <form onSubmit={handleSubmit} className="space-y-4">
+                
+                {/* Drag and Drop Zone */}
                 <div
                   onDragEnter={handleDrag}
                   onDragLeave={handleDrag}
                   onDragOver={handleDrag}
                   onDrop={handleDrop}
-                  onClick={() => fileInputRef.current?.click()}
-                  className={`border-2 border-dashed rounded-2xl p-6 text-center cursor-pointer transition-all ${
+                  className={`relative p-5 border-2 border-dashed rounded-2xl text-center transition-all ${
                     dragActive
-                      ? 'border-emerald-500 bg-emerald-50/60 scale-[1.01]'
+                      ? 'border-teal-600 bg-teal-50/70'
                       : selectedFile
-                      ? 'border-emerald-400 bg-emerald-50/30'
-                      : 'border-slate-300 hover:border-medical-400 bg-slate-50/70 hover:bg-slate-50'
+                      ? 'border-emerald-400 bg-emerald-50/40'
+                      : 'border-slate-300 hover:border-teal-400 bg-slate-50/60'
                   }`}
                 >
                   <input
                     ref={fileInputRef}
                     type="file"
-                    accept="image/png,image/jpeg,image/jpg,application/pdf"
+                    id="prescription-file-input"
+                    accept=".pdf,.jpg,.jpeg,.png"
                     onChange={handleFileChange}
                     className="hidden"
                   />
 
                   {selectedFile ? (
-                    <div className="flex items-center justify-center gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-lg font-bold">
-                        📄
+                    <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+                      <div className="flex items-center gap-3">
+                        {filePreviewUrl ? (
+                          <img
+                            src={filePreviewUrl}
+                            alt="Preview"
+                            className="w-14 h-14 object-cover rounded-xl border border-slate-200 shadow-2xs"
+                          />
+                        ) : (
+                          <div className="w-14 h-14 rounded-xl bg-teal-100 text-teal-800 flex items-center justify-center font-bold text-xs">
+                            PDF
+                          </div>
+                        )}
+                        <div className="text-left">
+                          <p className="text-xs font-bold text-slate-900 truncate max-w-xs">
+                            {selectedFile.name}
+                          </p>
+                          <p className="text-[11px] text-slate-500 font-medium">
+                            {formatFileSize(selectedFile.size)} &bull; Ready for submission
+                          </p>
+                        </div>
                       </div>
-                      <div className="text-left">
-                        <p className="text-sm font-bold text-slate-900">{selectedFile.name}</p>
-                        <p className="text-xs text-slate-500 font-mono">{formatFileSize(selectedFile.size)} · Ready for upload</p>
-                      </div>
+
                       <button
                         type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setSelectedFile(null);
-                        }}
-                        className="ml-2 text-xs text-rose-600 hover:text-rose-800 font-bold px-2 py-1 rounded-md bg-rose-50 border border-rose-200"
+                        onClick={removeFile}
+                        className="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold border border-rose-200 transition-colors cursor-pointer"
                       >
-                        Remove
+                        Remove &times;
                       </button>
                     </div>
                   ) : (
-                    <div className="space-y-1">
-                      <div className="w-10 h-10 rounded-2xl bg-medical-50 text-medical-600 flex items-center justify-center text-xl mx-auto mb-2">
-                        ↑
+                    <div className="py-3">
+                      <div className="w-12 h-12 rounded-2xl bg-teal-50 text-teal-700 flex items-center justify-center mx-auto mb-2 text-xl font-bold">
+                        <svg className="w-6 h-6 text-teal-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                          <polyline points="17 8 12 3 7 8" />
+                          <line x1="12" y1="3" x2="12" y2="15" />
+                        </svg>
                       </div>
-                      <p className="text-xs sm:text-sm font-semibold text-slate-700">
-                        Drag and drop your prescription here, or <span className="text-medical-600 underline">browse files</span>
+                      <p className="text-xs font-bold text-slate-800 mb-1">
+                        Drag and drop prescription document here, or{' '}
+                        <button
+                          type="button"
+                          onClick={() => fileInputRef.current?.click()}
+                          className="text-teal-700 hover:text-teal-900 underline font-bold cursor-pointer"
+                        >
+                          browse files
+                        </button>
                       </p>
                       <p className="text-[11px] text-slate-400">
-                        Supports high-resolution PNG, JPG, or PDF up to 10MB
+                        Accepted formats: <strong>PDF, JPG, PNG</strong> (Max file size: <strong>5MB</strong>)
                       </p>
                     </div>
                   )}
-                </div>
-              </div>
 
-              {/* Patient Details Form Fields */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Patient Full Name *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={patientName}
-                    onChange={(e) => setPatientName(e.target.value)}
-                    placeholder="e.g. Kasun Fernando"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-hidden focus:border-medical-500 focus:ring-2 focus:ring-medical-500/20"
-                  />
+                  {fileError && (
+                    <p className="mt-2 text-xs font-bold text-rose-600 bg-rose-50 p-2 rounded-lg border border-rose-200">
+                      {fileError}
+                    </p>
+                  )}
                 </div>
 
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Contact Phone Number *
-                  </label>
-                  <input
-                    type="tel"
-                    required
-                    value={patientPhone}
-                    onChange={(e) => setPatientPhone(e.target.value)}
-                    placeholder="e.g. 077 123 4567"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-hidden focus:border-medical-500 focus:ring-2 focus:ring-medical-500/20"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Patient Age or Date of Birth
-                  </label>
-                  <input
-                    type="text"
-                    value={patientAge}
-                    onChange={(e) => setPatientAge(e.target.value)}
-                    placeholder="e.g. 34 years"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-hidden focus:border-medical-500 focus:ring-2 focus:ring-medical-500/20"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Doctor / Clinic Name (Optional)
-                  </label>
-                  <input
-                    type="text"
-                    value={doctorName}
-                    onChange={(e) => setDoctorName(e.target.value)}
-                    placeholder="e.g. Dr. Perera, General Hospital"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-hidden focus:border-medical-500 focus:ring-2 focus:ring-medical-500/20"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Clinical Notes or Allergies (Optional)
-                </label>
-                <textarea
-                  rows="2"
-                  value={clinicalNotes}
-                  onChange={(e) => setClinicalNotes(e.target.value)}
-                  placeholder="Mention known medication allergies, preferred generic brands, or pick-up timing..."
-                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-hidden focus:border-medical-500 focus:ring-2 focus:ring-medical-500/20 resize-none"
-                />
-              </div>
-
-              {/* Progress bar during submission */}
-              {isSubmitting && (
-                <div className="pt-2">
-                  <div className="flex justify-between text-xs font-semibold text-medical-800 mb-1">
-                    <span>Encrypting & Transmitting Prescription...</span>
-                    <span>{uploadProgress}%</span>
+                {/* Patient Information Inputs */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">
+                      Patient Full Name <span className="text-rose-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={patientName}
+                      onChange={(e) => setPatientName(e.target.value)}
+                      placeholder="e.g. Kasun Perera"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-teal-500 bg-white"
+                    />
                   </div>
-                  <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
-                    <div
-                      className="bg-emerald-500 h-full transition-all duration-200 ease-out"
-                      style={{ width: `${uploadProgress}%` }}
+
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">
+                      Contact Phone <span className="text-rose-500">*</span>
+                    </label>
+                    <input
+                      type="tel"
+                      required
+                      value={patientPhone}
+                      onChange={(e) => setPatientPhone(e.target.value)}
+                      placeholder="e.g. 077 123 4567"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-teal-500 bg-white"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">
+                      Patient Age (Optional)
+                    </label>
+                    <input
+                      type="number"
+                      value={patientAge}
+                      onChange={(e) => setPatientAge(e.target.value)}
+                      placeholder="e.g. 34"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-teal-500 bg-white"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">
+                      Doctor / Clinic Name (Optional)
+                    </label>
+                    <input
+                      type="text"
+                      value={doctorName}
+                      onChange={(e) => setDoctorName(e.target.value)}
+                      placeholder="e.g. Dr. H. Silva (Colombo Clinic)"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-teal-500 bg-white"
                     />
                   </div>
                 </div>
-              )}
 
-              {/* Action Buttons */}
-              <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-3">
-                <button
-                  type="button"
-                  onClick={handleResetAndClose}
-                  className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 font-semibold text-xs transition-colors cursor-pointer"
-                >
-                  Cancel
-                </button>
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1 text-xs">
+                    Patient Notes or Specific Medication Requests
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={clinicalNotes}
+                    onChange={(e) => setClinicalNotes(e.target.value)}
+                    placeholder="Specify brand preferences, allergic history, or generic alternatives..."
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-900 text-xs focus:outline-hidden focus:ring-2 focus:ring-teal-500 bg-white"
+                  />
+                </div>
 
-                <button
-                  type="submit"
-                  disabled={isSubmitting || !selectedFile}
-                  className={`px-6 py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-2 shadow-md transition-all cursor-pointer ${
-                    isSubmitting || !selectedFile
-                      ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
-                      : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-emerald-600/20 active:scale-98'
-                  }`}
-                >
-                  {isSubmitting ? (
-                    <>
-                      <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
-                      <span>Submitting...</span>
-                    </>
-                  ) : (
-                    <>
-                      <span>Submit Prescription</span>
-                      <span>→</span>
-                    </>
-                  )}
-                </button>
-              </div>
+                {/* Progress bar during submission */}
+                {isSubmitting && (
+                  <div className="pt-2">
+                    <div className="flex justify-between text-xs font-semibold text-teal-900 mb-1">
+                      <span>Encrypting &amp; Transmitting Prescription...</span>
+                      <span>{uploadProgress}%</span>
+                    </div>
+                    <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+                      <div
+                        className="bg-teal-600 h-full transition-all duration-200 ease-out"
+                        style={{ width: `${uploadProgress}%` }}
+                      />
+                    </div>
+                  </div>
+                )}
 
-            </form>
-              </>
+                {/* Action Buttons */}
+                <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-3">
+                  <button
+                    type="button"
+                    onClick={handleResetAndClose}
+                    className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 font-semibold text-xs transition-colors cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+
+                  <button
+                    type="submit"
+                    disabled={isSubmitting || !selectedFile}
+                    className={`px-6 py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-2 shadow-soft transition-all cursor-pointer ${
+                      isSubmitting || !selectedFile
+                        ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                        : 'bg-teal-700 hover:bg-teal-800 text-white active:scale-98'
+                    }`}
+                  >
+                    {isSubmitting ? (
+                      <>
+                        <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
+                        <span>Transmitting...</span>
+                      </>
+                    ) : (
+                      <>
+                        <span>Submit Prescription</span>
+                        <span>&rarr;</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+
+              </form>
             )}
           </>
         ) : (
           /* Confirmation Success State */
           <div className="text-center py-6">
             <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-3xl mx-auto mb-4 animate-in zoom-in-50 duration-300">
-              ✓
+              &#10003;
             </div>
 
-            <span className="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold uppercase tracking-wider inline-block mb-2">
-              Prescription Received
+            <span className="px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold uppercase tracking-wider inline-block mb-2">
+              Prescription Successfully Queued
             </span>
 
             <h3 className="text-2xl font-black text-slate-900 mb-1">
@@ -451,7 +570,7 @@ export default function PrescriptionUploadModal() {
             </h3>
 
             <p className="text-xs text-slate-600 max-w-md mx-auto mb-6">
-              Thank you, <strong>{submittedRx.patientName}</strong>. Your prescription file has been safely uploaded and queued for clinical review.
+              Thank you, <strong>{submittedRx.patientName}</strong>. Your prescription file has been safely uploaded and assigned for clinical review.
             </p>
 
             <div className="bg-slate-50 rounded-2xl p-4 max-w-md mx-auto text-left text-xs border border-slate-200 mb-6 space-y-2">
@@ -460,12 +579,12 @@ export default function PrescriptionUploadModal() {
                 <span className="font-semibold text-slate-800">{submittedRx.fileName} ({submittedRx.fileSize})</span>
               </div>
               <div className="flex justify-between border-b border-slate-200 pb-2">
-                <span className="text-slate-500">Contact:</span>
+                <span className="text-slate-500">Patient Phone:</span>
                 <span className="font-semibold text-slate-800">{submittedRx.patientPhone}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-500">Review Status:</span>
-                <span className="font-bold text-emerald-600 flex items-center gap-1">
+                <span className="text-slate-500">Clinical Review:</span>
+                <span className="font-bold text-teal-800 flex items-center gap-1">
                   <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
                   Pharmacist Assigned
                 </span>
@@ -476,9 +595,9 @@ export default function PrescriptionUploadModal() {
               <button
                 type="button"
                 onClick={handleResetAndClose}
-                className="px-6 py-2.5 rounded-xl bg-medical-600 hover:bg-medical-700 text-white font-bold text-xs shadow-md shadow-medical-600/25 transition-all cursor-pointer"
+                className="px-6 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs shadow-soft transition-all cursor-pointer"
               >
-                Done & Return to Store
+                Done &amp; Return to Store
               </button>
             </div>
           </div>

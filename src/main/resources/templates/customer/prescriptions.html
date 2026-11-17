@@ -1,12 +1,54 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
-    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>My Prescriptions | Northstar Pharmacy</title>
-    <link rel="stylesheet" th:href="@{/css/app.css}"><link rel="icon" type="image/png" th:href="@{/images/favicon.png}">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="stylesheet" th:href="@{/css/customer-store.css}">
+    <link rel="icon" type="image/png" th:href="@{/images/favicon.png}">
 </head>
 <body class="customer-page">
-<div class="app-container"><div th:replace="~{fragments :: customerSidebar('prescriptions')}"></div><div class="main-wrapper"><div th:replace="~{fragments :: topbar('My Prescriptions')}"></div>
-<main class="content-body"><div class="customer-welcome page-header"><div><span class="eyebrow">PRESCRIPTION RECORDS</span><h1>My prescriptions</h1><p>Follow the review status of every prescription you have uploaded.</p></div><a class="btn btn-primary" href="/customer/prescriptions/upload">Upload new</a></div><div id="customer-prescriptions-error" class="error-state" hidden role="alert"></div><section class="customer-panel"><div id="customer-prescriptions-list" class="customer-record-list"><div class="loading-state">Loading your prescriptions...</div></div></section></main></div></div>
-<script th:src="@{/js/customer.js}" defer></script><div th:replace="~{fragments :: footer}"></div>
-</body></html>
+<div class="app-container">
+    <div th:replace="~{fragments :: customerSidebar('prescriptions')}"></div>
+    <div class="main-wrapper">
+        <div th:replace="~{fragments :: topbar('My Prescriptions')}"></div>
+
+        <main class="content-body" style="max-width: 960px; margin: 0 auto;">
+            <div class="customer-welcome page-header" style="margin-bottom: 28px;">
+                <div>
+                    <span class="eyebrow" style="color: var(--primary);">CLINICAL RECORDS</span>
+                    <h1 style="font-size: 28px; font-weight: 800; color: var(--text-main); margin: 4px 0 6px;">
+                        My Prescriptions
+                    </h1>
+                    <p style="color: var(--text-muted); font-size: 14px;">
+                        Track verification statuses, review remarks, and approved orders for your uploaded doctor prescriptions.
+                    </p>
+                </div>
+                <div>
+                    <a class="btn btn-primary" href="/customer/prescriptions/upload" style="display: inline-flex; align-items: center; gap: 8px; font-weight: 700; height: 44px; padding: 0 20px;">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                        Upload New Prescription
+                    </a>
+                </div>
+            </div>
+
+            <!-- Error State -->
+            <div id="customer-prescriptions-error" class="error-state" hidden role="alert" style="margin-bottom: 20px;"></div>
+
+            <!-- Records List Container -->
+            <section class="card-panel" style="padding: 24px;">
+                <div id="customer-prescriptions-list" class="customer-record-list">
+                    <div class="loading-state" style="padding: 40px; text-align: center; color: var(--text-muted);">
+                        Loading your prescription files from clinical database...
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+</div>
+
+<script th:src="@{/js/customer.js}" defer></script>
+<div th:replace="~{fragments :: footer}"></div>
+</body>
+</html>

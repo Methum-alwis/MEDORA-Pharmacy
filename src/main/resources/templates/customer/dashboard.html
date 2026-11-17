@@ -32,20 +32,61 @@
             <!-- Feature Cards -->
             <section class="feature-grid">
                 <div class="feature-card">
-                    <span class="feature-icon">✓</span>
-                    <span>Genuine Medicines</span>
+                    <span class="feature-icon" style="color: #0f766e; font-weight: 800;">&#10003;</span>
+                    <span>100% Genuine Medicines</span>
                 </div>
                 <div class="feature-card">
-                    <span class="feature-icon">✓</span>
-                    <span>Secure Payments</span>
+                    <span class="feature-icon" style="color: #0f766e; font-weight: 800;">&#10003;</span>
+                    <span>Licensed SLMC Pharmacists</span>
                 </div>
                 <div class="feature-card">
-                    <span class="feature-icon">✓</span>
-                    <span>Easy Ordering</span>
+                    <span class="feature-icon" style="color: #0f766e; font-weight: 800;">&#10003;</span>
+                    <span>15-Min Counter Pick-up</span>
                 </div>
                 <div class="feature-card">
-                    <span class="feature-icon">✓</span>
-                    <span>Prescription Support</span>
+                    <span class="feature-icon" style="color: #0f766e; font-weight: 800;">&#10003;</span>
+                    <span>Safe Prescription Storage</span>
+                </div>
+            </section>
+
+            <!-- How Prescription Ordering Works Section -->
+            <section class="how-it-works-section" style="background: white; border: 1px solid var(--border); border-radius: var(--radius-xl); padding: 32px; margin-bottom: 44px; box-shadow: var(--shadow-sm);">
+                <div style="text-align: center; max-width: 600px; margin: 0 auto 28px;">
+                    <span class="badge" style="background: #f0fdfa; color: #0f766e; border: 1px solid #ccfbf1; font-size: 11px; text-transform: uppercase; font-weight: 800; padding: 4px 12px; border-radius: 9999px;">
+                        Prescription Workflow
+                    </span>
+                    <h2 style="font-size: 24px; font-weight: 800; color: var(--text-main); margin: 8px 0 6px;">
+                        How Prescription Ordering Works
+                    </h2>
+                    <p style="font-size: 13px; color: var(--text-muted); line-height: 1.5;">
+                        Three simple steps from prescription upload to fast collection at our dispensary.
+                    </p>
+                </div>
+
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px;">
+                    <div style="background: #f7fbf9; border: 1px solid #e2e8f0; border-radius: var(--radius-lg); padding: 22px;">
+                        <span style="display: inline-block; font-size: 11px; font-weight: 800; color: #0f766e; background: #e6f7f0; padding: 3px 8px; border-radius: 6px; margin-bottom: 10px;">STEP 1</span>
+                        <h3 style="font-size: 16px; font-weight: 700; color: var(--text-main); margin-bottom: 8px;">Upload Prescription</h3>
+                        <p style="font-size: 12px; color: var(--text-muted); line-height: 1.5;">
+                            Submit a photo or PDF of your doctor's valid prescription with clinical dosage instructions.
+                        </p>
+                    </div>
+
+                    <div style="background: #f7fbf9; border: 1px solid #e2e8f0; border-radius: var(--radius-lg); padding: 22px;">
+                        <span style="display: inline-block; font-size: 11px; font-weight: 800; color: #0f766e; background: #e6f7f0; padding: 3px 8px; border-radius: 6px; margin-bottom: 10px;">STEP 2</span>
+                        <h3 style="font-size: 16px; font-weight: 700; color: var(--text-main); margin-bottom: 8px;">Pharmacist Review</h3>
+                        <p style="font-size: 12px; color: var(--text-muted); line-height: 1.5;">
+                            Our registered pharmacists verify the script, check contraindications, and allocate fresh stock.
+                        </p>
+                    </div>
+
+                    <div style="background: #f7fbf9; border: 1px solid #e2e8f0; border-radius: var(--radius-lg); padding: 22px;">
+                        <span style="display: inline-block; font-size: 11px; font-weight: 800; color: #0f766e; background: #e6f7f0; padding: 3px 8px; border-radius: 6px; margin-bottom: 10px;">STEP 3</span>
+                        <h3 style="font-size: 16px; font-weight: 700; color: var(--text-main); margin-bottom: 8px;">Counter Collection</h3>
+                        <p style="font-size: 12px; color: var(--text-muted); line-height: 1.5;">
+                            Collect your medicine at our Colombo counter in 15 minutes, or pay securely via card or cash.
+                        </p>
+                    </div>
                 </div>
             </section>
 
@@ -54,7 +95,7 @@
                 <h2 class="store-section-title">Shop by Category</h2>
                 <div class="category-grid">
                     <a th:each="cat : ${categories}" th:href="@{/customer/medicines(category=${cat.id})}" class="category-card">
-                        <div class="category-card-icon" th:text="${cat.icon != null ? cat.icon : '💊'}">💊</div>
+                        <div class="category-card-icon" style="font-size: 14px; font-weight: 800;">Rx</div>
                         <span class="category-card-title" th:text="${cat.name}">Category Name</span>
                     </a>
                 </div>

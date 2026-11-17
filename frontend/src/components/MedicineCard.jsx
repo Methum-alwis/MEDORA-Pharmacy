@@ -19,19 +19,19 @@ export default function MedicineCard({ medicine }) {
   return (
     <article
       onClick={() => setQuickViewMedicine(medicine)}
-      className="group relative bg-white rounded-2xl border border-slate-200/80 hover:border-medical-300 shadow-card hover:shadow-card-hover transition-all duration-300 flex flex-col justify-between overflow-hidden cursor-pointer hover:-translate-y-1"
+      className="group relative bg-white rounded-2xl border border-slate-200/90 hover:border-teal-400 shadow-card hover:shadow-card-hover transition-all duration-300 flex flex-col justify-between overflow-hidden cursor-pointer hover:-translate-y-1"
     >
       {/* Top badges bar */}
       <div className="p-4 pb-2 flex items-start justify-between gap-2">
         
         {/* Prescription Requirement Badge */}
         {medicine.requiresPrescription ? (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold tracking-tight">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-50 text-rose-800 border border-rose-200 text-xs font-bold tracking-tight">
             <span className="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
             <span>Rx Required</span>
           </span>
         ) : (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold tracking-tight">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold tracking-tight">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
             <span>Over-The-Counter</span>
           </span>
@@ -39,27 +39,27 @@ export default function MedicineCard({ medicine }) {
 
         {/* Stock Badge */}
         {isOutOfStock ? (
-          <span className="text-[11px] font-semibold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-md">
+          <span className="text-[11px] font-semibold text-rose-700 bg-rose-50 px-2 py-0.5 rounded-md border border-rose-200">
             Out of Stock
           </span>
         ) : isLowStock ? (
-          <span className="text-[11px] font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200/60">
+          <span className="text-[11px] font-semibold text-amber-800 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-300">
             Low Stock ({medicine.stock} left)
           </span>
         ) : (
-          <span className="text-[11px] font-medium text-slate-500">
-            In Stock
+          <span className="text-[11px] font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
+            In Stock ({medicine.stock})
           </span>
         )}
       </div>
 
-      {/* Medication Product Showcase Image */}
-      <div className="relative h-48 w-full bg-slate-50 overflow-hidden flex items-center justify-center border-y border-slate-100">
+      {/* Product Image Container - Fixed height with object-contain to strictly prevent distortion */}
+      <div className="relative h-48 w-full bg-slate-50/70 overflow-hidden flex items-center justify-center p-3 border-y border-slate-100">
         {medicine.image ? (
           <img
             src={medicine.image}
             alt={medicine.name}
-            className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500 ease-out"
+            className="max-h-40 max-w-[85%] object-contain group-hover:scale-105 transition-transform duration-500 ease-out"
             loading="lazy"
             onError={(e) => {
               e.currentTarget.style.display = 'none';
@@ -70,11 +70,11 @@ export default function MedicineCard({ medicine }) {
           />
         ) : null}
 
-        {/* Fallback Icon if no image or image load fails */}
+        {/* Fallback Icon if image is missing */}
         <div
-          className={`${medicine.image ? 'hidden' : 'flex'} w-16 h-16 rounded-2xl ${medicine.iconBg} items-center justify-center text-3xl shadow-xs group-hover:scale-110 transition-transform`}
+          className={`${medicine.image ? 'hidden' : 'flex'} w-16 h-16 rounded-2xl ${medicine.iconBg || 'bg-teal-50 text-teal-700'} items-center justify-center text-3xl shadow-xs group-hover:scale-110 transition-transform`}
         >
-          {medicine.requiresPrescription ? '💊' : '🧴'}
+          {medicine.requiresPrescription ? 'Rx' : 'OTC'}
         </div>
 
         {/* Floating Dosage & Pack Size Pills */}
@@ -92,22 +92,26 @@ export default function MedicineCard({ medicine }) {
       <div className="p-5 flex-1 flex flex-col justify-between">
         <div>
           <div className="flex items-center justify-between text-xs text-slate-400 mb-1">
-            <span>SKU: {medicine.sku}</span>
+            <span className="font-mono text-[11px]">SKU: {medicine.sku}</span>
             <span className="flex items-center text-amber-500 font-bold">
-              ★ {medicine.rating} <span className="text-slate-400 font-normal ml-0.5">({medicine.reviewCount})</span>
+              &#9733; {medicine.rating || '4.8'} <span className="text-slate-400 font-normal ml-0.5">({medicine.reviewCount || 120})</span>
             </span>
           </div>
 
-          <h3 className="font-bold text-base text-slate-900 group-hover:text-medical-600 transition-colors line-clamp-1">
+          <h3 className="font-bold text-base text-slate-900 group-hover:text-teal-700 transition-colors line-clamp-1">
             {medicine.name}
           </h3>
 
-          <p className="text-xs text-slate-500 font-medium line-clamp-2 mt-1 mb-3">
+          <p className="text-xs text-teal-800 font-medium mt-0.5 line-clamp-1">
+            {medicine.genericName}
+          </p>
+
+          <p className="text-xs text-slate-500 font-normal line-clamp-2 mt-1.5 mb-3">
             {medicine.description}
           </p>
 
-          <div className="bg-slate-50 rounded-lg p-2 text-[11px] text-slate-600 border border-slate-100">
-            <span className="font-semibold text-slate-700">Dosing note: </span>
+          <div className="bg-mint-50/70 rounded-xl p-2.5 text-[11px] text-slate-700 border border-teal-100/70">
+            <span className="font-semibold text-teal-900">Dosage Note: </span>
             <span className="line-clamp-1">{medicine.dosageInstructions}</span>
           </div>
         </div>
@@ -118,11 +122,11 @@ export default function MedicineCard({ medicine }) {
             <div>
               <span className="text-xs text-slate-500 font-medium">Price: </span>
               <span className="text-lg font-black text-slate-900">
-                Rs. {medicine.price.toFixed(2)}
+                Rs. {Number(medicine.price).toFixed(2)}
               </span>
-              {medicine.originalPrice > medicine.price && (
+              {medicine.originalPrice && medicine.originalPrice > medicine.price && (
                 <span className="ml-1.5 text-xs text-slate-400 line-through">
-                  Rs. {medicine.originalPrice.toFixed(2)}
+                  Rs. {Number(medicine.originalPrice).toFixed(2)}
                 </span>
               )}
             </div>
@@ -133,7 +137,7 @@ export default function MedicineCard({ medicine }) {
                 e.stopPropagation();
                 setQuickViewMedicine(medicine);
               }}
-              className="text-xs font-semibold text-medical-600 hover:text-medical-800 underline decoration-medical-300 underline-offset-2"
+              className="text-xs font-semibold text-teal-700 hover:text-teal-900 underline decoration-teal-300 underline-offset-2"
             >
               Clinical Details
             </button>
@@ -152,8 +156,9 @@ export default function MedicineCard({ medicine }) {
                 onClick={() => setQty(prev => Math.max(1, prev - 1))}
                 className="w-8 h-9 flex items-center justify-center text-slate-600 hover:bg-slate-200 transition-colors text-sm font-bold cursor-pointer"
                 disabled={qty <= 1}
+                aria-label="Decrease quantity"
               >
-                -
+                &minus;
               </button>
               <span className="w-8 text-center text-xs font-bold text-slate-800">
                 {qty}
@@ -162,6 +167,7 @@ export default function MedicineCard({ medicine }) {
                 type="button"
                 onClick={() => setQty(prev => prev + 1)}
                 className="w-8 h-9 flex items-center justify-center text-slate-600 hover:bg-slate-200 transition-colors text-sm font-bold cursor-pointer"
+                aria-label="Increase quantity"
               >
                 +
               </button>
@@ -172,12 +178,12 @@ export default function MedicineCard({ medicine }) {
               type="button"
               disabled={isOutOfStock}
               onClick={handleAddToCart}
-              className={`flex-1 h-9 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs transition-all cursor-pointer ${
+              className={`flex-1 h-9 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 shadow-soft transition-all cursor-pointer ${
                 addedAnimation
                   ? 'bg-emerald-600 text-white'
                   : isOutOfStock
                   ? 'bg-slate-100 text-slate-400 cursor-not-allowed border border-slate-200'
-                  : 'bg-medical-600 hover:bg-medical-700 text-white hover:shadow-md hover:shadow-medical-600/20 active:scale-98'
+                  : 'bg-teal-700 hover:bg-teal-800 text-white hover:shadow-card-hover active:scale-98'
               }`}
             >
               {addedAnimation ? (

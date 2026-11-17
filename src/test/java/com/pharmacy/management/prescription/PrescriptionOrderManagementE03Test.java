@@ -133,14 +133,15 @@ public class PrescriptionOrderManagementE03Test {
                         .build()));
 
         paracetamol = medicineRepository.findFirstByNameIgnoreCase("Paracetamol 500mg").orElseGet(() ->
-                medicineRepository.save(Medicine.builder()
+                Medicine.builder()
                         .name("Paracetamol 500mg")
                         .sku("PARA-E03-01")
                         .stockQuantity(150)
                         .minimumStock(10)
-                        .unitPrice(new BigDecimal("5.50"))
                         .active(true)
-                        .build()));
+                        .build());
+        paracetamol.setUnitPrice(new BigDecimal("5.50"));
+        paracetamol = medicineRepository.save(paracetamol);
 
         vitaminC = medicineRepository.findFirstByNameIgnoreCase("Vitamin C 1000mg").orElseGet(() ->
                 medicineRepository.save(Medicine.builder()

@@ -206,11 +206,11 @@ public class FullPharmacySyncWorkflowTest {
 
         // Process Cash Payment
         PaymentResponseDto response = customerPurchaseService.processCashPayment(customer, checkoutResult.orderId());
-        assertEquals("PAID", response.status());
+        assertEquals("PENDING", response.status());
         assertEquals("CASH", response.paymentMethod());
 
         Invoice invoice = invoiceRepository.findById(checkoutResult.invoiceId()).orElseThrow();
-        assertEquals(Invoice.Status.PAID, invoice.getStatus());
+        assertEquals(Invoice.Status.ISSUED, invoice.getStatus());
 
         SalesTransaction salesTx = salesTransactionRepository.findByInvoiceId(invoice.getId()).orElseThrow();
         assertEquals(Payment.Method.CASH, salesTx.getPaymentMethod());

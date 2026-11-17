@@ -207,6 +207,75 @@
                 </div>
             </div>
 
+            <!-- Accounting Definition Compliance Notice -->
+            <div style="background: #f0fdfa; border: 1px solid #ccfbf1; border-radius: var(--radius-md); padding: 14px 18px; margin-bottom: 24px; display: flex; align-items: flex-start; gap: 12px; font-size: 13px; color: #134e4a;">
+                <span style="display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background: #0f766e; color: white; font-weight: 800; font-size: 12px; flex-shrink: 0; margin-top: 1px;">i</span>
+                <p style="margin: 0; line-height: 1.5;">
+                    <strong>Financial Reporting Definition:</strong> Sales volume tallies all completed transactions with status <em>PAID</em> or <em>PARTIALLY_PAID</em>. The revenue chart represents collected net funds in Sri Lankan Rupees (LKR). Any orders that were marked <em>VOID</em> or cancelled are strictly excluded from collected revenue totals in compliance with pharmacy audit standards.
+                </p>
+            </div>
+
+            <!-- Dual Side-by-Side Sales & Revenue Charts (Stacked on mobile) -->
+            <div class="sales-charts-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 20px; margin-bottom: 24px;">
+                
+                <!-- Chart 1: Teal Sales-Count Chart -->
+                <div class="card-panel" style="padding: 22px; margin-bottom: 0; display: flex; flex-direction: column; justify-content: space-between;">
+                    <div>
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                            <div style="display: flex; align-items: center; gap: 8px;">
+                                <span style="display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: #0f766e;"></span>
+                                <h3 style="font-size: 16px; font-weight: 800; color: var(--text-main); margin: 0;">Sales &amp; Transaction Count</h3>
+                            </div>
+                            <span style="font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 9999px; background: #f0fdfa; color: #0f766e; border: 1px solid #ccfbf1;">
+                                Teal Series (Orders)
+                            </span>
+                        </div>
+                        <p style="font-size: 12px; color: var(--text-muted); margin: 0 0 18px 0;">
+                            Daily transaction volume of fulfilled and completed orders.
+                        </p>
+                    </div>
+
+                    <div id="teal-sales-chart-container" style="min-height: 220px; width: 100%; display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; padding-bottom: 28px; border-bottom: 1px solid var(--border); position: relative;">
+                        <!-- Injected by JS -->
+                        <div style="width: 100%; text-align: center; color: var(--text-muted); font-size: 12px; margin: auto;">Loading sales count chart...</div>
+                    </div>
+                    
+                    <div style="display: flex; justify-content: space-between; font-size: 11px; color: var(--text-muted); padding-top: 10px;">
+                        <span>Y-Axis: Order Count</span>
+                        <span id="teal-chart-total-label">Total: 0 Orders</span>
+                    </div>
+                </div>
+
+                <!-- Chart 2: Blue Revenue Chart -->
+                <div class="card-panel" style="padding: 22px; margin-bottom: 0; display: flex; flex-direction: column; justify-content: space-between;">
+                    <div>
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                            <div style="display: flex; align-items: center; gap: 8px;">
+                                <span style="display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: #2563eb;"></span>
+                                <h3 style="font-size: 16px; font-weight: 800; color: var(--text-main); margin: 0;">Revenue &amp; Collections (LKR)</h3>
+                            </div>
+                            <span style="font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 9999px; background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe;">
+                                Blue Series (LKR)
+                            </span>
+                        </div>
+                        <p style="font-size: 12px; color: var(--text-muted); margin: 0 0 18px 0;">
+                            Daily net collected revenue in LKR (excluding voided/refunded invoices).
+                        </p>
+                    </div>
+
+                    <div id="blue-revenue-chart-container" style="min-height: 220px; width: 100%; display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; padding-bottom: 28px; border-bottom: 1px solid var(--border); position: relative;">
+                        <!-- Injected by JS -->
+                        <div style="width: 100%; text-align: center; color: var(--text-muted); font-size: 12px; margin: auto;">Loading revenue chart...</div>
+                    </div>
+
+                    <div style="display: flex; justify-content: space-between; font-size: 11px; color: var(--text-muted); padding-top: 10px;">
+                        <span>Y-Axis: Revenue in LKR</span>
+                        <span id="blue-chart-total-label">Total: Rs. 0.00</span>
+                    </div>
+                </div>
+
+            </div>
+
             <!-- Period Sales Transactions Table -->
             <div class="card-panel" style="padding: 20px;">
                 <h3 style="font-size: 16px; font-weight: 700; margin-bottom: 14px;">Invoices & Sales In Selected Period</h3>
@@ -399,10 +468,83 @@
             if (historyRes.ok) {
                 rawInvoices = await historyRes.json();
                 renderInvoicesTable(rawInvoices);
+                renderSalesCharts(rawInvoices, from, to);
             }
         } catch (err) {
             console.error('Failed to load sales report:', err);
         }
+    }
+
+    function renderSalesCharts(invoices, from, to) {
+        const tealContainer = document.getElementById('teal-sales-chart-container');
+        const blueContainer = document.getElementById('blue-revenue-chart-container');
+        const tealTotalLabel = document.getElementById('teal-chart-total-label');
+        const blueTotalLabel = document.getElementById('blue-chart-total-label');
+        if (!tealContainer || !blueContainer) return;
+
+        // Create daily date map for the period
+        const dailyMap = {};
+        const start = new Date(from);
+        const end = new Date(to);
+        for (let dt = new Date(start); dt <= end; dt.setDate(dt.getDate() + 1)) {
+            const k = dt.toISOString().slice(0, 10);
+            dailyMap[k] = { date: k, count: 0, revenue: 0 };
+        }
+
+        let totalValidCount = 0;
+        let totalValidRevenue = 0;
+
+        (invoices || []).forEach(inv => {
+            if (inv.status === 'VOID') return; // Exclude void/refunded from revenue
+            const dateStr = inv.createdAt ? String(inv.createdAt).slice(0, 10) : '';
+            const amount = Number(inv.amountPaid || inv.total || 0);
+
+            totalValidCount++;
+            totalValidRevenue += amount;
+
+            if (dailyMap[dateStr]) {
+                dailyMap[dateStr].count += 1;
+                dailyMap[dateStr].revenue += amount;
+            } else if (dateStr) {
+                dailyMap[dateStr] = { date: dateStr, count: 1, revenue: amount };
+            }
+        });
+
+        const dataPoints = Object.values(dailyMap).sort((a, b) => a.date.localeCompare(b.date));
+        const maxCount = Math.max(1, ...dataPoints.map(d => d.count));
+        const maxRevenue = Math.max(1, ...dataPoints.map(d => d.revenue));
+
+        const fmt = n => 'Rs. ' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+        if (tealTotalLabel) tealTotalLabel.textContent = `Total: ${totalValidCount} Orders`;
+        if (blueTotalLabel) blueTotalLabel.textContent = `Total: ${fmt(totalValidRevenue)}`;
+
+        // Render Teal Sales Chart
+        tealContainer.innerHTML = dataPoints.map(d => {
+            const heightPct = Math.max(8, Math.round((d.count / maxCount) * 100));
+            const dayLabel = d.date.slice(5); // MM-DD
+            return `
+                <div style="flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%; justify-content: flex-end; position: relative;" title="${d.date}: ${d.count} orders">
+                    <span style="font-size: 10px; font-weight: 800; color: #0f766e; margin-bottom: 4px;">${d.count > 0 ? d.count : ''}</span>
+                    <div style="width: 100%; max-width: 32px; height: ${heightPct}%; border-radius: 6px 6px 0 0; background: linear-gradient(180deg, #14b8a6 0%, #0f766e 100%); box-shadow: 0 1px 3px rgba(15, 118, 110, 0.2);"></div>
+                    <span style="position: absolute; bottom: -22px; font-size: 10px; font-weight: 700; color: var(--text-muted); white-space: nowrap;">${dayLabel}</span>
+                </div>
+            `;
+        }).join('');
+
+        // Render Blue Revenue Chart
+        blueContainer.innerHTML = dataPoints.map(d => {
+            const heightPct = Math.max(8, Math.round((d.revenue / maxRevenue) * 100));
+            const dayLabel = d.date.slice(5); // MM-DD
+            const revenueShort = d.revenue > 0 ? (d.revenue >= 1000 ? Math.round(d.revenue / 1000) + 'k' : Math.round(d.revenue)) : '';
+            return `
+                <div style="flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%; justify-content: flex-end; position: relative;" title="${d.date}: ${fmt(d.revenue)}">
+                    <span style="font-size: 10px; font-weight: 800; color: #1d4ed8; margin-bottom: 4px;">${revenueShort}</span>
+                    <div style="width: 100%; max-width: 32px; height: ${heightPct}%; border-radius: 6px 6px 0 0; background: linear-gradient(180deg, #38bdf8 0%, #2563eb 100%); box-shadow: 0 1px 3px rgba(37, 99, 235, 0.2);"></div>
+                    <span style="position: absolute; bottom: -22px; font-size: 10px; font-weight: 700; color: var(--text-muted); white-space: nowrap;">${dayLabel}</span>
+                </div>
+            `;
+        }).join('');
     }
 
     function renderInvoicesTable(invoices) {
