@@ -1,56 +1,50 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
+import { ArrowUpDown, SearchX, Sparkles, Upload, RefreshCw } from 'lucide-react';
 import { useCart } from '../context/CartContext';
-import { MEDICINES } from '../data/medicinesData';
 import MedicineCard from './MedicineCard';
+import { FadeInSection, StaggerGrid, StaggerItem } from './MotionPrimitives';
 
 export default function MedicineCatalog() {
   const {
+    medicines,
+    categories,
+    catalogLoading,
+    catalogError,
+    reloadCatalog,
     searchQuery,
-    setSearchQuery,
     selectedCategory,
-    setSelectedCategory,
     filterType,
-    setFilterType,
-    setIsUploadModalOpen
+    priceRange,
+    sortBy,
+    setSortBy,
+    resetAllFilters,
+    setIsUploadModalOpen,
   } = useCart();
 
-  const [sortBy, setSortBy] = useState('name_asc');
-
-  // Filter medicines based on category, filterType, and search query
   const filteredMedicines = useMemo(() => {
-    let result = MEDICINES.filter(item => {
-      // 1. Category Filter
-      if (selectedCategory !== 'all' && item.category !== selectedCategory) {
-        return false;
-      }
+    const query = searchQuery.trim().toLowerCase();
 
-      // 2. Rx / OTC / In-Stock Filter
-      if (filterType === 'rx' && !item.requiresPrescription) {
+    const list = medicines.filter((item) => {
+      if (selectedCategory !== 'all' && String(item.categoryId) !== String(selectedCategory)) {
         return false;
       }
-      if (filterType === 'otc' && item.requiresPrescription) {
-        return false;
-      }
-      if (filterType === 'in-stock' && item.stock <= 0) {
-        return false;
-      }
+      if (filterType === 'rx' && !item.requiresPrescription) return false;
+      if (filterType === 'otc' && item.requiresPrescription) return false;
+      if (filterType === 'in-stock' && item.stock <= 0) return false;
 
-      // 3. Search Query Filter
-      if (searchQuery.trim() !== '') {
-        const query = searchQuery.toLowerCase().trim();
-        const matchesName = item.name.toLowerCase().includes(query);
-        const matchesGeneric = item.genericName.toLowerCase().includes(query);
-        const matchesDesc = item.description.toLowerCase().includes(query);
-        const matchesDosage = item.dosageForm.toLowerCase().includes(query);
-        const matchesIngredient = item.activeIngredients.toLowerCase().includes(query);
-        return matchesName || matchesGeneric || matchesDesc || matchesDosage || matchesIngredient;
+      if (priceRange === 'under-300' && item.price >= 300) return false;
+      if (priceRange === '300-600' && (item.price < 300 || item.price > 600)) return false;
+      if (priceRange === 'above-600' && item.price <= 600) return false;
+
+      if (query) {
+        const hay = `${item.name} ${item.genericName} ${item.description} ${item.sku} ${item.categoryName}`.toLowerCase();
+        if (!hay.includes(query)) return false;
       }
 
       return true;
     });
 
-    // Sort result
-    return [...result].sort((a, b) => {
+    return [...list].sort((a, b) => {
       if (sortBy === 'name_asc') return a.name.localeCompare(b.name);
       if (sortBy === 'name_desc') return b.name.localeCompare(a.name);
       if (sortBy === 'price_asc') return a.price - b.price;
@@ -58,105 +52,167 @@ export default function MedicineCatalog() {
       if (sortBy === 'availability') return b.stock - a.stock;
       return 0;
     });
-  }, [selectedCategory, filterType, searchQuery, sortBy]);
+  }, [medicines, selectedCategory, filterType, priceRange, searchQuery, sortBy]);
+
+  const activeCategoryObj = categories.find((c) => c.id === selectedCategory);
+  const isDefaultView =
+    selectedCategory === 'all' &&
+    filterType === 'all' &&
+    priceRange === 'all' &&
+    searchQuery.trim() === '';
+
+  // Featured showcase: pick up to 4 well-stocked medicines across distinct categories
+  const featuredMedicines = useMemo(() => {
+    const seenCats = new Set();
+    const picks = [];
+    for (const m of medicines) {
+      if (m.stock > 10 && !seenCats.has(m.categoryId)) {
+        seenCats.add(m.categoryId);
+        picks.push(m);
+      }
+      if (picks.length === 4) break;
+    }
+    return picks;
+  }, [medicines]);
 
   return (
-    <section className="py-10 bg-mint-50/40 min-h-[500px]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        
-        {/* Results summary & Toolbar header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-7 bg-white p-4 rounded-2xl border border-slate-200/90 shadow-soft">
-          <div className="flex items-center gap-2.5 flex-wrap">
-            <span className="text-sm font-bold text-slate-800">
-              Showing <span className="text-teal-800">{filteredMedicines.length}</span> {filteredMedicines.length === 1 ? 'medication' : 'medications'}
-            </span>
-            {searchQuery && (
-              <span className="text-xs px-2.5 py-1 rounded-full bg-teal-50 text-teal-800 font-semibold border border-teal-200">
-                Search: &ldquo;{searchQuery}&rdquo;
-              </span>
-            )}
-            {selectedCategory !== 'all' && (
-              <span className="text-xs px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 font-semibold border border-slate-200">
-                Category: {selectedCategory}
-              </span>
-            )}
-            {filterType !== 'all' && (
-              <span className="text-xs px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 font-semibold border border-amber-200">
-                Filter: {filterType.toUpperCase()}
-              </span>
-            )}
-          </div>
-
-          <div className="flex items-center gap-3">
-            <label htmlFor="sort-dropdown" className="text-xs font-bold text-slate-600 whitespace-nowrap">
-              Sort By:
-            </label>
-            <select
-              id="sort-dropdown"
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value)}
-              className="text-xs font-semibold text-slate-700 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 focus:outline-hidden focus:ring-2 focus:ring-teal-500 cursor-pointer"
+    <section className="py-12 bg-white">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+        {catalogError && (
+          <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-semibold flex items-center justify-between gap-4">
+            <span>{catalogError}</span>
+            <button
+              type="button"
+              onClick={reloadCatalog}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-amber-300 text-amber-900 hover:bg-amber-100 cursor-pointer"
             >
-              <option value="name_asc">Name: A to Z</option>
-              <option value="name_desc">Name: Z to A</option>
-              <option value="price_asc">Price: Low to High</option>
-              <option value="price_desc">Price: High to Low</option>
-              <option value="availability">Highest Stock First</option>
-            </select>
-          </div>
-        </div>
-
-        {/* Catalog Grid or Empty State */}
-        {filteredMedicines.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-            {filteredMedicines.map(med => (
-              <MedicineCard key={med.id} medicine={med} />
-            ))}
-          </div>
-        ) : (
-          /* Functional Empty Search / Filter State */
-          <div className="max-w-md mx-auto text-center py-16 px-6 bg-white rounded-3xl border border-slate-200 shadow-card my-6">
-            <div className="w-16 h-16 rounded-2xl bg-teal-50 text-teal-700 flex items-center justify-center text-2xl mx-auto mb-4 border border-teal-100">
-              <svg className="w-8 h-8 text-teal-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="11" cy="11" r="8" />
-                <line x1="21" y1="21" x2="16.65" y2="16.65" />
-              </svg>
-            </div>
-            
-            <h3 className="text-lg font-bold text-slate-900 mb-1.5">
-              No matching medications found
-            </h3>
-            
-            <p className="text-xs sm:text-sm text-slate-500 mb-6 leading-relaxed">
-              We couldn&apos;t find any drugs matching your active keywords or filters. You can clear filters, check spelling, or upload a prescription directly.
-            </p>
-
-            <div className="flex flex-col gap-2.5">
-              <button
-                onClick={() => {
-                  setSearchQuery('');
-                  setSelectedCategory('all');
-                  setFilterType('all');
-                }}
-                className="w-full py-3 px-4 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs shadow-soft transition-colors cursor-pointer"
-              >
-                Clear All Filters &amp; View All Medicines
-              </button>
-
-              <button
-                onClick={() => setIsUploadModalOpen(true)}
-                className="w-full py-2.5 px-4 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold text-xs border border-emerald-200 transition-colors cursor-pointer"
-              >
-                Upload Prescription Document Instead
-              </button>
-
-              <div className="text-[11px] text-slate-400 mt-2">
-                Need immediate pharmacist assistance? Call <strong>(011) 234-5678</strong>.
-              </div>
-            </div>
+              <RefreshCw className="w-3.5 h-3.5" />
+              Retry
+            </button>
           </div>
         )}
 
+        {/* Featured Pharmacy Highlights (shown on default storefront view) */}
+        {isDefaultView && featuredMedicines.length > 0 && !catalogLoading && (
+          <FadeInSection>
+            <div className="flex items-end justify-between gap-4 mb-6">
+              <div>
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-emerald-700">
+                  <Sparkles className="w-3.5 h-3.5" />
+                  Dispensary Spotlight
+                </span>
+                <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mt-0.5">
+                  Featured Essentials In Stock
+                </h2>
+              </div>
+              <span className="text-xs font-semibold text-slate-500 hidden sm:inline">
+                Live stock synced directly with Northstar Inventory
+              </span>
+            </div>
+
+            <StaggerGrid className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+              {featuredMedicines.map((med) => (
+                <StaggerItem key={`feat-${med.id}`}>
+                  <MedicineCard medicine={med} />
+                </StaggerItem>
+              ))}
+            </StaggerGrid>
+          </FadeInSection>
+        )}
+
+        {/* Full Catalog Section */}
+        <div>
+          {/* Toolbar: Results Count + Sort Selector */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 mb-6 border-b border-slate-200/80">
+            <div>
+              <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
+                {activeCategoryObj && selectedCategory !== 'all'
+                  ? activeCategoryObj.name
+                  : 'Complete Medicine Catalogue'}
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+                Showing{' '}
+                <strong className="text-slate-900">{filteredMedicines.length}</strong> of{' '}
+                <strong className="text-slate-900">{medicines.length}</strong> verified pharmacy items
+                {searchQuery.trim() && (
+                  <>
+                    {' '}
+                    matching <span className="font-bold text-teal-800">&ldquo;{searchQuery}&rdquo;</span>
+                  </>
+                )}
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2.5 self-start sm:self-auto">
+              <label
+                htmlFor="catalog-sort"
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500"
+              >
+                <ArrowUpDown className="w-3.5 h-3.5 text-teal-600" />
+                <span>Sort:</span>
+              </label>
+              <select
+                id="catalog-sort"
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value)}
+                className="px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-white text-xs font-bold text-slate-800 focus:outline-none focus:border-teal-600 cursor-pointer"
+              >
+                <option value="name_asc">Name (A &ndash; Z)</option>
+                <option value="name_desc">Name (Z &ndash; A)</option>
+                <option value="price_asc">Price: Low to High</option>
+                <option value="price_desc">Price: High to Low</option>
+                <option value="availability">Stock Availability</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Product Grid / Skeleton / Empty State */}
+          {catalogLoading ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+              {Array.from({ length: 8 }).map((_, idx) => (
+                <div
+                  key={idx}
+                  className="h-[390px] rounded-2xl border border-slate-200/80 bg-slate-50 animate-pulse"
+                />
+              ))}
+            </div>
+          ) : filteredMedicines.length > 0 ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+              {filteredMedicines.map((medicine) => (
+                <MedicineCard key={medicine.id} medicine={medicine} />
+              ))}
+            </div>
+          ) : (
+            <div className="rounded-3xl border border-slate-200 bg-mint-50/40 p-10 sm:p-14 text-center max-w-2xl mx-auto">
+              <div className="w-14 h-14 rounded-2xl bg-white border border-slate-200 text-teal-700 flex items-center justify-center mx-auto mb-4 shadow-soft">
+                <SearchX className="w-7 h-7" />
+              </div>
+              <h3 className="text-xl font-extrabold text-slate-900">
+                No Matching Medicines Found
+              </h3>
+              <p className="text-sm text-slate-600 mt-2 leading-relaxed">
+                We couldn&apos;t find any active medicines matching your current search or filter settings. Clear your filters or upload a doctor&apos;s prescription for pharmacist assistance.
+              </p>
+              <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+                <button
+                  type="button"
+                  onClick={resetAllFilters}
+                  className="px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold shadow-soft transition-colors cursor-pointer"
+                >
+                  Reset All Filters
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsUploadModalOpen(true)}
+                  className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-white hover:bg-emerald-50 text-emerald-800 border border-emerald-300 text-xs font-bold transition-colors cursor-pointer"
+                >
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>Upload Prescription</span>
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </section>
   );

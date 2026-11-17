@@ -1,21 +1,39 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
-import { MEDICINES } from '../data/medicinesData';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
+import api from '../api/axiosConfig';
+import { MEDICINES as FALLBACK_MEDICINES } from '../data/medicinesData';
+import { normalizeMedicine } from '../utils/catalogHelpers';
 
 const CartContext = createContext(null);
+const CART_STORAGE_KEY = 'northstar_cart_v2';
+const RX_STORAGE_KEY = 'northstar_rx_uploads_v2';
 
 export function CartProvider({ children }) {
-  // Cart items: initialized with exactly 1 prescribed medication
-  const [cartItems, setCartItems] = useState([
-    {
-      ...MEDICINES[0], // Amoxicillin Trihydrate 500mg (Requires Prescription Rx)
-      quantity: 1
+  // Real catalog loaded from Spring Boot backend (/api/inventory & /api/inventory/categories)
+  const [medicines, setMedicines] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [catalogLoading, setCatalogLoading] = useState(true);
+  const [catalogError, setCatalogError] = useState('');
+
+  // Persisted cart state
+  const [cartItems, setCartItems] = useState(() => {
+    try {
+      const saved = localStorage.getItem(CART_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {
+      // ignore storage errors
     }
-  ]);
+    return [];
+  });
 
   // Search & Filter state
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [filterType, setFilterType] = useState('all'); // 'all', 'rx', 'otc', 'in-stock'
+  const [priceRange, setPriceRange] = useState('all'); // 'all', 'under-300', '300-600', 'above-600'
+  const [sortBy, setSortBy] = useState('name_asc');
 
   // Modal & Drawer visibility
   const [isCartDrawerOpen, setIsCartDrawerOpen] = useState(false);
@@ -26,123 +44,233 @@ export function CartProvider({ children }) {
   // Active notifications / toast
   const [toastMessage, setToastMessage] = useState(null);
 
-  // Uploaded prescriptions store: initialized with exactly 1 verified clinical prescription
-  const [uploadedPrescriptions, setUploadedPrescriptions] = useState([
-    {
-      id: 'RX-2026-0881',
-      patientName: 'Alice Customer',
-      patientPhone: '077 234 5678',
-      patientAge: '32',
-      doctorName: 'Dr. Gregory House, MD',
-      doctorRegNo: 'SLMC-49210',
-      fileName: 'dr_house_prescription_amoxicillin.pdf',
-      fileSize: '1.2 MB',
-      notes: 'Amoxicillin Trihydrate 500mg — 1 capsule every 8 hours after meals for 7 days. Verified by Clinical Pharmacist.',
-      timestamp: '09:45 AM',
-      date: new Date().toLocaleDateString('en-GB'),
-      status: 'VERIFIED_READY',
-      approvedMedicineName: 'Amoxicillin Trihydrate',
-      medicines: [
-        {
-          name: 'Amoxicillin Trihydrate 500mg',
-          dosage: '500mg Oral Capsules',
-          qty: 1,
-          instructions: '1 capsule every 8 hours after meals'
-        }
-      ]
+  // Uploaded prescriptions store (only VERIFIED / VERIFIED_READY can satisfy Rx checkout)
+  const [uploadedPrescriptions, setUploadedPrescriptions] = useState(() => {
+    try {
+      const saved = localStorage.getItem(RX_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {
+      // ignore storage errors
     }
-  ]);
+    return [];
+  });
 
   // Completed order for receipt modal
   const [lastOrder, setLastOrder] = useState(null);
 
-  const showToast = (message, type = 'success') => {
-    setToastMessage({ message, type, id: Date.now() });
+  const loadCatalog = useCallback(async () => {
+    setCatalogLoading(true);
+    setCatalogError('');
+    try {
+      const [medRes, catRes] = await Promise.all([
+        api.get('/inventory'),
+        api.get('/inventory/categories'),
+      ]);
+      const normalizedMeds = (Array.isArray(medRes.data) ? medRes.data : [])
+        .filter((m) => m.active !== false)
+        .map(normalizeMedicine);
+
+      const rawCats = Array.isArray(catRes.data) ? catRes.data : [];
+      const catCounts = normalizedMeds.reduce((acc, med) => {
+        acc[med.categoryId] = (acc[med.categoryId] || 0) + 1;
+        return acc;
+      }, {});
+
+      const normalizedCats = [
+        {
+          id: 'all',
+          name: 'All Medicines',
+          description: 'Complete licensed pharmacy dispensary catalog',
+          count: normalizedMeds.length,
+        },
+        ...rawCats
+          .filter((c) => c.active !== false)
+          .map((c) => ({
+            id: String(c.id),
+            name: c.name,
+            description: c.description || '',
+            count: catCounts[String(c.id)] || 0,
+          }))
+          .filter((c) => c.count > 0),
+      ];
+
+      setMedicines(normalizedMeds);
+      setCategories(normalizedCats);
+    } catch {
+      // Graceful fallback only if API is unreachable during static preview
+      const fallbackNormalized = FALLBACK_MEDICINES.map((m) =>
+        normalizeMedicine({
+          ...m,
+          categoryName: m.category,
+          categoryId: m.category,
+        })
+      );
+      setMedicines(fallbackNormalized);
+      setCategories([
+        { id: 'all', name: 'All Medicines', count: fallbackNormalized.length },
+      ]);
+      setCatalogError('Live inventory connection unavailable — showing cached catalog.');
+    } finally {
+      setCatalogLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadCatalog();
+  }, [loadCatalog]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cartItems));
+    } catch {
+      // ignore
+    }
+  }, [cartItems]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(RX_STORAGE_KEY, JSON.stringify(uploadedPrescriptions));
+    } catch {
+      // ignore
+    }
+  }, [uploadedPrescriptions]);
+
+  const showToast = useCallback((message, type = 'success') => {
+    const id = Date.now();
+    setToastMessage({ message, type, id });
     setTimeout(() => {
-      setToastMessage(null);
+      setToastMessage((prev) => (prev && prev.id === id ? null : prev));
     }, 3200);
-  };
+  }, []);
 
-  const addToCart = (medicine, quantity = 1) => {
-    setCartItems(prev => {
-      const existing = prev.find(item => item.id === medicine.id);
-      if (existing) {
-        return prev.map(item =>
-          item.id === medicine.id
-            ? { ...item, quantity: item.quantity + quantity }
-            : item
-        );
+  const addToCart = useCallback(
+    (medicine, quantity = 1) => {
+      const normalized = normalizeMedicine(medicine);
+      if (normalized.stock <= 0) {
+        showToast(`${normalized.name} is currently out of stock.`, 'error');
+        return;
       }
-      return [...prev, { ...medicine, quantity }];
-    });
-    showToast(`Added ${medicine.name} to cart`);
-  };
+      setCartItems((prev) => {
+        const existing = prev.find((item) => item.id === normalized.id);
+        if (existing) {
+          const nextQty = Math.min(normalized.stock, existing.quantity + quantity);
+          return prev.map((item) =>
+            item.id === normalized.id ? { ...item, ...normalized, quantity: nextQty } : item
+          );
+        }
+        return [...prev, { ...normalized, quantity: Math.min(normalized.stock, quantity) }];
+      });
+      showToast(`Added ${normalized.name} to cart`);
+    },
+    [showToast]
+  );
 
-  const removeFromCart = (medicineId) => {
-    const item = cartItems.find(i => i.id === medicineId);
-    setCartItems(prev => prev.filter(i => i.id !== medicineId));
-    if (item) {
-      showToast(`Removed ${item.name} from cart`, 'info');
-    }
-  };
+  const removeFromCart = useCallback(
+    (medicineId) => {
+      setCartItems((prev) => {
+        const item = prev.find((i) => i.id === medicineId);
+        if (item) showToast(`Removed ${item.name} from cart`, 'info');
+        return prev.filter((i) => i.id !== medicineId);
+      });
+    },
+    [showToast]
+  );
 
-  const updateQuantity = (medicineId, newQty) => {
-    if (newQty <= 0) {
-      removeFromCart(medicineId);
-      return;
-    }
-    setCartItems(prev =>
-      prev.map(item =>
-        item.id === medicineId ? { ...item, quantity: newQty } : item
-      )
-    );
-  };
+  const updateQuantity = useCallback(
+    (medicineId, newQty) => {
+      if (newQty <= 0) {
+        removeFromCart(medicineId);
+        return;
+      }
+      setCartItems((prev) =>
+        prev.map((item) => {
+          if (item.id !== medicineId) return item;
+          const maxStock = item.stock > 0 ? item.stock : 99;
+          return { ...item, quantity: Math.min(maxStock, newQty) };
+        })
+      );
+    },
+    [removeFromCart]
+  );
 
-  const clearCart = () => {
+  const clearCart = useCallback(() => {
     setCartItems([]);
-  };
+  }, []);
 
-  // Calculations
-  const totalItems = cartItems.reduce((sum, item) => sum + item.quantity, 0);
-  const subtotal = cartItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
-  const tax = subtotal > 0 ? Math.round(subtotal * 0.025 * 100) / 100 : 0; // 2.5% healthcare tax
+  const resetAllFilters = useCallback(() => {
+    setSelectedCategory('all');
+    setFilterType('all');
+    setPriceRange('all');
+    setSearchQuery('');
+    setSortBy('name_asc');
+  }, []);
+
+  // Derived calculations
+  const totalItems = useMemo(
+    () => cartItems.reduce((sum, item) => sum + item.quantity, 0),
+    [cartItems]
+  );
+  const subtotal = useMemo(
+    () => cartItems.reduce((sum, item) => sum + Number(item.price) * item.quantity, 0),
+    [cartItems]
+  );
+  const tax = useMemo(
+    () => (subtotal > 0 ? Math.round(subtotal * 0.025 * 100) / 100 : 0),
+    [subtotal]
+  );
   const total = subtotal + tax;
+  const hasPrescriptionItem = useMemo(
+    () => cartItems.some((item) => item.requiresPrescription),
+    [cartItems]
+  );
 
-  const hasPrescriptionItem = cartItems.some(item => item.requiresPrescription);
+  const addPrescription = useCallback(
+    (prescriptionData) => {
+      const newRx = {
+        ...prescriptionData,
+        id: prescriptionData.id || `RX-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`,
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        date: new Date().toLocaleDateString('en-GB'),
+        status: prescriptionData.status || 'PENDING_REVIEW',
+      };
+      setUploadedPrescriptions((prev) => [newRx, ...prev]);
+      showToast(`Prescription ${newRx.id} uploaded for pharmacist review.`);
+      return newRx;
+    },
+    [showToast]
+  );
 
-  const addPrescription = (prescriptionData) => {
-    const newRx = {
-      ...prescriptionData,
-      id: `RX-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`,
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      date: new Date().toLocaleDateString('en-GB'),
-      status: 'VERIFIED_READY'
-    };
-    setUploadedPrescriptions(prev => [newRx, ...prev]);
-    showToast(`Prescription ${newRx.id} uploaded successfully!`);
-    return newRx;
-  };
-
-  const completeCheckout = (orderData) => {
-    const orderId = `ORD-${Date.now().toString().slice(-6)}`;
-    const completed = {
-      orderId,
-      items: [...cartItems],
-      subtotal,
-      tax,
-      total,
-      hasPrescriptionItem,
-      ...orderData,
-      createdAt: new Date().toLocaleString()
-    };
-    setLastOrder(completed);
-    clearCart();
-    return completed;
-  };
+  const completeCheckout = useCallback(
+    (orderData) => {
+      const orderId = orderData.orderId || `ORD-${Date.now().toString().slice(-6)}`;
+      const completed = {
+        orderId,
+        items: [...cartItems],
+        subtotal,
+        tax,
+        total,
+        hasPrescriptionItem,
+        ...orderData,
+        createdAt: new Date().toLocaleString(),
+      };
+      setLastOrder(completed);
+      clearCart();
+      return completed;
+    },
+    [cartItems, subtotal, tax, total, hasPrescriptionItem, clearCart]
+  );
 
   return (
     <CartContext.Provider
       value={{
+        medicines,
+        categories,
+        catalogLoading,
+        catalogError,
+        reloadCatalog: loadCatalog,
         cartItems,
         addToCart,
         removeFromCart,
@@ -159,6 +287,11 @@ export function CartProvider({ children }) {
         setSelectedCategory,
         filterType,
         setFilterType,
+        priceRange,
+        setPriceRange,
+        sortBy,
+        setSortBy,
+        resetAllFilters,
         isCartDrawerOpen,
         setIsCartDrawerOpen,
         isUploadModalOpen,
@@ -173,7 +306,7 @@ export function CartProvider({ children }) {
         addPrescription,
         lastOrder,
         setLastOrder,
-        completeCheckout
+        completeCheckout,
       }}
     >
       {children}
@@ -182,9 +315,9 @@ export function CartProvider({ children }) {
 }
 
 export function useCart() {
-  const context = useContext(CartContext);
-  if (!context) {
+  const ctx = useContext(CartContext);
+  if (!ctx) {
     throw new Error('useCart must be used within a CartProvider');
   }
-  return context;
+  return ctx;
 }

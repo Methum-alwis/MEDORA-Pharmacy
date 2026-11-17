@@ -107,6 +107,7 @@ public class SecurityConfig {
                     AntPathRequestMatcher.antMatcher("/reset-password"),
                     AntPathRequestMatcher.antMatcher("/shop"),
                     AntPathRequestMatcher.antMatcher("/shop/**"),
+                    AntPathRequestMatcher.antMatcher("/medicine/**"),
                     AntPathRequestMatcher.antMatcher("/api/health"),
                     AntPathRequestMatcher.antMatcher("/api/payment/**"),
                     AntPathRequestMatcher.antMatcher("/api/payments/**"),

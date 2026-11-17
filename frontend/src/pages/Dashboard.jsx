@@ -1,136 +1,242 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import {
+  ShoppingCart,
+  FileText,
+  Package,
+  CreditCard,
+  BarChart3,
+  AlertTriangle,
+  Receipt,
+  TrendingUp,
+  Clock,
+  ArrowRight,
+  Users,
+} from 'lucide-react'
 import api from '../api/axiosConfig'
+import Layout from '../components/Layout'
+import { formatLkr } from '../utils/catalogHelpers'
+import { StaggerGrid, StaggerItem } from '../components/MotionPrimitives'
+
+const WORKSPACE_MODULES = [
+  {
+    num: 'MODULE 01',
+    title: 'Orders & Fulfillment',
+    desc: 'Create, search, update, cancel, and dispense patient orders with automated FEFO stock deductions.',
+    to: '/orders',
+    cta: 'Open Orders',
+    icon: ShoppingCart,
+    accent: 'border-teal-200 hover:border-teal-400 bg-white',
+    iconBg: 'bg-teal-50 text-teal-700',
+  },
+  {
+    num: 'MODULE 02',
+    title: 'Prescription Queue',
+    desc: 'Review physician uploads, verify clinical dosages, enforce rejection reasons, and maintain audit trails.',
+    to: '/prescriptions',
+    cta: 'Review Queue',
+    icon: FileText,
+    accent: 'border-emerald-200 hover:border-emerald-400 bg-white',
+    iconBg: 'bg-emerald-50 text-emerald-700',
+  },
+  {
+    num: 'MODULE 03',
+    title: 'Medicine Inventory',
+    desc: 'Monitor stock quantities, restock batches, low-stock threshold alerts, and expiry schedules.',
+    to: '/inventory',
+    cta: 'Manage Stock',
+    icon: Package,
+    accent: 'border-teal-200 hover:border-teal-400 bg-white',
+    iconBg: 'bg-teal-50 text-teal-700',
+  },
+  {
+    num: 'MODULE 04',
+    title: 'Billing & POS Receipts',
+    desc: 'Generate checkout invoices from dispensed orders, record cash/card payments, and print receipts.',
+    to: '/billing',
+    cta: 'Open Billing',
+    icon: CreditCard,
+    accent: 'border-emerald-200 hover:border-emerald-400 bg-white',
+    iconBg: 'bg-emerald-50 text-emerald-700',
+  },
+  {
+    num: 'MODULE 05',
+    title: 'Analytics & Reports',
+    desc: 'Track completed-sale revenue, transaction counts, inventory health, and exportable pharmacy reports.',
+    to: '/reports',
+    cta: 'View Analytics',
+    icon: BarChart3,
+    accent: 'border-teal-200 hover:border-teal-400 bg-white',
+    iconBg: 'bg-teal-50 text-teal-700',
+  },
+  {
+    num: 'MODULE 06',
+    title: 'Staff & User Directory',
+    desc: 'Manage role-based permissions, pharmacist accounts, customer profiles, and admin activity logs.',
+    href: '/admin/users',
+    cta: 'Open Directory',
+    icon: Users,
+    accent: 'border-slate-200 hover:border-teal-400 bg-white',
+    iconBg: 'bg-slate-100 text-slate-700',
+  },
+]
 
 function Dashboard() {
+  const [stats, setStats] = useState(null)
+  const [authNotice, setAuthNotice] = useState(false)
+
   useEffect(() => {
-    api.get('/dashboard/stats')
+    api
+      .get('/dashboard/stats')
+      .then((res) => {
+        setStats(res.data)
+        setAuthNotice(false)
+      })
       .catch(() => {
-        // Fallback for development without active session
+        setAuthNotice(true)
       })
   }, [])
 
   return (
-    <div className="app-shell">
-      <aside className="sidebar">
-        <Link className="brand" to="/dashboard">
-          <div className="brand-mark">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M12 2v20M2 12h20"></path>
-            </svg>
-          </div>
-          <div className="brand-text">
-            <h2>Northstar</h2>
-            <small>Pharmacy OS</small>
-          </div>
-        </Link>
-
-        <nav className="nav-links">
-          <Link to="/dashboard" className="active">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
-            <span>Dashboard</span>
-          </Link>
-          <Link to="/orders">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg>
-            <span>Orders</span>
-          </Link>
-          <Link to="/prescriptions">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
-            <span>Prescriptions</span>
-          </Link>
-          <Link to="/inventory">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path><path d="m3.3 7 8.7 5 8.7-5"></path><path d="M12 22V12"></path></svg>
-            <span>Inventory</span>
-          </Link>
-          <Link to="/billing">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"></rect><line x1="2" y1="10" x2="22" y2="10"></line></svg>
-            <span>Billing</span>
-          </Link>
-          <Link to="/reports">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
-            <span>Reports</span>
-          </Link>
-        </nav>
-
-        <div className="sidebar-foot">
-          <span>SYSTEM READY</span><br />
-          Enterprise Healthcare Node
+    <Layout title="Executive Dashboard" kicker="NORTHSTAR COMMAND CENTER">
+      {authNotice && (
+        <div className="mb-6 p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs sm:text-sm flex flex-wrap items-center justify-between gap-3">
+          <span>
+            <strong>Staff Session Required:</strong> Sign in with an Admin, Pharmacist, or Cashier account to load live dashboard KPIs.
+          </span>
+          <a
+            href="/login"
+            className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold"
+          >
+            Sign In &rarr;
+          </a>
         </div>
-      </aside>
+      )}
 
-      <div className="content-wrapper">
-        <header className="topbar-header">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px', color: '#64748b' }}>
-            <span>Pharmacy Overview</span>
-            <span>/</span>
-            <strong style={{ color: '#0f172a' }}>Executive Dashboard</strong>
-          </div>
-          <span className="live-dot">Live & Connected</span>
-        </header>
-
-        <main className="content">
-          <div className="page-head" style={{ marginBottom: '32px' }}>
-            <div>
-              <span className="eyebrow">COMMAND CENTER</span>
-              <h1 style={{ fontSize: '32px', fontWeight: '800', letterSpacing: '-0.02em', marginTop: '4px' }}>
-                Care, tracked precisely.
-              </h1>
-              <p style={{ color: '#64748b', fontSize: '15px', marginTop: '4px' }}>
-                Unified pharmacy operations, prescription verification, and financial intelligence.
-              </p>
+      {/* Live KPI Summary Row */}
+      <StaggerGrid className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+        <StaggerItem>
+          <div className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-soft">
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                Today&apos;s Completed Revenue
+              </span>
+              <div className="w-9 h-9 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center">
+                <TrendingUp className="w-4 h-4" />
+              </div>
             </div>
+            <p className="text-2xl font-extrabold text-slate-900 font-mono">
+              {stats ? formatLkr(stats.todayRevenue) : '—'}
+            </p>
+            <p className="text-[11px] text-slate-500 mt-1">
+              Net completed-sale revenue (LKR)
+            </p>
           </div>
+        </StaggerItem>
 
-          {/* Quick Nav Modules Grid */}
-          <div className="dashboard-grid">
-            <Link className="feature-tile tile-amber" to="/orders">
-              <div>
-                <span className="tile-number">MODULE 01</span>
-                <h2>Orders & Fulfillment</h2>
-                <p>Create, search, update, cancel, and dispense patient orders with automated stock deductions.</p>
+        <StaggerItem>
+          <div className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-soft">
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                Pending Orders
+              </span>
+              <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center">
+                <Clock className="w-4 h-4" />
               </div>
-              <strong>Open Workspace →</strong>
-            </Link>
-
-            <Link className="feature-tile tile-rose" to="/prescriptions">
-              <div>
-                <span className="tile-number">MODULE 02</span>
-                <h2>Prescription Queue</h2>
-                <p>Review physician uploads, verify clinical dosages, and maintain traceable compliance histories.</p>
-              </div>
-              <strong>Review Queue →</strong>
-            </Link>
-
-            <Link className="feature-tile tile-sage" to="/inventory">
-              <div>
-                <span className="tile-number">MODULE 03</span>
-                <h2>Live Inventory</h2>
-                <p>Watch stock levels, threshold warnings, and transactional medicine quantity movements.</p>
-              </div>
-              <strong>View Stock Ledger →</strong>
-            </Link>
-
-            <Link className="feature-tile tile-sage" to="/billing">
-              <div>
-                <span className="tile-number">MODULE 04</span>
-                <h2>Billing & Receipts</h2>
-                <p>Generate checkout invoices, record client payments, and issue printable sales receipts.</p>
-              </div>
-              <strong>Open Invoicing →</strong>
-            </Link>
-
-            <Link className="feature-tile tile-rose" to="/reports">
-              <div>
-                <span className="tile-number">MODULE 05</span>
-                <h2>Analytics & Reports</h2>
-                <p>Compare period sales growth, collected revenue, and operational velocity in real time.</p>
-              </div>
-              <strong>View Financials →</strong>
-            </Link>
+            </div>
+            <p className="text-2xl font-extrabold text-slate-900 font-mono">
+              {stats ? stats.pendingOrders : '—'}
+            </p>
+            <p className="text-[11px] text-slate-500 mt-1">
+              Awaiting verification or dispensing
+            </p>
           </div>
-        </main>
-      </div>
-    </div>
+        </StaggerItem>
+
+        <StaggerItem>
+          <div className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-soft">
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                Low Stock Alerts
+              </span>
+              <div className="w-9 h-9 rounded-xl bg-rose-50 text-rose-700 flex items-center justify-center">
+                <AlertTriangle className="w-4 h-4" />
+              </div>
+            </div>
+            <p className="text-2xl font-extrabold text-slate-900 font-mono">
+              {stats ? stats.lowStockCount : '—'}
+            </p>
+            <p className="text-[11px] text-slate-500 mt-1">
+              Medicines at or below threshold
+            </p>
+          </div>
+        </StaggerItem>
+
+        <StaggerItem>
+          <div className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-soft">
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                Unpaid Invoices
+              </span>
+              <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center">
+                <Receipt className="w-4 h-4" />
+              </div>
+            </div>
+            <p className="text-2xl font-extrabold text-slate-900 font-mono">
+              {stats ? stats.unpaidInvoices : '—'}
+            </p>
+            <p className="text-[11px] text-slate-500 mt-1">
+              Open invoices awaiting settlement
+            </p>
+          </div>
+        </StaggerItem>
+      </StaggerGrid>
+
+      {/* Operational Modules Grid */}
+      <StaggerGrid className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        {WORKSPACE_MODULES.map((mod) => {
+          const Icon = mod.icon
+          const inner = (
+            <div
+              className={`h-full rounded-2xl border p-6 shadow-card hover:shadow-card-hover transition-all hover:-translate-y-1 flex flex-col justify-between gap-5 ${mod.accent}`}
+            >
+              <div>
+                <div className="flex items-center justify-between mb-4">
+                  <div className={`w-11 h-11 rounded-xl flex items-center justify-center ${mod.iconBg}`}>
+                    <Icon className="w-5 h-5" />
+                  </div>
+                  <span className="text-[10px] font-extrabold tracking-widest text-slate-400">
+                    {mod.num}
+                  </span>
+                </div>
+                <h2 className="text-lg font-extrabold text-slate-900">{mod.title}</h2>
+                <p className="text-xs sm:text-sm text-slate-500 mt-1.5 leading-relaxed">
+                  {mod.desc}
+                </p>
+              </div>
+              <div className="inline-flex items-center gap-1.5 text-xs font-bold text-teal-800">
+                <span>{mod.cta}</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </div>
+            </div>
+          )
+
+          return (
+            <StaggerItem key={mod.num}>
+              {mod.to ? (
+                <Link to={mod.to} className="block h-full">
+                  {inner}
+                </Link>
+              ) : (
+                <a href={mod.href} className="block h-full">
+                  {inner}
+                </a>
+              )}
+            </StaggerItem>
+          )
+        })}
+      </StaggerGrid>
+    </Layout>
   )
 }
 

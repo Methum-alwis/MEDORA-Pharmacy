@@ -1,203 +1,334 @@
-import React from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import {
+  ArrowRight,
+  ChevronLeft,
+  ChevronRight,
+  Upload,
+  ShieldCheck,
+  Clock,
+  Stethoscope,
+  Pill,
+  HeartPulse,
+  Sparkles,
+} from 'lucide-react';
 import { useCart } from '../context/CartContext';
+import { EASE_CLINICAL } from '../utils/motionTokens';
+
+const HERO_SLIDES = [
+  {
+    id: 'clinical-dispensary',
+    badge: 'NMRA Licensed Dispensary • Colombo',
+    title: 'Safe, Verified Medications',
+    highlight: 'Dispensed by Licensed Pharmacists',
+    description:
+      'Order genuine prescription medicines, OTC essentials, and daily health supplies with pharmacist-checked dosage safety and express counter collection.',
+    image: '/images/hero-banner.jpg',
+    primaryLabel: 'Shop Medicines',
+    secondaryLabel: 'Upload Prescription',
+    actionType: 'shop',
+    accent: 'from-teal-950/90 via-teal-900/75 to-teal-800/35',
+    tagIcon: ShieldCheck,
+  },
+  {
+    id: 'vitamins-wellness',
+    badge: 'Immunity & Daily Nutrition',
+    title: 'Everyday Vitamins &',
+    highlight: 'Family Wellness Care',
+    description:
+      'Explore Vitamin C, Vitamin D3, Omega-3, and daily multivitamins stored under strict temperature control with transparent LKR pricing and live stock counts.',
+    image: '/images/products/vitaminc.jpg',
+    primaryLabel: 'Browse Vitamins',
+    secondaryLabel: 'Explore All Products',
+    actionType: 'category',
+    categoryMatch: 'vitamin',
+    accent: 'from-emerald-950/92 via-teal-900/80 to-emerald-800/40',
+    tagIcon: Sparkles,
+  },
+  {
+    id: 'chronic-care',
+    badge: 'Continuity of Clinical Care',
+    title: 'Cardiovascular, Diabetes &',
+    highlight: 'Respiratory Management',
+    description:
+      'Upload your recurring physician script for clinical review, FEFO batch rotation assurance, and reliable pharmacy records in your Northstar customer account.',
+    image: '/images/products/atorvastatin.jpg',
+    primaryLabel: 'View Rx Medications',
+    secondaryLabel: 'Upload Prescription',
+    actionType: 'rx',
+    accent: 'from-slate-950/92 via-teal-950/80 to-slate-800/45',
+    tagIcon: HeartPulse,
+  },
+];
 
 export default function HeroSection() {
-  const { searchQuery, setSearchQuery, setIsUploadModalOpen } = useCart();
+  const {
+    categories,
+    setSelectedCategory,
+    setFilterType,
+    setIsUploadModalOpen,
+    medicines,
+  } = useCart();
 
-  const quickSearchTags = [
-    'Amoxicillin',
-    'Panadol Extra',
-    'Vitamin C + Zinc',
-    'Omega-3 Fish Oil',
-    'Ventolin Inhaler',
-    'First Aid'
-  ];
+  const [current, setCurrent] = useState(0);
+  const [direction, setDirection] = useState(1);
+  const [paused, setPaused] = useState(false);
+  const prefersReduced = useReducedMotion();
 
-  const handleShopMedicinesClick = (e) => {
-    e.preventDefault();
-    const catalogEl = document.getElementById('catalog');
-    if (catalogEl) {
-      catalogEl.scrollIntoView({ behavior: 'smooth' });
-    }
+  const goTo = useCallback(
+    (nextIndex, dir = 1) => {
+      setDirection(dir);
+      setCurrent((nextIndex + HERO_SLIDES.length) % HERO_SLIDES.length);
+    },
+    []
+  );
+
+  useEffect(() => {
+    if (paused || prefersReduced) return undefined;
+    const timer = setInterval(() => {
+      setDirection(1);
+      setCurrent((prev) => (prev + 1) % HERO_SLIDES.length);
+    }, 6500);
+    return () => clearInterval(timer);
+  }, [paused, prefersReduced]);
+
+  const scrollToCatalog = () => {
+    document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' });
   };
 
+  const handleSlidePrimary = (slide) => {
+    if (slide.actionType === 'category' && slide.categoryMatch) {
+      const matched = categories.find((c) =>
+        c.name.toLowerCase().includes(slide.categoryMatch)
+      );
+      if (matched) setSelectedCategory(matched.id);
+      setFilterType('all');
+    } else if (slide.actionType === 'rx') {
+      setSelectedCategory('all');
+      setFilterType('rx');
+    } else {
+      setSelectedCategory('all');
+      setFilterType('all');
+    }
+    scrollToCatalog();
+  };
+
+  const activeSlide = HERO_SLIDES[current];
+  const SlideIcon = activeSlide.tagIcon;
+
+  const slideVariants = {
+    enter: (dir) => ({
+      opacity: 0,
+      x: prefersReduced ? 0 : dir > 0 ? 36 : -36,
+    }),
+    center: {
+      opacity: 1,
+      x: 0,
+      transition: { duration: 0.45, ease: EASE_CLINICAL },
+    },
+    exit: (dir) => ({
+      opacity: 0,
+      x: prefersReduced ? 0 : dir > 0 ? -36 : 36,
+      transition: { duration: 0.3, ease: EASE_CLINICAL },
+    }),
+  };
+
+  const inStockCount = medicines.filter((m) => m.stock > 0).length;
+
   return (
-    <section className="relative overflow-hidden bg-gradient-to-b from-mint-50/80 via-white to-mint-50/30 pt-10 pb-16 border-b border-slate-200/80">
-      
-      {/* Decorative background clinical glow */}
-      <div className="absolute top-0 right-1/4 w-96 h-96 bg-teal-100/40 rounded-full blur-3xl pointer-events-none -z-10" />
-      <div className="absolute bottom-0 left-1/4 w-80 h-80 bg-mint-200/30 rounded-full blur-3xl pointer-events-none -z-10" />
-
+    <section className="bg-gradient-to-b from-mint-50 via-white to-white pt-6 pb-8">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center max-w-3xl mx-auto">
-          
-          {/* Eyebrow badge */}
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-teal-50 border border-teal-200 text-teal-800 text-xs font-semibold uppercase tracking-wider mb-5 shadow-soft">
-            <span className="w-2 h-2 rounded-full bg-teal-600 animate-pulse"></span>
-            Certified Clinical Dispensary &bull; Colombo, Sri Lanka
-          </div>
-
-          {/* Main Headline */}
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 tracking-tight leading-tight sm:leading-none mb-4">
-            Safe, Accurate Medications <br className="hidden sm:inline" />
-            <span className="bg-gradient-to-r from-teal-800 via-teal-700 to-emerald-600 bg-clip-text text-transparent">
-              Direct from Licensed Pharmacists
-            </span>
-          </h1>
-
-          <p className="text-base sm:text-lg text-slate-600 mb-8 leading-relaxed">
-            Order certified prescription drugs, daily vitamins, and emergency first aid supplies with verified dosage safety and express 15-minute counter pick-up.
-          </p>
-
-          {/* Primary Action Buttons (Hero Actions) */}
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5 mb-8">
-            <a
-              href="#catalog"
-              onClick={handleShopMedicinesClick}
-              className="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-sm shadow-soft hover:shadow-card-hover transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95"
-            >
-              <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="9" cy="21" r="1" />
-                <circle cx="20" cy="21" r="1" />
-                <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
-              </svg>
-              <span>Shop Medicines</span>
-            </a>
-
-            <button
-              type="button"
-              onClick={() => setIsUploadModalOpen(true)}
-              className="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold text-sm shadow-soft transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95"
-            >
-              <svg className="w-4 h-4 text-emerald-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                <polyline points="17 8 12 3 7 8" />
-                <line x1="12" y1="3" x2="12" y2="15" />
-              </svg>
-              <span>Upload Prescription</span>
-            </button>
-          </div>
-
-          {/* Prominent Search Bar */}
-          <div className="bg-white p-2.5 sm:p-3 rounded-2xl sm:rounded-3xl shadow-card hover:shadow-card-hover border border-slate-200 max-w-2xl mx-auto mb-5 transition-all focus-within:ring-4 focus-within:ring-teal-500/20 focus-within:border-teal-600">
-            <div className="relative flex items-center">
-              <div className="absolute left-3.5 pointer-events-none text-slate-400">
-                <svg className="w-5 h-5 text-teal-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                  <circle cx="11" cy="11" r="8" />
-                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
-                </svg>
-              </div>
-              
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search medication by brand, generic name, or health category..."
-                className="w-full pl-11 pr-9 py-3 text-slate-800 text-sm sm:text-base placeholder-slate-400 font-medium bg-transparent border-0 focus:outline-hidden"
-                aria-label="Search medications"
-              />
-
-              {searchQuery && (
-                <button
-                  onClick={() => setSearchQuery('')}
-                  className="absolute right-3 p-1 rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
-                  title="Clear search"
-                  aria-label="Clear search"
-                >
-                  <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
-                    <line x1="18" y1="6" x2="6" y2="18" />
-                    <line x1="6" y1="6" x2="18" y2="18" />
-                  </svg>
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* Quick Search Tag Pills */}
-          <div className="flex flex-wrap items-center justify-center gap-1.5 text-xs text-slate-500 mb-8">
-            <span className="font-semibold text-slate-700 mr-1">Trending Searches:</span>
-            {quickSearchTags.map(tag => (
-              <button
-                key={tag}
-                onClick={() => setSearchQuery(tag)}
-                className="px-2.5 py-1 rounded-lg bg-white hover:bg-teal-50 text-slate-700 hover:text-teal-800 border border-slate-200/90 font-medium transition-colors cursor-pointer shadow-soft"
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+          {/* Main Hero Slider (8 columns on desktop) */}
+          <div
+            onMouseEnter={() => setPaused(true)}
+            onMouseLeave={() => setPaused(false)}
+            className="lg:col-span-8 relative rounded-3xl overflow-hidden bg-teal-950 min-h-[390px] sm:min-h-[430px] shadow-elevated border border-slate-200/80 flex flex-col justify-between"
+          >
+            <AnimatePresence mode="wait" custom={direction}>
+              <motion.div
+                key={activeSlide.id}
+                custom={direction}
+                variants={slideVariants}
+                initial="enter"
+                animate="center"
+                exit="exit"
+                className="absolute inset-0"
               >
-                {tag}
-              </button>
-            ))}
-          </div>
+                {/* Background image with subtle parallax zoom */}
+                <motion.img
+                  src={activeSlide.image}
+                  alt={activeSlide.title}
+                  initial={prefersReduced ? false : { scale: 1.06 }}
+                  animate={{ scale: 1 }}
+                  transition={{ duration: 6.2, ease: 'easeOut' }}
+                  className="w-full h-full object-cover object-center opacity-55"
+                />
+                <div className={`absolute inset-0 bg-gradient-to-r ${activeSlide.accent}`} />
 
-          {/* Clinical Hero Showcase Image Banner */}
-          <div className="relative my-6 rounded-3xl overflow-hidden shadow-card border border-slate-200/90 group">
-            <img
-              src="/images/hero-banner.jpg"
-              alt="Licensed Pharmacy Interior with Pharmacist Consultation"
-              className="w-full h-56 sm:h-72 md:h-80 object-cover object-center group-hover:scale-[1.02] transition-transform duration-700"
-            />
-            {/* Gradient Overlay & Information Badges */}
-            <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/40 to-transparent flex flex-col justify-end p-5 sm:p-7 text-left pointer-events-none">
-              <div className="flex flex-wrap items-center gap-2 mb-2">
-                <span className="px-3 py-1 rounded-full bg-emerald-600/90 text-white text-xs font-bold backdrop-blur-xs shadow-soft flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-white"></span>
-                  Licensed NMRA Dispensary
-                </span>
-                <span className="px-3 py-1 rounded-full bg-white/95 text-slate-800 text-xs font-semibold backdrop-blur-xs shadow-soft">
-                  Cold-Chain Monitored 2&deg;C &ndash; 8&deg;C
-                </span>
-                <span className="px-3 py-1 rounded-full bg-teal-900/90 text-teal-100 text-xs font-medium backdrop-blur-xs border border-teal-700/50">
-                  FEFO Batch Rotation Active
-                </span>
+                {/* Slide Content */}
+                <div className="relative z-10 h-full flex flex-col justify-center px-6 sm:px-10 lg:px-12 py-10 max-w-2xl">
+                  <div className="inline-flex items-center gap-2 self-start px-3 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-emerald-200 text-[11px] font-bold uppercase tracking-wider mb-4">
+                    <SlideIcon className="w-3.5 h-3.5 text-emerald-300" />
+                    <span>{activeSlide.badge}</span>
+                  </div>
+
+                  <h1 className="text-3xl sm:text-4xl lg:text-[42px] font-extrabold text-white tracking-tight leading-[1.12] mb-3.5">
+                    {activeSlide.title}
+                    <span className="block text-emerald-300 mt-1">{activeSlide.highlight}</span>
+                  </h1>
+
+                  <p className="text-sm sm:text-base text-slate-100/90 leading-relaxed mb-7 max-w-xl">
+                    {activeSlide.description}
+                  </p>
+
+                  <div className="flex flex-wrap items-center gap-3">
+                    <motion.button
+                      whileHover={prefersReduced ? undefined : { scale: 1.02 }}
+                      whileTap={prefersReduced ? undefined : { scale: 0.97 }}
+                      type="button"
+                      onClick={() => handleSlidePrimary(activeSlide)}
+                      className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-teal-950 font-extrabold text-xs sm:text-sm shadow-lg transition-colors cursor-pointer"
+                    >
+                      <span>{activeSlide.primaryLabel}</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </motion.button>
+
+                    <motion.button
+                      whileHover={prefersReduced ? undefined : { scale: 1.02 }}
+                      whileTap={prefersReduced ? undefined : { scale: 0.97 }}
+                      type="button"
+                      onClick={() =>
+                        activeSlide.secondaryLabel === 'Explore All Products'
+                          ? scrollToCatalog()
+                          : setIsUploadModalOpen(true)
+                      }
+                      className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur-md text-white border border-white/30 font-bold text-xs sm:text-sm transition-colors cursor-pointer"
+                    >
+                      <Upload className="w-4 h-4" />
+                      <span>{activeSlide.secondaryLabel}</span>
+                    </motion.button>
+                  </div>
+                </div>
+              </motion.div>
+            </AnimatePresence>
+
+            {/* Bottom Controls: Slide Indicators & Prev/Next Buttons */}
+            <div className="relative z-20 mt-auto px-6 sm:px-10 pb-5 flex items-center justify-between">
+              <div className="flex items-center gap-2" role="tablist" aria-label="Hero slides">
+                {HERO_SLIDES.map((s, idx) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={idx === current}
+                    aria-label={`Slide ${idx + 1}: ${s.title}`}
+                    onClick={() => goTo(idx, idx > current ? 1 : -1)}
+                    className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
+                      idx === current
+                        ? 'w-8 bg-emerald-400'
+                        : 'w-2.5 bg-white/40 hover:bg-white/70'
+                    }`}
+                  />
+                ))}
               </div>
-              <h3 className="text-white text-lg sm:text-2xl font-bold drop-shadow-sm">
-                Certified Pharmacists Standing By for Prescription Review & Care
-              </h3>
-              <p className="text-slate-200 text-xs sm:text-sm mt-1 max-w-2xl drop-shadow-xs hidden sm:block">
-                All prescription orders are individually validated by registered clinical pharmacists prior to counter packaging and express handoff.
-              </p>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => goTo(current - 1, -1)}
+                  aria-label="Previous slide"
+                  className="w-9 h-9 rounded-full bg-white/15 hover:bg-white/30 backdrop-blur-md border border-white/20 text-white flex items-center justify-center transition-colors cursor-pointer"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => goTo(current + 1, 1)}
+                  aria-label="Next slide"
+                  className="w-9 h-9 rounded-full bg-white/15 hover:bg-white/30 backdrop-blur-md border border-white/20 text-white flex items-center justify-center transition-colors cursor-pointer"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
             </div>
           </div>
 
-          {/* Clinical Trust Points */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-6 border-t border-slate-200/80">
-            <div className="flex items-center justify-center sm:justify-start gap-3 p-3.5 rounded-2xl bg-white border border-slate-200/80 shadow-soft">
-              <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center text-lg font-bold">
-                <svg className="w-5 h-5 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-                  <polyline points="22 4 12 14.01 9 11.01" />
-                </svg>
+          {/* Right Companion Cards (4 columns on desktop, classic Pharmacy storefront block) */}
+          <div className="lg:col-span-4 flex flex-col gap-5">
+            {/* Companion Card 1: Prescription Upload Card */}
+            <motion.div
+              whileHover={prefersReduced ? undefined : { y: -3 }}
+              transition={{ duration: 0.22 }}
+              className="flex-1 rounded-3xl bg-gradient-to-br from-teal-50 via-mint-50 to-white border border-teal-200/80 p-6 shadow-card flex flex-col justify-between relative overflow-hidden"
+            >
+              <div className="absolute -right-8 -top-8 w-28 h-28 rounded-full bg-teal-200/30 pointer-events-none" />
+              <div>
+                <div className="w-11 h-11 rounded-2xl bg-teal-700 text-white flex items-center justify-center shadow-soft mb-4">
+                  <Upload className="w-5 h-5" />
+                </div>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-teal-700">
+                  Pharmacist Verification
+                </span>
+                <h2 className="text-xl font-extrabold text-slate-900 mt-1">
+                  Have a Doctor&apos;s Prescription?
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-600 mt-1.5 leading-relaxed">
+                  Upload a clear photo or PDF of your script. Our licensed pharmacists verify dosage &amp; availability before preparing your order.
+                </p>
               </div>
-              <div className="text-left">
-                <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider">100% Genuine</h4>
-                <p className="text-xs text-slate-500">Direct manufacturer sourcing</p>
-              </div>
-            </div>
 
-            <div className="flex items-center justify-center sm:justify-start gap-3 p-3.5 rounded-2xl bg-white border border-slate-200/80 shadow-soft">
-              <div className="w-10 h-10 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center text-lg font-bold">
-                <svg className="w-5 h-5 text-teal-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M12 2v20M2 12h20" />
-                </svg>
+              <div className="mt-5 flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => setIsUploadModalOpen(true)}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold shadow-soft transition-colors cursor-pointer"
+                >
+                  <span>Upload Prescription</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+                <a
+                  href="/customer/prescriptions"
+                  className="text-xs font-bold text-teal-800 hover:text-teal-950 underline underline-offset-4"
+                >
+                  Track Rx Status
+                </a>
               </div>
-              <div className="text-left">
-                <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider">Pharmacist Verified</h4>
-                <p className="text-xs text-slate-500">Every prescription double-checked</p>
-              </div>
-            </div>
+            </motion.div>
 
-            <div className="flex items-center justify-center sm:justify-start gap-3 p-3.5 rounded-2xl bg-white border border-slate-200/80 shadow-soft">
-              <div className="w-10 h-10 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center text-lg font-bold">
-                <svg className="w-5 h-5 text-teal-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                  <circle cx="12" cy="12" r="10" />
-                  <polyline points="12 6 12 12 16 14" />
-                </svg>
+            {/* Companion Card 2: Live Dispensary Availability & Quick Stats */}
+            <motion.div
+              whileHover={prefersReduced ? undefined : { y: -3 }}
+              transition={{ duration: 0.22 }}
+              className="rounded-3xl bg-white border border-slate-200/90 p-6 shadow-card flex flex-col justify-between"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-700">
+                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                    Live Dispensary Catalog
+                  </span>
+                  <h3 className="text-lg font-extrabold text-slate-900 mt-1">
+                    {inStockCount > 0 ? `${inStockCount} Medicines In Stock` : 'Genuine Pharmacy Stock'}
+                  </h3>
+                </div>
+                <div className="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center shrink-0">
+                  <Pill className="w-5 h-5" />
+                </div>
               </div>
-              <div className="text-left">
-                <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider">Express Pick-up</h4>
-                <p className="text-xs text-slate-500">Ready in 15 mins at dispensary counter</p>
+
+              <div className="grid grid-cols-2 gap-3 mt-4 pt-4 border-t border-slate-100 text-xs">
+                <div className="flex items-center gap-2 text-slate-600">
+                  <Clock className="w-4 h-4 text-teal-600 shrink-0" />
+                  <span>08:00 &ndash; 22:00 Daily</span>
+                </div>
+                <div className="flex items-center gap-2 text-slate-600">
+                  <Stethoscope className="w-4 h-4 text-teal-600 shrink-0" />
+                  <span>FEFO Verified Batches</span>
+                </div>
               </div>
-            </div>
+            </motion.div>
           </div>
-
         </div>
       </div>
     </section>
