@@ -44,9 +44,15 @@ run-local.bat
 *.key
 application-secrets.properties
 
-# Local scratch/session data
+# Local scratch/session data & logs
 scratch/
 uploads/
+logs/
+*.log
+
+# Dependencies
+node_modules/
+**/node_modules/
 
 # Archives
 *.zip
