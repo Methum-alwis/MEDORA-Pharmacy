@@ -163,7 +163,7 @@ export default function Prescriptions() {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search patient, doctor, or ID..."
-                className="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-teal-600"
+                className="w-full pl-8 pr-3 py-2 rounded-xl border border-[#E5ECF4] text-xs focus:outline-none focus:border-[#35ADFA]"
               />
             </div>
             {['', 'PENDING', 'VERIFIED', 'REJECTED'].map((st) => (
@@ -173,8 +173,8 @@ export default function Prescriptions() {
                 onClick={() => setStatusFilter(st)}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
                   statusFilter === st
-                    ? 'bg-teal-700 text-white border-teal-700'
-                    : 'bg-white text-slate-600 border-slate-200 hover:border-teal-300'
+                    ? 'bg-[#35ADFA] text-white border-[#35ADFA]'
+                    : 'bg-white text-slate-600 border-[#E5ECF4] hover:border-[#35ADFA] hover:text-[#1D96E8]'
                 }`}
               >
                 {st || 'All'}

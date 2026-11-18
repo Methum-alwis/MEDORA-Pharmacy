@@ -33,7 +33,7 @@ public class StockAlertEmailService {
     @Value("${app.mail.alerts.enabled:true}")
     private boolean alertsEnabled;
 
-    @Value("${app.mail.from:noreply@northstarpharmacy.local}")
+    @Value("${app.mail.from:noreply@medorapharmacy.local}")
     private String fromEmail;
 
     /**
@@ -69,7 +69,7 @@ public class StockAlertEmailService {
         boolean anySuccess = false;
         for (String recipient : recipientEmails) {
             try {
-                String sender = (fromEmail != null && !fromEmail.trim().isEmpty()) ? fromEmail.trim() : "noreply@northstarpharmacy.local";
+                String sender = (fromEmail != null && !fromEmail.trim().isEmpty()) ? fromEmail.trim() : "noreply@medorapharmacy.local";
                 SimpleMailMessage mailMessage = new SimpleMailMessage();
                 mailMessage.setFrom(sender);
                 mailMessage.setTo(recipient);

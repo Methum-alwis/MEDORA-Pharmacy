@@ -26,8 +26,8 @@ const WORKSPACE_MODULES = [
     to: '/orders',
     cta: 'Open Orders',
     icon: ShoppingCart,
-    accent: 'border-teal-200 hover:border-teal-400 bg-white',
-    iconBg: 'bg-teal-50 text-teal-700',
+    accent: 'border-[#E5ECF4] hover:border-[#35ADFA] bg-white',
+    iconBg: 'bg-[#E8F4FF] text-[#35ADFA]',
   },
   {
     num: 'MODULE 02',
@@ -36,8 +36,8 @@ const WORKSPACE_MODULES = [
     to: '/prescriptions',
     cta: 'Review Queue',
     icon: FileText,
-    accent: 'border-emerald-200 hover:border-emerald-400 bg-white',
-    iconBg: 'bg-emerald-50 text-emerald-700',
+    accent: 'border-[#E5ECF4] hover:border-[#35ADFA] bg-white',
+    iconBg: 'bg-[#E8F4FF] text-[#35ADFA]',
   },
   {
     num: 'MODULE 03',
@@ -46,8 +46,8 @@ const WORKSPACE_MODULES = [
     to: '/inventory',
     cta: 'Manage Stock',
     icon: Package,
-    accent: 'border-teal-200 hover:border-teal-400 bg-white',
-    iconBg: 'bg-teal-50 text-teal-700',
+    accent: 'border-[#E5ECF4] hover:border-[#35ADFA] bg-white',
+    iconBg: 'bg-[#E8F4FF] text-[#35ADFA]',
   },
   {
     num: 'MODULE 04',
@@ -56,8 +56,8 @@ const WORKSPACE_MODULES = [
     to: '/billing',
     cta: 'Open Billing',
     icon: CreditCard,
-    accent: 'border-emerald-200 hover:border-emerald-400 bg-white',
-    iconBg: 'bg-emerald-50 text-emerald-700',
+    accent: 'border-[#E5ECF4] hover:border-[#35ADFA] bg-white',
+    iconBg: 'bg-[#E8F4FF] text-[#35ADFA]',
   },
   {
     num: 'MODULE 05',
@@ -66,8 +66,8 @@ const WORKSPACE_MODULES = [
     to: '/reports',
     cta: 'View Analytics',
     icon: BarChart3,
-    accent: 'border-teal-200 hover:border-teal-400 bg-white',
-    iconBg: 'bg-teal-50 text-teal-700',
+    accent: 'border-[#E5ECF4] hover:border-[#35ADFA] bg-white',
+    iconBg: 'bg-[#E8F4FF] text-[#35ADFA]',
   },
   {
     num: 'MODULE 06',
@@ -76,8 +76,8 @@ const WORKSPACE_MODULES = [
     href: '/admin/users',
     cta: 'Open Directory',
     icon: Users,
-    accent: 'border-slate-200 hover:border-teal-400 bg-white',
-    iconBg: 'bg-slate-100 text-slate-700',
+    accent: 'border-[#E5ECF4] hover:border-[#35ADFA] bg-white',
+    iconBg: 'bg-[#F2F6FA] text-[#292B31]',
   },
 ]
 
@@ -98,7 +98,7 @@ function Dashboard() {
   }, [])
 
   return (
-    <Layout title="Executive Dashboard" kicker="NORTHSTAR COMMAND CENTER">
+    <Layout title="Executive Dashboard" kicker="MEDORA COMMAND CENTER">
       {authNotice && (
         <div className="mb-6 p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs sm:text-sm flex flex-wrap items-center justify-between gap-3">
           <span>
@@ -106,7 +106,7 @@ function Dashboard() {
           </span>
           <a
             href="/login"
-            className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold"
+            className="px-4 py-2 rounded-full bg-[#35ADFA] hover:bg-[#1D96E8] text-white text-xs font-bold transition-colors"
           >
             Sign In &rarr;
           </a>
@@ -116,12 +116,12 @@ function Dashboard() {
       {/* Live KPI Summary Row */}
       <StaggerGrid className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
         <StaggerItem>
-          <div className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-soft">
+          <div className="p-5 rounded-2xl bg-white border border-[#E5ECF4] hover:border-[#93D2FD] shadow-soft transition-colors">
             <div className="flex items-center justify-between mb-3">
               <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                 Today&apos;s Completed Revenue
               </span>
-              <div className="w-9 h-9 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center">
+              <div className="w-9 h-9 rounded-xl bg-[#E8F4FF] text-[#35ADFA] flex items-center justify-center">
                 <TrendingUp className="w-4 h-4" />
               </div>
             </div>
@@ -214,7 +214,7 @@ function Dashboard() {
                   {mod.desc}
                 </p>
               </div>
-              <div className="inline-flex items-center gap-1.5 text-xs font-bold text-teal-800">
+              <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1D96E8]">
                 <span>{mod.cta}</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </div>

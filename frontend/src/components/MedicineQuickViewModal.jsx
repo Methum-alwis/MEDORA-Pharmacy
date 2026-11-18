@@ -174,12 +174,12 @@ export default function MedicineQuickViewModal() {
                   type="button"
                   disabled={quickViewMedicine.stock <= 0}
                   onClick={handleAdd}
-                  className={`flex-1 sm:flex-none px-6 h-10 rounded-xl font-bold text-xs flex items-center justify-center gap-2 shadow-soft transition-colors cursor-pointer ${
+                  className={`flex-1 sm:flex-none px-6 h-10 rounded-full font-bold text-xs flex items-center justify-center gap-2 shadow-soft transition-colors cursor-pointer ${
                     justAdded
-                      ? 'bg-emerald-600 text-white'
+                      ? 'bg-emerald-500 text-white'
                       : quickViewMedicine.stock <= 0
                       ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
-                      : 'bg-teal-700 hover:bg-teal-800 text-white'
+                      : 'bg-[#35ADFA] hover:bg-[#1D96E8] text-white'
                   }`}
                 >
                   {justAdded ? (

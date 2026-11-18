@@ -3,9 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Live Stock Ledger | Northstar Pharmacy</title>
+    <title>Live Stock Ledger | MEDORA Pharmacy</title>
     <link rel="stylesheet" th:href="@{/css/app.css}">
-    <link rel="icon" type="image/png" th:href="@{/images/favicon.png}">
+    <link rel="icon" type="image/svg+xml" th:href="@{/images/medora-logo.svg}">
 </head>
 <body>
 <div class="app-container">
@@ -15,10 +15,66 @@
         <div th:replace="~{fragments :: topbar('Live Inventory')}"></div>
 
         <main class="content-body">
-            <div class="page-header">
-                <h1>Live Inventory & Threshold Signals</h1>
-                <p>Track real-time stock levels, threshold warnings, and replenishment requirements.</p>
+            <div class="erp-header-bar">
+                <div>
+                    <h1>Live Inventory &amp; Threshold Signals</h1>
+                    <p>Track real-time stock levels, batch expiry schedules, and replenishment requirements.</p>
+                </div>
+                <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+                    <button class="btn btn-secondary btn-sm" onclick="loadInventory()" style="border-radius: 10px;">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+                        Refresh Stock
+                    </button>
+                    <a sec:authorize="hasRole('PHARMACIST')" th:href="@{/medicines}" class="btn btn-primary btn-sm" style="border-radius: 10px;">
+                        + Add Medicine
+                    </a>
+                    <span sec:authorize="hasRole('ADMIN') and !hasRole('PHARMACIST')" class="badge badge-info" style="padding: 7px 14px; font-size: 12px;">Admin View-Only Mode</span>
+                </div>
             </div>
+
+            <!-- Live Inventory Health KPI Row -->
+            <section class="erp-kpi-row" style="grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));">
+                <div class="erp-kpi-card">
+                    <div class="erp-kpi-circle kpi-circle-blue">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path></svg>
+                    </div>
+                    <div class="erp-kpi-body">
+                        <span class="erp-kpi-label">Total Catalog SKUs</span>
+                        <strong class="erp-kpi-val" id="inv-kpi-total">0</strong>
+                        <span class="erp-kpi-trend trend-neutral">Tracked in MySQL</span>
+                    </div>
+                </div>
+                <div class="erp-kpi-card">
+                    <div class="erp-kpi-circle kpi-circle-green">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                    </div>
+                    <div class="erp-kpi-body">
+                        <span class="erp-kpi-label">Healthy Stock</span>
+                        <strong class="erp-kpi-val" id="inv-kpi-healthy" style="color: #10b981;">0</strong>
+                        <span class="erp-kpi-trend trend-up">Above reorder point</span>
+                    </div>
+                </div>
+                <div class="erp-kpi-card">
+                    <div class="erp-kpi-circle kpi-circle-amber">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+                    </div>
+                    <div class="erp-kpi-body">
+                        <span class="erp-kpi-label">Low Stock Alerts</span>
+                        <strong class="erp-kpi-val" id="inv-kpi-low" style="color: var(--warning);">0</strong>
+                        <span class="erp-kpi-trend trend-down">Needs reorder</span>
+                    </div>
+                </div>
+                <div class="erp-kpi-card">
+                    <div class="erp-kpi-circle kpi-circle-rose">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>
+                    </div>
+                    <div class="erp-kpi-body">
+                        <span class="erp-kpi-label">Out of Stock</span>
+                        <strong class="erp-kpi-val" id="inv-kpi-out" style="color: var(--danger);">0</strong>
+                        <span class="erp-kpi-trend trend-down">Zero units available</span>
+                    </div>
+                </div>
+            </section>
 
             <div id="toast" style="display: none;" class="alert-box"></div>
             <div id="inventory-error" class="error-state" hidden role="alert"></div>
@@ -37,7 +93,7 @@
             </div>
 
             <div class="card-panel">
-                <div style="display: flex; gap: 12px; margin-bottom: 24px; flex-wrap: wrap;">
+                <div style="display: flex; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; align-items: center;">
                     <div style="flex: 1; min-width: 240px; position: relative;">
                         <input id="search-input" class="input-control" placeholder="Search by medication name or SKU..." oninput="filterInventory()">
                     </div>
@@ -46,14 +102,12 @@
                             <option value="">All Categories</option>
                         </select>
                     </div>
-                    <button class="btn btn-secondary" onclick="loadInventory()">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
-                        Refresh Stock
-                    </button>
-                    <a sec:authorize="hasRole('PHARMACIST')" th:href="@{/medicines}" class="btn btn-primary">
-                        + Add Medicine
-                    </a>
-                    <span sec:authorize="hasRole('ADMIN') and !hasRole('PHARMACIST')" class="badge badge-info" style="align-self: center; padding: 8px 14px; font-size: 13px;">Admin View-Only Mode</span>
+                    <div class="filter-pills-row" role="tablist" aria-label="Stock status filter">
+                        <button type="button" class="filter-pill-btn active" data-inv-status="all" onclick="setInventoryStatusFilter('all')">All</button>
+                        <button type="button" class="filter-pill-btn" data-inv-status="healthy" onclick="setInventoryStatusFilter('healthy')">In Stock</button>
+                        <button type="button" class="filter-pill-btn" data-inv-status="low" onclick="setInventoryStatusFilter('low')">Low Stock</button>
+                        <button type="button" class="filter-pill-btn" data-inv-status="out" onclick="setInventoryStatusFilter('out')">Out of Stock</button>
+                    </div>
                 </div>
 
 
@@ -99,7 +153,7 @@
         <div id="view-content" style="display: none; padding: 4px 0;">
             <!-- Medicine Hero Card -->
             <div style="display: flex; gap: 20px; background: #f8fafc; border: 1px solid var(--border); border-radius: var(--radius-md); padding: 18px; margin-bottom: 20px; align-items: flex-start;">
-                <img id="view-med-photo" src="/images/medicines/generic-medicine.png" alt="Medicine photo" style="width: 80px; height: 80px; object-fit: cover; border-radius: var(--radius-sm); border: 1px solid var(--border); background: #ffffff; flex-shrink: 0;">
+                <img id="view-med-photo" src="/images/medicines/generic-medicine.png" alt="Medicine photo" onerror="this.onerror=null;this.src='/images/medicines/generic-medicine.png'" style="width: 80px; height: 80px; object-fit: contain; border-radius: var(--radius-sm); border: 1px solid var(--border); background: #ffffff; padding: 4px; flex-shrink: 0;">
                 <div style="flex: 1;">
                     <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap;">
                         <div>
@@ -365,7 +419,34 @@
         }
     }
 
+    let invStatusFilter = 'all';
+
+    function setInventoryStatusFilter(status) {
+        invStatusFilter = status;
+        showLowStockOnly = (status === 'low');
+        document.querySelectorAll('[data-inv-status]').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.invStatus === status);
+        });
+        const btn = document.getElementById('low-stock-filter-btn');
+        if (btn) btn.textContent = showLowStockOnly ? 'Show All Medicines' : 'Show Low-Stock Only';
+        filterInventory();
+    }
+
     function updateLowStockBanner() {
+        const activeMeds = allMedicines.filter(m => m.active !== false);
+        const outCount = activeMeds.filter(m => m.stockQuantity <= 0).length;
+        const lowOnlyCount = activeMeds.filter(m => m.stockQuantity > 0 && m.stockQuantity <= m.minimumStock).length;
+        const healthyCount = activeMeds.filter(m => m.stockQuantity > m.minimumStock).length;
+
+        const elTotal = document.getElementById('inv-kpi-total');
+        const elHealthy = document.getElementById('inv-kpi-healthy');
+        const elLow = document.getElementById('inv-kpi-low');
+        const elOut = document.getElementById('inv-kpi-out');
+        if (elTotal) elTotal.textContent = activeMeds.length;
+        if (elHealthy) elHealthy.textContent = healthyCount;
+        if (elLow) elLow.textContent = lowOnlyCount;
+        if (elOut) elOut.textContent = outCount;
+
         const banner = document.getElementById('low-stock-alert-banner');
         const text = document.getElementById('low-stock-alert-text');
         if (!banner || !text) return;
@@ -378,6 +459,13 @@
             banner.style.display = 'none';
         }
     }
+
+    // Pre-fill search input from ?q= URL parameter (topbar global search)
+    (function applyUrlSearch() {
+        const qParam = new URLSearchParams(window.location.search).get('q');
+        const input = document.getElementById('search-input');
+        if (qParam && input) input.value = qParam;
+    })();
 
     function toggleLowStockFilter() {
         showLowStockOnly = !showLowStockOnly;
@@ -432,13 +520,21 @@
             return `
                 <tr style="${!m.active ? 'opacity: 0.65;' : ''}">
                     <td>
-                        <strong style="color: var(--text-main); font-weight: 600; font-size: 15px;">${m.name}</strong>
-                        ${!m.active ? '<span class="badge badge-danger" style="margin-left: 6px; font-size: 10px;">DEACTIVATED</span>' : ''}
-                        <div style="font-size: 12px; color: var(--text-muted);">${m.category ? m.category.name : 'Uncategorized'} &bull; Rs. ${Number(m.unitPrice).toFixed(2)} / unit</div>
+                        <div style="display: flex; align-items: center; gap: 12px;">
+                            <img src="${m.imageUrl || '/images/medicines/generic-medicine.png'}" alt="" onerror="this.onerror=null;this.src='/images/medicines/generic-medicine.png'" style="width: 42px; height: 42px; border-radius: 10px; object-fit: contain; background: #f5faff; border: 1px solid var(--border); padding: 3px; flex-shrink: 0;">
+                            <div>
+                                <strong style="color: var(--text-main); font-weight: 700; font-size: 14.5px;">${m.name}</strong>
+                                ${!m.active ? '<span class="badge badge-danger" style="margin-left: 6px; font-size: 10px;">DEACTIVATED</span>' : ''}
+                                <div style="font-size: 12px; color: var(--text-muted);">${m.category ? m.category.name : 'Uncategorized'} &bull; Rs. ${Number(m.unitPrice).toFixed(2)} / unit</div>
+                            </div>
+                        </div>
                     </td>
                     <td><span style="font-family: var(--font-mono); font-size: 13px; color: var(--text-muted);">${m.sku}</span></td>
                     <td>
                         <span style="font-size: 16px; font-weight: 700; color: ${qtyColor};">${m.stockQuantity}</span>
+                        <div class="stock-bar-track">
+                            <div class="stock-bar-fill" style="width: ${Math.min(100, Math.round((m.stockQuantity / Math.max(1, (m.minimumStock || 10) * 3)) * 100))}%; background: ${isOutOfStock ? '#ef4444' : (isLow ? '#f59e0b' : '#22c55e')};"></div>
+                        </div>
                     </td>
                     <td>${m.minimumStock} units</td>
                     <td>
@@ -468,8 +564,12 @@
                 (m.sku && m.sku.toLowerCase().includes(q))
             );
         }
-        if (showLowStockOnly) {
-            filtered = filtered.filter(m => m.stockQuantity <= m.minimumStock);
+        if (showLowStockOnly || invStatusFilter === 'low') {
+            filtered = filtered.filter(m => m.stockQuantity > 0 && m.stockQuantity <= m.minimumStock);
+        } else if (invStatusFilter === 'out') {
+            filtered = filtered.filter(m => m.stockQuantity <= 0);
+        } else if (invStatusFilter === 'healthy') {
+            filtered = filtered.filter(m => m.active !== false && m.stockQuantity > m.minimumStock);
         }
         renderInventory(filtered);
     }

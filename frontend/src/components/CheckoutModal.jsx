@@ -20,7 +20,7 @@ export default function CheckoutModal() {
   const [customerName, setCustomerName] = useState('Kasun Fernando');
   const [customerPhone, setCustomerPhone] = useState('077 123 4567');
   const [customerEmail, setCustomerEmail] = useState('kasun@example.com');
-  const [pickupCounter, setPickupCounter] = useState('Northstar Main Dispensary (Counter #1)');
+  const [pickupCounter, setPickupCounter] = useState('MEDORA Main Dispensary (Counter #1)');
   const [paymentMethod, setPaymentMethod] = useState('CASH_PICKUP'); // 'CASH_PICKUP' or 'CARD'
   
   // Card details
@@ -249,15 +249,15 @@ export default function CheckoutModal() {
                   onChange={(e) => setPickupCounter(e.target.value)}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 font-medium text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-teal-500 cursor-pointer"
                 >
-                  <option value="Northstar Main Dispensary (Counter #1)">
-                    Northstar Main Dispensary (Counter #1 &ndash; Express Pick-up)
+                  <option value="MEDORA Main Dispensary (Counter #1)">
+                    MEDORA Main Dispensary (Counter #1 &ndash; Express Pick-up)
                   </option>
-                  <option value="Northstar Main Dispensary (Counter #2)">
-                    Northstar Main Dispensary (Counter #2 &ndash; Pharmacist Consultation)
+                  <option value="MEDORA Main Dispensary (Counter #2)">
+                    MEDORA Main Dispensary (Counter #2 &ndash; Pharmacist Consultation)
                   </option>
                 </select>
                 <p className="text-[11px] text-slate-400 mt-1">
-                  Dispensary Address: Northstar Pharmacy, Galle Road, Colombo 03 (Open 7:00 AM &ndash; 10:00 PM)
+                  Dispensary Address: MEDORA Pharmacy, Galle Road, Colombo 03 (Open 7:00 AM &ndash; 10:00 PM)
                 </p>
               </div>
             </div>
@@ -444,7 +444,7 @@ export default function CheckoutModal() {
             </h3>
 
             <p className="text-xs text-slate-500 mb-4">
-              Your medication order has been received by Northstar Pharmacy and is being prepared for express counter collection.
+              Your medication order has been received by MEDORA Pharmacy and is being prepared for express counter collection.
             </p>
 
             {/* Itemized Readable Invoice / Receipt Summary Card */}

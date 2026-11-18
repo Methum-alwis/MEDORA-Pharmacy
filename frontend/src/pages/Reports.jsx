@@ -144,7 +144,7 @@ export default function Reports() {
     const encodedUri = encodeURI(csvContent)
     const link = document.createElement('a')
     link.setAttribute('href', encodedUri)
-    link.setAttribute('download', `Northstar_Sales_Report_${fromDate}_to_${toDate}.csv`)
+    link.setAttribute('download', `MEDORA_Sales_Report_${fromDate}_to_${toDate}.csv`)
     document.body.appendChild(link)
     link.click()
     document.body.removeChild(link)
@@ -169,12 +169,12 @@ export default function Reports() {
             <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
               Reporting Cycle:
             </span>
-            <div className="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200 text-xs font-bold">
+            <div className="inline-flex rounded-xl bg-[#F2F9FF] p-1 border border-[#D4EBFF] text-xs font-bold">
               <button
                 type="button"
                 onClick={() => selectPreset('today')}
                 className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
-                  period === 'today' ? 'bg-white text-teal-800 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                  period === 'today' ? 'bg-[#35ADFA] text-white shadow-2xs' : 'text-slate-600 hover:text-[#1D96E8]'
                 }`}
               >
                 Today
@@ -183,7 +183,7 @@ export default function Reports() {
                 type="button"
                 onClick={() => selectPreset('week')}
                 className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
-                  period === 'week' ? 'bg-white text-teal-800 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                  period === 'week' ? 'bg-[#35ADFA] text-white shadow-2xs' : 'text-slate-600 hover:text-[#1D96E8]'
                 }`}
               >
                 Last 7 Days
@@ -192,7 +192,7 @@ export default function Reports() {
                 type="button"
                 onClick={() => selectPreset('month')}
                 className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
-                  period === 'month' ? 'bg-white text-teal-800 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                  period === 'month' ? 'bg-[#35ADFA] text-white shadow-2xs' : 'text-slate-600 hover:text-[#1D96E8]'
                 }`}
               >
                 Month to Date
@@ -212,7 +212,7 @@ export default function Reports() {
                   setPeriod('custom')
                   setFromDate(e.target.value)
                 }}
-                className="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs bg-slate-50 focus:outline-hidden focus:ring-2 focus:ring-teal-500"
+                className="px-2.5 py-1.5 rounded-xl border border-[#E5ECF4] text-xs bg-[#F5FAFF] focus:outline-hidden focus:ring-2 focus:ring-[#35ADFA]"
               />
             </div>
 
@@ -226,16 +226,16 @@ export default function Reports() {
                   setPeriod('custom')
                   setToDate(e.target.value)
                 }}
-                className="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs bg-slate-50 focus:outline-hidden focus:ring-2 focus:ring-teal-500"
+                className="px-2.5 py-1.5 rounded-xl border border-[#E5ECF4] text-xs bg-[#F5FAFF] focus:outline-hidden focus:ring-2 focus:ring-[#35ADFA]"
               />
             </div>
 
             <button
               type="button"
               onClick={handleExportCSV}
-              className="px-4 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs border border-slate-200 shadow-2xs transition-colors cursor-pointer flex items-center gap-1.5"
+              className="px-4 py-1.5 rounded-full bg-[#F2F9FF] hover:bg-[#E8F4FF] text-[#292B31] font-bold text-xs border border-[#D4EBFF] shadow-2xs transition-colors cursor-pointer flex items-center gap-1.5"
             >
-              <svg className="w-3.5 h-3.5 text-slate-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+              <svg className="w-3.5 h-3.5 text-[#35ADFA]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                 <polyline points="7 10 12 15 17 10" />
                 <line x1="12" y1="15" x2="12" y2="3" />
@@ -246,7 +246,7 @@ export default function Reports() {
             <button
               type="button"
               onClick={() => window.print()}
-              className="px-4 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs shadow-soft transition-colors cursor-pointer flex items-center gap-1.5"
+              className="px-4 py-1.5 rounded-full bg-[#35ADFA] hover:bg-[#1D96E8] text-white font-bold text-xs shadow-soft transition-colors cursor-pointer flex items-center gap-1.5"
             >
               <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <polyline points="6 9 6 2 18 2 18 9" />
@@ -261,11 +261,11 @@ export default function Reports() {
 
       {/* KPI Cards Grid */}
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-7">
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-card">
+        <div className="bg-white p-5 rounded-2xl border border-[#E5ECF4] shadow-card">
           <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
             Total Collected Revenue
           </span>
-          <h2 className="text-2xl font-black text-teal-800">
+          <h2 className="text-2xl font-black text-[#1D96E8]">
             {fmtLKR(report?.collected || stats?.todayRevenue || 0)}
           </h2>
           <p className="text-xs text-slate-500 mt-1">
@@ -313,28 +313,28 @@ export default function Reports() {
       </section>
 
       {/* Accounting Compliance Definition Banner */}
-      <div className="p-3.5 mb-7 rounded-2xl bg-teal-50/70 border border-teal-200/80 text-xs text-slate-700 flex items-start gap-2.5">
-        <span className="w-5 h-5 rounded-full bg-teal-700 text-white flex items-center justify-center font-bold text-[11px] shrink-0 mt-0.5">&#8505;</span>
+      <div className="p-3.5 mb-7 rounded-2xl bg-[#E8F4FF] border border-[#BAE6FD] text-xs text-[#164E78] flex items-start gap-2.5">
+        <span className="w-5 h-5 rounded-full bg-[#35ADFA] text-white flex items-center justify-center font-bold text-[11px] shrink-0 mt-0.5">&#8505;</span>
         <p className="leading-relaxed">
-          <strong>Revenue &amp; Sales Accounting Definition:</strong> The teal sales-count chart tallies completed transactions with status <em>PAID</em> or <em>PARTIALLY_PAID</em>. The blue revenue chart displays actual net funds received in LKR. Any orders that were cancelled or voided are strictly excluded from collected revenue totals in compliance with pharmacy audit standards.
+          <strong>Revenue &amp; Sales Accounting Definition:</strong> The sky-blue sales-count chart tallies completed transactions with status <em>PAID</em> or <em>PARTIALLY_PAID</em>. The revenue chart displays actual net funds received in LKR. Any orders that were cancelled or voided are strictly excluded from collected revenue totals in compliance with pharmacy audit standards.
         </p>
       </div>
 
       {/* DUAL SIDE-BY-SIDE CHARTS (Desktop: 2 columns, Mobile: 1 column stacked) */}
       <section className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
         
-        {/* CHART 1: TEAL SALES-COUNT CHART */}
-        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-card flex flex-col justify-between">
+        {/* CHART 1: SKY SALES-COUNT CHART */}
+        <div className="bg-white p-6 rounded-2xl border border-[#E5ECF4] shadow-card flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-2">
               <div className="flex items-center gap-2">
-                <span className="w-3 h-3 rounded-full bg-teal-600"></span>
+                <span className="w-3 h-3 rounded-full bg-[#35ADFA]"></span>
                 <h3 className="font-extrabold text-base text-slate-900">
                   Sales &amp; Transaction Count
                 </h3>
               </div>
-              <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-teal-50 text-teal-800 border border-teal-200">
-                Teal Series (Transactions)
+              <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-[#E8F4FF] text-[#1D96E8] border border-[#BAE6FD]">
+                Sky Series (Transactions)
               </span>
             </div>
             <p className="text-xs text-slate-500 mb-6">
@@ -355,13 +355,13 @@ export default function Reports() {
                   </div>
 
                   {/* Value label above bar */}
-                  <span className="text-[10px] font-bold text-teal-900 mb-1">
+                  <span className="text-[10px] font-bold text-[#1D96E8] mb-1">
                     {d.count > 0 ? d.count : ''}
                   </span>
 
-                  {/* Teal Bar */}
+                  {/* Sky Blue Bar */}
                   <div
-                    className="w-full max-w-[36px] rounded-t-lg bg-gradient-to-t from-teal-800 via-teal-700 to-teal-500 hover:from-teal-900 hover:to-teal-600 transition-all shadow-xs"
+                    className="w-full max-w-[36px] rounded-t-lg bg-gradient-to-t from-[#1D96E8] via-[#35ADFA] to-[#7FD2DB] hover:from-[#107AC8] hover:to-[#35ADFA] transition-all shadow-xs"
                     style={{ height: `${heightPct}%` }}
                   />
 
@@ -457,7 +457,7 @@ export default function Reports() {
               placeholder="Search invoice #, customer..."
               value={searchFilter}
               onChange={(e) => setSearchFilter(e.target.value)}
-              className="px-3 py-1.5 rounded-xl border border-slate-200 text-xs bg-slate-50 focus:outline-hidden focus:ring-2 focus:ring-teal-500"
+              className="px-3 py-1.5 rounded-xl border border-[#E5ECF4] text-xs bg-[#F5FAFF] focus:outline-hidden focus:ring-2 focus:ring-[#35ADFA]"
             />
 
             <select
@@ -494,7 +494,7 @@ export default function Reports() {
               {filteredInvoices.length > 0 ? (
                 filteredInvoices.map((inv) => (
                   <tr key={inv.id} className="hover:bg-slate-50/80 transition-colors">
-                    <td className="p-3 font-mono font-bold text-teal-800">
+                    <td className="p-3 font-mono font-bold text-[#1D96E8]">
                       {inv.invoiceNumber || `INV-${inv.id}`}
                     </td>
                     <td className="p-3 font-mono text-slate-600">

@@ -1,5 +1,5 @@
 /**
- * Northstar Pharmacy Management System — UI Motion & Micro-interactions
+ * MEDORA Pharmacy Management System — UI Motion & Micro-interactions
  * Professional, performant, accessible animation layer.
  */
 (function () {

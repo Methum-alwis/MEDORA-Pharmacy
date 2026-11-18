@@ -23,8 +23,8 @@
     max-width: 380px;
     height: 220px;
     border-radius: 16px;
-    background: linear-gradient(135deg, #0d9488 0%, #0f766e 50%, #115e59 100%);
-    box-shadow: 0 12px 30px rgba(13, 148, 136, 0.35);
+    background: linear-gradient(135deg, #35adfa 0%, #1d96e8 55%, #107ac8 100%);
+    box-shadow: 0 12px 30px rgba(53, 173, 250, 0.35);
     padding: 24px;
     color: #ffffff;
     display: flex;
@@ -37,7 +37,7 @@
 
 .visual-card:hover {
     transform: translateY(-4px);
-    box-shadow: 0 16px 36px rgba(13, 148, 136, 0.45);
+    box-shadow: 0 16px 36px rgba(53, 173, 250, 0.45);
 }
 
 .visual-card::before {
@@ -168,14 +168,14 @@
 }
 
 .saved-card-item:hover {
-    border-color: #0d9488;
-    box-shadow: 0 4px 12px rgba(13, 148, 136, 0.1);
+    border-color: #35adfa;
+    box-shadow: 0 4px 12px rgba(53, 173, 250, 0.14);
 }
 
 .saved-card-item.selected {
-    border-color: #0d9488;
-    background: #f0fdf4;
-    box-shadow: 0 0 0 1px #0d9488;
+    border-color: #35adfa;
+    background: #e8f4ff;
+    box-shadow: 0 0 0 1px #35adfa;
 }
 
 .saved-card-header {
@@ -188,9 +188,9 @@
 .saved-card-brand-tag {
     font-size: 12px;
     font-weight: 800;
-    color: #0f766e;
+    color: #1d96e8;
     text-transform: uppercase;
-    background: #ccfbf1;
+    background: #e8f4ff;
     padding: 2px 8px;
     border-radius: 4px;
 }
@@ -242,7 +242,7 @@
     padding-top: 12px;
     font-size: 18px;
     font-weight: 800;
-    color: #0f766e;
+    color: #1d96e8;
 }
 
 .payment-tab-group {
@@ -263,7 +263,7 @@
 }
 
 .payment-tab.active {
-    border-color: #0d9488;
-    background: #f0fdf4;
-    color: #0f766e;
+    border-color: #35adfa;
+    background: #e8f4ff;
+    color: #1d96e8;
 }

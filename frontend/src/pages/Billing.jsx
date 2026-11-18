@@ -358,11 +358,11 @@ export default function Billing() {
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
                   <label style={{ fontSize: '12px', fontWeight: '600', color: '#475569' }}>Cash Tendered / Amount Received</label>
                   <div style={{ display: 'flex', gap: '4px' }}>
-                    <button type="button" onClick={() => handleTenderQuick('exact')} style={{ background: '#f0fdfa', border: '1px solid #99f6e4', color: '#0f766e', padding: '2px 6px', borderRadius: '4px', fontSize: '11px', fontWeight: '700', cursor: 'pointer' }}>Exact</button>
-                    <button type="button" onClick={() => handleTenderQuick(10)} style={{ background: '#f0fdfa', border: '1px solid #99f6e4', color: '#0f766e', padding: '2px 6px', borderRadius: '4px', fontSize: '11px', fontWeight: '700', cursor: 'pointer' }}>$10</button>
-                    <button type="button" onClick={() => handleTenderQuick(20)} style={{ background: '#f0fdfa', border: '1px solid #99f6e4', color: '#0f766e', padding: '2px 6px', borderRadius: '4px', fontSize: '11px', fontWeight: '700', cursor: 'pointer' }}>$20</button>
-                    <button type="button" onClick={() => handleTenderQuick(50)} style={{ background: '#f0fdfa', border: '1px solid #99f6e4', color: '#0f766e', padding: '2px 6px', borderRadius: '4px', fontSize: '11px', fontWeight: '700', cursor: 'pointer' }}>$50</button>
-                    <button type="button" onClick={() => handleTenderQuick(100)} style={{ background: '#f0fdfa', border: '1px solid #99f6e4', color: '#0f766e', padding: '2px 6px', borderRadius: '4px', fontSize: '11px', fontWeight: '700', cursor: 'pointer' }}>$100</button>
+                    <button type="button" onClick={() => handleTenderQuick('exact')} style={{ background: '#E8F4FF', border: '1px solid #93D2FD', color: '#1D96E8', padding: '2px 6px', borderRadius: '4px', fontSize: '11px', fontWeight: '700', cursor: 'pointer' }}>Exact</button>
+                    <button type="button" onClick={() => handleTenderQuick(10)} style={{ background: '#E8F4FF', border: '1px solid #93D2FD', color: '#1D96E8', padding: '2px 6px', borderRadius: '4px', fontSize: '11px', fontWeight: '700', cursor: 'pointer' }}>$10</button>
+                    <button type="button" onClick={() => handleTenderQuick(20)} style={{ background: '#E8F4FF', border: '1px solid #93D2FD', color: '#1D96E8', padding: '2px 6px', borderRadius: '4px', fontSize: '11px', fontWeight: '700', cursor: 'pointer' }}>$20</button>
+                    <button type="button" onClick={() => handleTenderQuick(50)} style={{ background: '#E8F4FF', border: '1px solid #93D2FD', color: '#1D96E8', padding: '2px 6px', borderRadius: '4px', fontSize: '11px', fontWeight: '700', cursor: 'pointer' }}>$50</button>
+                    <button type="button" onClick={() => handleTenderQuick(100)} style={{ background: '#E8F4FF', border: '1px solid #93D2FD', color: '#1D96E8', padding: '2px 6px', borderRadius: '4px', fontSize: '11px', fontWeight: '700', cursor: 'pointer' }}>$100</button>
                   </div>
                 </div>
                 <input

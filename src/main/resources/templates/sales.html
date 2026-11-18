@@ -3,9 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Completed Sales Records | Northstar Pharmacy</title>
+    <title>Completed Sales Records | MEDORA Pharmacy</title>
     <link rel="stylesheet" th:href="@{/css/app.css}">
-    <link rel="icon" type="image/png" th:href="@{/images/favicon.png}">
+    <link rel="icon" type="image/svg+xml" th:href="@{/images/medora-logo.svg}">
     <style>
         .filter-panel {
             background: var(--bg-card);
@@ -136,46 +136,76 @@
         <div th:replace="~{fragments :: topbar('Completed Sales')}"></div>
 
         <main class="content-body">
-        <header class="page-header" style="margin-bottom: 20px;">
+        <header class="erp-header-bar">
             <div>
-                <h1 style="font-size: 24px; font-weight: 800; color: var(--text-main); margin: 0;">Completed Sales Records</h1>
-                <p style="color: var(--text-muted); font-size: 14px; margin: 4px 0 0 0;">
-                    Search, filter, and audit all completed sales transactions from MySQL database.
-                </p>
+                <h1>Completed Sales Records</h1>
+                <p>Search, filter, and audit all completed sales transactions from the MySQL ledger.</p>
             </div>
             <div style="display: flex; gap: 10px;">
-                <button type="button" class="btn btn-secondary" onclick="exportSalesToCsv()" style="display: inline-flex; align-items: center; gap: 6px;">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="exportSalesToCsv()" style="border-radius: 10px;">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
                     Export CSV
                 </button>
-                <button type="button" class="btn btn-primary" onclick="window.print()" style="display: inline-flex; align-items: center; gap: 6px;">
+                <button type="button" class="btn btn-primary btn-sm" onclick="window.print()" style="border-radius: 10px;">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
                     Print Report
                 </button>
             </div>
         </header>
 
-        <!-- KPI Metrics Summary -->
-        <div class="kpi-grid">
-            <div class="kpi-card">
-                <span class="kpi-title">Total Revenue</span>
-                <span class="kpi-value" id="kpi-total-revenue">Rs. 0.00</span>
-                <span class="kpi-sub" id="kpi-total-count">0 Completed Transactions</span>
+        <!-- KPI Metrics Summary (Executive ERP Style) -->
+        <div class="erp-kpi-row" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));">
+            <div class="erp-kpi-card">
+                <div class="erp-kpi-circle kpi-circle-blue">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+                </div>
+                <div class="erp-kpi-body">
+                    <span class="erp-kpi-label">Total Revenue</span>
+                    <strong class="erp-kpi-val" id="kpi-total-revenue">Rs. 0.00</strong>
+                    <span class="erp-kpi-trend trend-up" id="kpi-total-count">0 Completed Transactions</span>
+                </div>
             </div>
-            <div class="kpi-card">
-                <span class="kpi-title">Cash Payments</span>
-                <span class="kpi-value" style="color: #059669;" id="kpi-cash-revenue">Rs. 0.00</span>
-                <span class="kpi-sub" id="kpi-cash-count">0 Sales</span>
+            <div class="erp-kpi-card">
+                <div class="erp-kpi-circle kpi-circle-green">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"></rect><circle cx="12" cy="12" r="2"></circle></svg>
+                </div>
+                <div class="erp-kpi-body">
+                    <span class="erp-kpi-label">Cash Payments</span>
+                    <strong class="erp-kpi-val" style="color: #059669;" id="kpi-cash-revenue">Rs. 0.00</strong>
+                    <span class="erp-kpi-trend trend-up" id="kpi-cash-count">0 Sales</span>
+                </div>
             </div>
-            <div class="kpi-card">
-                <span class="kpi-title">Card Payments</span>
-                <span class="kpi-value" style="color: #2563eb;" id="kpi-card-revenue">Rs. 0.00</span>
-                <span class="kpi-sub" id="kpi-card-count">0 Sales (Encrypted/Masked)</span>
+            <div class="erp-kpi-card">
+                <div class="erp-kpi-circle kpi-circle-purple">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect><line x1="1" y1="10" x2="23" y2="10"></line></svg>
+                </div>
+                <div class="erp-kpi-body">
+                    <span class="erp-kpi-label">Card Payments</span>
+                    <strong class="erp-kpi-val" style="color: #2563eb;" id="kpi-card-revenue">Rs. 0.00</strong>
+                    <span class="erp-kpi-trend trend-neutral" id="kpi-card-count">0 Sales (Encrypted/Masked)</span>
+                </div>
             </div>
-            <div class="kpi-card">
-                <span class="kpi-title">Average Ticket</span>
-                <span class="kpi-value" id="kpi-avg-ticket">Rs. 0.00</span>
-                <span class="kpi-sub">Per Transaction</span>
+            <div class="erp-kpi-card">
+                <div class="erp-kpi-circle kpi-circle-amber">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline><polyline points="17 6 23 6 23 12"></polyline></svg>
+                </div>
+                <div class="erp-kpi-body">
+                    <span class="erp-kpi-label">Average Ticket</span>
+                    <strong class="erp-kpi-val" id="kpi-avg-ticket">Rs. 0.00</strong>
+                    <span class="erp-kpi-trend trend-neutral">Per Transaction</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Payment Channel Mix Visual Bar -->
+        <div class="card-panel" style="padding: 16px 20px; margin-bottom: 18px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 12px; font-weight: 700;">
+                <span style="color: var(--text-main);">Payment Channel Split (Cash vs Card)</span>
+                <span style="color: var(--text-muted);" id="sales-split-label">Cash 0% &middot; Card 0%</span>
+            </div>
+            <div style="height: 10px; border-radius: 9999px; background: #e8f1fa; overflow: hidden; display: flex;">
+                <div id="sales-split-cash" style="width: 50%; background: linear-gradient(90deg, #10b981, #34d399); transition: width 0.35s ease;"></div>
+                <div id="sales-split-card" style="width: 50%; background: linear-gradient(90deg, #35adfa, #2563eb); transition: width 0.35s ease;"></div>
             </div>
         </div>
 
@@ -375,6 +405,16 @@
         document.getElementById('kpi-card-revenue').textContent = fmt(cardRevenue);
         document.getElementById('kpi-card-count').textContent = cardCount + ' Sales (Encrypted/Masked)';
         document.getElementById('kpi-avg-ticket').textContent = sales.length > 0 ? fmt(totalRevenue / sales.length) : 'Rs. 0.00';
+
+        const mixTotal = cashRevenue + cardRevenue;
+        const cashPct = mixTotal > 0 ? Math.round((cashRevenue / mixTotal) * 100) : 0;
+        const cardPct = mixTotal > 0 ? (100 - cashPct) : 0;
+        const cashBar = document.getElementById('sales-split-cash');
+        const cardBar = document.getElementById('sales-split-card');
+        const splitLbl = document.getElementById('sales-split-label');
+        if (cashBar) cashBar.style.width = (mixTotal > 0 ? cashPct : 0) + '%';
+        if (cardBar) cardBar.style.width = (mixTotal > 0 ? cardPct : 0) + '%';
+        if (splitLbl) splitLbl.textContent = `Cash ${cashPct}% · Card ${cardPct}%`;
     }
 
     function resetFilters() {

@@ -108,6 +108,8 @@ public class SecurityConfig {
                     AntPathRequestMatcher.antMatcher("/shop"),
                     AntPathRequestMatcher.antMatcher("/shop/**"),
                     AntPathRequestMatcher.antMatcher("/medicine/**"),
+                    AntPathRequestMatcher.antMatcher("/blog"),
+                    AntPathRequestMatcher.antMatcher("/contact"),
                     AntPathRequestMatcher.antMatcher("/api/health"),
                     AntPathRequestMatcher.antMatcher("/api/payment/**"),
                     AntPathRequestMatcher.antMatcher("/api/payments/**"),

@@ -3,8 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pharmacist Prescriptions | Northstar Pharmacy</title>
+    <title>Pharmacist Prescriptions | MEDORA Pharmacy</title>
     <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="icon" type="image/svg+xml" th:href="@{/images/medora-logo.svg}">
 </head>
 <body>
 <div class="app-container">
@@ -12,9 +13,11 @@
     <div class="main-wrapper">
         <div th:replace="~{fragments :: topbar('Prescription Verification')}"></div>
         <main class="content-body">
-            <div class="page-header">
-                <h1>Customer Prescriptions</h1>
-                <p>Verify doctor prescriptions, select matching medicines and quantities from inventory, and confirm customer orders.</p>
+            <div class="erp-header-bar">
+                <div>
+                    <h1>Customer Prescriptions</h1>
+                    <p>Verify doctor prescriptions, select matching medicines and quantities from inventory, and confirm customer orders.</p>
+                </div>
             </div>
             
             <div class="card-panel">
@@ -27,17 +30,18 @@
 
                 <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 18px;">
                     <input id="prescriptionSearch" class="input-control" placeholder="Search RX ID, patient name, username, or email..." style="flex: 1; min-width: 240px;">
-                    <select id="statusFilter" class="select-control" style="min-width: 140px;">
+                    <select id="statusFilter" class="select-control" style="min-width: 140px; width: auto;" onchange="loadPrescriptions()">
                         <option value="">All Statuses</option>
                         <option value="PENDING" selected>Pending</option>
                         <option value="VERIFIED">Verified</option>
                         <option value="REJECTED">Rejected</option>
                     </select>
-                    <input id="prescriptionFromDate" class="input-control" type="date" aria-label="From Date">
-                    <input id="prescriptionToDate" class="input-control" type="date" aria-label="To Date">
-                    <button type="button" class="btn btn-secondary" onclick="loadPrescriptions()">Search</button>
+                    <input id="prescriptionFromDate" class="input-control" type="date" aria-label="From Date" style="width: auto;">
+                    <input id="prescriptionToDate" class="input-control" type="date" aria-label="To Date" style="width: auto;">
+                    <button type="button" class="btn btn-primary btn-sm" onclick="loadPrescriptions()">Search</button>
                 </div>
                 
+                <div class="table-responsive">
                 <table class="data-table">
                     <thead>
                         <tr>
@@ -52,6 +56,7 @@
                         <tr><td colspan="5" style="text-align: center;">Loading prescriptions...</td></tr>
                     </tbody>
                 </table>
+                </div>
             </div>
 
             <!-- Prescription View & Verification Modal -->

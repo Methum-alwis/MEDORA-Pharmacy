@@ -106,7 +106,7 @@ export default function MedicineCatalog() {
                 </h2>
               </div>
               <span className="text-xs font-semibold text-slate-500 hidden sm:inline">
-                Live stock synced directly with Northstar Inventory
+                Live stock synced directly with MEDORA Inventory
               </span>
             </div>
 

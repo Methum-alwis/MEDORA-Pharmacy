@@ -5,19 +5,33 @@ import { normalizeMedicine } from '../utils/catalogHelpers';
 
 const CartContext = createContext(null);
 const CART_STORAGE_KEY = 'northstar_cart_v2';
+const WISHLIST_STORAGE_KEY = 'northstar_wishlist_v2';
 const RX_STORAGE_KEY = 'northstar_rx_uploads_v2';
 
 export function CartProvider({ children }) {
-  // Real catalog loaded from Spring Boot backend (/api/inventory & /api/inventory/categories)
   const [medicines, setMedicines] = useState([]);
   const [categories, setCategories] = useState([]);
   const [catalogLoading, setCatalogLoading] = useState(true);
   const [catalogError, setCatalogError] = useState('');
 
-  // Persisted cart state
+  // Persisted Cart
   const [cartItems, setCartItems] = useState(() => {
     try {
       const saved = localStorage.getItem(CART_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return [];
+  });
+
+  // Persisted Wishlist (array of medicine IDs)
+  const [wishlistIds, setWishlistIds] = useState(() => {
+    try {
+      const saved = localStorage.getItem(WISHLIST_STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) return parsed;
@@ -35,16 +49,17 @@ export function CartProvider({ children }) {
   const [priceRange, setPriceRange] = useState('all'); // 'all', 'under-300', '300-600', 'above-600'
   const [sortBy, setSortBy] = useState('name_asc');
 
-  // Modal & Drawer visibility
+  // Modals & Drawers
   const [isCartDrawerOpen, setIsCartDrawerOpen] = useState(false);
+  const [isWishlistDrawerOpen, setIsWishlistDrawerOpen] = useState(false);
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const [isCheckoutModalOpen, setIsCheckoutModalOpen] = useState(false);
   const [quickViewMedicine, setQuickViewMedicine] = useState(null);
 
-  // Active notifications / toast
+  // Toast
   const [toastMessage, setToastMessage] = useState(null);
 
-  // Uploaded prescriptions store (only VERIFIED / VERIFIED_READY can satisfy Rx checkout)
+  // Uploaded prescriptions
   const [uploadedPrescriptions, setUploadedPrescriptions] = useState(() => {
     try {
       const saved = localStorage.getItem(RX_STORAGE_KEY);
@@ -58,7 +73,6 @@ export function CartProvider({ children }) {
     return [];
   });
 
-  // Completed order for receipt modal
   const [lastOrder, setLastOrder] = useState(null);
 
   const loadCatalog = useCallback(async () => {
@@ -100,7 +114,6 @@ export function CartProvider({ children }) {
       setMedicines(normalizedMeds);
       setCategories(normalizedCats);
     } catch {
-      // Graceful fallback only if API is unreachable during static preview
       const fallbackNormalized = FALLBACK_MEDICINES.map((m) =>
         normalizeMedicine({
           ...m,
@@ -129,6 +142,14 @@ export function CartProvider({ children }) {
       // ignore
     }
   }, [cartItems]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(WISHLIST_STORAGE_KEY, JSON.stringify(wishlistIds));
+    } catch {
+      // ignore
+    }
+  }, [wishlistIds]);
 
   useEffect(() => {
     try {
@@ -200,6 +221,32 @@ export function CartProvider({ children }) {
     setCartItems([]);
   }, []);
 
+  const toggleWishlist = useCallback(
+    (medicine) => {
+      const id = medicine?.id ?? medicine;
+      setWishlistIds((prev) => {
+        const exists = prev.includes(id);
+        if (exists) {
+          showToast(`Removed ${medicine?.name || 'item'} from wishlist`, 'info');
+          return prev.filter((item) => item !== id);
+        }
+        showToast(`Saved ${medicine?.name || 'item'} to wishlist`);
+        return [id, ...prev];
+      });
+    },
+    [showToast]
+  );
+
+  const isWishlisted = useCallback(
+    (medicineId) => wishlistIds.includes(medicineId),
+    [wishlistIds]
+  );
+
+  const wishlistItems = useMemo(
+    () => medicines.filter((m) => wishlistIds.includes(m.id)),
+    [medicines, wishlistIds]
+  );
+
   const resetAllFilters = useCallback(() => {
     setSelectedCategory('all');
     setFilterType('all');
@@ -208,7 +255,6 @@ export function CartProvider({ children }) {
     setSortBy('name_asc');
   }, []);
 
-  // Derived calculations
   const totalItems = useMemo(
     () => cartItems.reduce((sum, item) => sum + item.quantity, 0),
     [cartItems]
@@ -281,6 +327,12 @@ export function CartProvider({ children }) {
         tax,
         total,
         hasPrescriptionItem,
+        wishlistIds,
+        wishlistItems,
+        toggleWishlist,
+        isWishlisted,
+        isWishlistDrawerOpen,
+        setIsWishlistDrawerOpen,
         searchQuery,
         setSearchQuery,
         selectedCategory,

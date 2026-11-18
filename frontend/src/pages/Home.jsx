@@ -8,8 +8,8 @@ function Home() {
   return (
     <main className="home-page">
       <nav className="home-nav" aria-label="Primary navigation">
-        <Link className="home-brand" to="/"><CrossMark /><span><strong>Northstar</strong><small>Pharmacy care, connected</small></span></Link>
-        <div className="home-nav-links"><a href="#services">Services</a><a href="#why-us">Why Northstar</a><a href="#prescriptions">Prescriptions</a></div>
+        <Link className="home-brand" to="/"><CrossMark /><span><strong>MEDORA</strong><small>Your Health. Our Priority.</small></span></Link>
+        <div className="home-nav-links"><a href="#services">Services</a><a href="#why-us">Why MEDORA</a><a href="#prescriptions">Prescriptions</a></div>
         <div className="home-auth-links"><a className="home-signin" href="/login">Login</a><a className="home-signup" href="/register">Register <span aria-hidden="true">↗</span></a></div>
       </nav>
 
@@ -33,12 +33,12 @@ function Home() {
         </div>
       </section>
 
-      <section className="home-care-band" id="why-us"><div><p className="home-kicker"><span /> Designed around care</p><h2>Less noise.<br /><em>More time for people.</em></h2><p>Northstar brings the operational details together so your team can focus on accurate, thoughtful service.</p></div><img src="/images/home-delivery-care.svg" alt="Illustration of a healthcare parcel and heart monitor" /></section>
+      <section className="home-care-band" id="why-us"><div><p className="home-kicker"><span /> Designed around care</p><h2>Less noise.<br /><em>More time for people.</em></h2><p>MEDORA brings the operational details together so your team can focus on accurate, thoughtful service.</p></div><img src="/images/home-delivery-care.svg" alt="Illustration of a healthcare parcel and heart monitor" /></section>
 
       <section className="home-prescription-cta" id="prescriptions"><div><p className="home-kicker"><span /> Prescription service</p><h2>Keep the next step simple.</h2><p>Sign in to upload a prescription and follow its review status through the pharmacy workflow.</p></div><a className="home-primary-action" href="/login">Upload prescription <span aria-hidden="true">→</span></a></section>
 
-      <footer className="home-footer"><span><strong>Northstar Pharmacy</strong></span><span>Professional care, clearly managed</span><span>Customer care · Staff workspace</span><a href="/login">Staff login</a></footer>
-      <footer className="home-footer"><span><strong>Northstar Pharmacy</strong></span><span>Professional care, clearly managed</span><span>Customer care · Staff workspace</span><a href="/staff/login">Staff login</a></footer>
+      <footer className="home-footer"><span><strong>MEDORA Pharmacy</strong></span><span>Your Health. Our Priority.</span><span>Customer care · Staff workspace</span><a href="/login">Staff login</a></footer>
+      <footer className="home-footer"><span><strong>MEDORA Pharmacy</strong></span><span>Your Health. Our Priority.</span><span>Customer care · Staff workspace</span><a href="/staff/login">Staff login</a></footer>
     </main>
   )
 }

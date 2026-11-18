@@ -3,9 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Medicine Catalog | Northstar Pharmacy</title>
+    <title>Medicine Catalog | MEDORA Pharmacy</title>
     <link rel="stylesheet" th:href="@{/css/app.css}">
-    <link rel="icon" type="image/png" th:href="@{/images/favicon.png}">
+    <link rel="icon" type="image/svg+xml" th:href="@{/images/medora-logo.svg}">
 </head>
 <body>
 <div class="app-container">
@@ -174,7 +174,7 @@
         <div id="view-content" style="display: none; padding: 4px 0;">
             <!-- Medicine Hero Card -->
             <div style="display: flex; gap: 20px; background: #f8fafc; border: 1px solid var(--border); border-radius: var(--radius-md); padding: 18px; margin-bottom: 20px; align-items: flex-start;">
-                <img id="view-med-photo" src="/images/medicines/generic-medicine.png" alt="Medicine photo" style="width: 80px; height: 80px; object-fit: cover; border-radius: var(--radius-sm); border: 1px solid var(--border); background: #ffffff; flex-shrink: 0;">
+                <img id="view-med-photo" src="/images/medicines/generic-medicine.png" alt="Medicine photo" onerror="this.onerror=null;this.src='/images/medicines/generic-medicine.png'" style="width: 80px; height: 80px; object-fit: cover; border-radius: var(--radius-sm); border: 1px solid var(--border); background: #ffffff; flex-shrink: 0;">
                 <div style="flex: 1;">
                     <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap;">
                         <div>
@@ -362,13 +362,29 @@
     function catalogImageFor(name, category, imageUrl) {
         if (imageUrl) return imageUrl;
         const haystack = `${name || ''} ${category || ''}`.toLowerCase();
-        if (haystack.includes('amox') || haystack.includes('antibiotic')) return '/images/medicines/amoxicillin-capsules.png';
+        if (haystack.includes('blood pressure') || haystack.includes('bp-mon')) return '/images/products/bpmonitor.jpg';
+        if (haystack.includes('thermometer')) return '/images/products/thermometer.jpg';
+        if (haystack.includes('omeprazole')) return '/images/products/omeprazole.jpg';
+        if (haystack.includes('oral rehydration') || haystack.includes('ors')) return '/images/products/ors.jpg';
+        if (haystack.includes('antacid')) return '/images/products/antacid.jpg';
+        if (haystack.includes('mouthwash') || haystack.includes('chlorhexidine')) return '/images/products/mouthwash.jpg';
+        if (haystack.includes('eye drop') || haystack.includes('artificial tears')) return '/images/products/eyedrops.jpg';
+        if (haystack.includes('bandage') || haystack.includes('gauze')) return '/images/products/bandage.jpg';
+        if (haystack.includes('amox') || haystack.includes('antibiotic')) return '/images/products/amoxicillin.jpg';
+        if (haystack.includes('panadol')) return '/images/products/panadol.jpg';
         if (haystack.includes('paracetamol') || haystack.includes('acetaminophen')) return '/images/medicines/paracetamol-tablets.png';
+        if (haystack.includes('aspirin')) return '/images/products/aspirin.jpg';
         if (haystack.includes('ibuprofen')) return '/images/medicines/ibuprofen-tablets.png';
+        if (haystack.includes('cold')) return '/images/products/coldflu.jpg';
         if (haystack.includes('syrup') || haystack.includes('cough')) return '/images/medicines/cough-syrup.png';
+        if (haystack.includes('multivitamin')) return '/images/products/multivitamin.jpg';
+        if (haystack.includes('vitamin c')) return '/images/products/vitaminc.jpg';
+        if (haystack.includes('omega') || haystack.includes('fish oil')) return '/images/products/omega3.jpg';
         if (haystack.includes('vitamin') || haystack.includes('supplement') || haystack.includes('softgel')) return '/images/medicines/vitamin-capsules.png';
+        if (haystack.includes('moisturiz') || haystack.includes('lotion')) return '/images/products/cerave.jpg';
+        if (haystack.includes('iodine') || haystack.includes('betadine')) return '/images/products/betadine.jpg';
         if (haystack.includes('cream') || haystack.includes('ointment') || haystack.includes('antiseptic')) return '/images/medicines/antiseptic-cream.png';
-        if (haystack.includes('allerg') || haystack.includes('cetirizine') || haystack.includes('loratadine')) return '/images/medicines/allergy-tablets.png';
+        if (haystack.includes('allerg') || haystack.includes('cetirizine') || haystack.includes('loratadine') || haystack.includes('fexofenadine')) return '/images/products/zyrtec.jpg';
         return '/images/medicines/generic-medicine.png';
     }
 
@@ -445,7 +461,7 @@
 
         document.getElementById('medicines').innerHTML = list.map(m => `
             <tr style="${!m.active ? 'opacity: 0.65;' : ''}">
-                <td><img class="catalog-thumb" src="${catalogImageFor(m.name, m.category ? m.category.name : '', m.imageUrl)}" alt="${m.name}"></td>
+                <td><img class="catalog-thumb" src="${catalogImageFor(m.name, m.category ? m.category.name : '', m.imageUrl)}" alt="${m.name}" onerror="this.onerror=null;this.src='/images/medicines/generic-medicine.png'"></td>
                 <td>
                     <strong style="color: var(--text-main); font-weight: 600;">${m.name}</strong>
                     ${!m.active ? '<span class="badge badge-danger" style="margin-left: 6px; font-size: 10px;">DEACTIVATED</span>' : ''}

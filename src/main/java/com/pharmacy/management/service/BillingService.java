@@ -550,7 +550,7 @@ public class BillingService {
 
         return "<!doctype html><html><head><title>Receipt #" + invNum + "</title>"
                 + "<style>body{font:16px Arial;max-width:560px;margin:40px auto;color:#242a25}h1{font-weight:400;color:#0d9488}p{border-bottom:1px solid #ddd;padding:10px 0}.total{font-size:24px;font-weight:bold;color:#0f766e}</style></head><body>"
-                + "<h1>Northstar Pharmacy</h1><p>Receipt Number: " + invNum + "<br>Invoice Number: " + invNum + "<br>Order #" + invoice.getOrder().getId() + "<br>Customer: " + invoice.getCustomer().getFullName() + " (" + custEmail + ")" + cashierInfo + "</p>"
+                + "<h1>MEDORA Pharmacy</h1><p style=\"margin-top:0;color:#666c78;\">Your Health. Our Priority.</p><p>Receipt Number: " + invNum + "<br>Invoice Number: " + invNum + "<br>Order #" + invoice.getOrder().getId() + "<br>Customer: " + invoice.getCustomer().getFullName() + " (" + custEmail + ")" + cashierInfo + "</p>"
                 + "<p>" + rows + "</p><p>Subtotal: Rs. " + invoice.getSubtotal() + "<br>Tax: Rs. " + invoice.getTax() + "<br>Discount: Rs. " + invoice.getDiscount() + "</p>"
                 + "<p class='total'>Total: Rs. " + invoice.getTotal() + "</p><p>Amount Paid: Rs. " + invoice.getAmountPaid() + "<br>Payment Status: " + invoice.getStatus() + "</p>"
                 + paymentInfo

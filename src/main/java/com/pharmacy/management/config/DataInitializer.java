@@ -317,12 +317,16 @@ public class DataInitializer implements CommandLineRunner {
 
     private void assignCatalogImages() {
         medicineRepository.findAll().stream()
-                .filter(medicine -> medicine.getImageUrl() == null || medicine.getImageUrl().isBlank())
+                .filter(medicine -> medicine.getImageUrl() == null
+                        || medicine.getImageUrl().isBlank()
+                        || !medicine.getImageUrl().startsWith("/uploads/"))
                 .forEach(medicine -> {
                     String catName = medicine.getCategory() != null ? medicine.getCategory().getName() : "";
-                    medicine.setImageUrl(MedicineImages.resolve(
-                            medicine.getName(), catName, null));
-                    medicineRepository.save(medicine);
+                    String resolved = MedicineImages.resolve(medicine.getName(), catName, null);
+                    if (!resolved.equals(medicine.getImageUrl())) {
+                        medicine.setImageUrl(resolved);
+                        medicineRepository.save(medicine);
+                    }
                 });
     }
 }

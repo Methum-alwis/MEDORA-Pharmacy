@@ -8,14 +8,12 @@
 <!-- Modern Sidebar Fragment -->
 <aside class="app-sidebar" th:fragment="sidebar(activeTab)">
     <div class="brand-header">
-        <div class="brand-icon">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 2v20M2 12h20"></path>
-            </svg>
-        </div>
+        <a th:href="@{/}" class="brand-icon" title="MEDORA Pharmacy Storefront">
+            <img th:src="@{/images/medora-logo.svg}" alt="MEDORA Pharmacy">
+        </a>
         <div class="brand-text">
-            <h2>Northstar</h2>
-            <p>Pharmacy OS</p>
+            <h2 style="color: #202C39; letter-spacing: 0.05em; font-weight: 900;">MEDORA</h2>
+            <p>Pharmacy</p>
         </div>
     </div>
 
@@ -160,14 +158,12 @@
 
 <aside class="app-sidebar customer-sidebar" th:fragment="customerSidebar(activeTab)">
     <div class="brand-header">
-        <div class="brand-icon">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 2v20M2 12h20"></path>
-            </svg>
-        </div>
+        <a th:href="@{/}" class="brand-icon" title="MEDORA Pharmacy Storefront">
+            <img th:src="@{/images/medora-logo.svg}" alt="MEDORA Pharmacy">
+        </a>
         <div class="brand-text">
-            <h2>Northstar</h2>
-            <p>Digital Healthcare</p>
+            <h2 style="color: #202C39; letter-spacing: 0.05em; font-weight: 900;">MEDORA</h2>
+            <p>Your Health. Our Priority.</p>
         </div>
     </div>
     <nav class="sidebar-nav">
@@ -229,19 +225,36 @@
 <!-- Top Navbar Fragment -->
 <header class="top-navbar" th:fragment="topbar(pageTitle)">
     <div class="top-breadcrumb">
-        <span>Pharmacy System</span>
+        <span>MEDORA Pharmacy</span>
         <span>/</span>
         <strong th:text="${pageTitle}">Dashboard</strong>
     </div>
+    <form class="topbar-search" sec:authorize="hasAnyRole('ADMIN','PHARMACIST','CASHIER')" th:action="@{/inventory}" method="get" onsubmit="const q=this.querySelector('input').value.trim(); if(!q){event.preventDefault(); window.location.href='/inventory';}">
+        <input type="text" name="q" placeholder="Search medicine, SKU, or stock..." aria-label="Quick search">
+        <button type="submit" aria-label="Search">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        </button>
+    </form>
     <div class="top-actions">
-        <div class="status-pill-live">System Live & Connected</div>
+        <a th:href="@{/}" class="btn btn-secondary btn-sm" style="border-radius: 9999px;">Storefront</a>
+        <div class="status-pill-live">Live</div>
+        <div class="topbar-user-pill" sec:authorize="isAuthenticated()">
+            <span class="topbar-user-avatar" th:text="${#authentication.name != null ? #strings.substring(#authentication.name, 0, 1).toUpperCase() : 'U'}">A</span>
+            <div class="topbar-user-meta">
+                <strong sec:authentication="name">Admin</strong>
+                <span sec:authorize="hasRole('ADMIN')">Administrator</span>
+                <span sec:authorize="hasRole('PHARMACIST') and !hasRole('ADMIN')">Pharmacist</span>
+                <span sec:authorize="hasRole('CASHIER') and !hasRole('ADMIN') and !hasRole('PHARMACIST')">Cashier</span>
+                <span sec:authorize="hasRole('CUSTOMER') and !hasAnyRole('ADMIN','PHARMACIST','CASHIER')">Customer</span>
+            </div>
+        </div>
     </div>
 </header>
 
 <th:block th:fragment="footer">
     <footer class="site-footer">
-        <span><strong>Northstar Pharmacy</strong> · Care, clearly managed.</span>
-        <span>Secure pharmacy operations</span>
+        <span><strong style="color: #202C39;">MEDORA Pharmacy</strong> &middot; Your Health. Our Priority.</span>
+        <span>Secure clinical pharmacy operations</span>
     </footer>
     <script th:src="@{/js/app.js}" defer></script>
 </th:block>

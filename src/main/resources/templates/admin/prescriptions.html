@@ -3,8 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>All Prescriptions | Northstar Pharmacy</title>
+    <title>All Prescriptions | MEDORA Pharmacy</title>
     <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="icon" type="image/svg+xml" th:href="@{/images/medora-logo.svg}">
 </head>
 <body>
 <div class="app-container">
@@ -12,26 +13,60 @@
     <div class="main-wrapper">
         <div th:replace="~{fragments :: topbar('Prescription Records')}"></div>
         <main class="content-body">
-            <div class="page-header">
-                <h1>All Prescriptions</h1>
-                <p>Monitor prescription records, select prescription medicines, verify clinical validity, and confirm orders.</p>
+            <div class="erp-header-bar">
+                <div>
+                    <h1>Prescription Verification &amp; Queue</h1>
+                    <p>Monitor prescription records, select prescription medicines, verify clinical validity, and confirm orders.</p>
+                </div>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                    <a th:href="@{/admin/users}" class="btn btn-secondary btn-sm" style="border-radius: 10px;">Staff Directory</a>
+                    <a th:href="@{/admin/activity-logs}" class="btn btn-secondary btn-sm" style="border-radius: 10px;">Activity Logs</a>
+                </div>
             </div>
 
-            <!-- Workspace Sub-navigation -->
-            <div class="admin-subnav" style="display: flex; gap: 10px; margin: 0 0 24px 0; padding-bottom: 14px; border-bottom: 1px solid var(--border); flex-wrap: wrap;">
-                <a th:href="@{/admin/users}" class="btn btn-secondary btn-sm" style="display: inline-flex; align-items: center; gap: 6px;">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
-                    <span>Staff Accounts Directory</span>
-                </a>
-                <a th:href="@{/admin/prescriptions}" class="btn btn-primary btn-sm" style="display: inline-flex; align-items: center; gap: 6px;">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
-                    <span>Customer Prescriptions Queue</span>
-                </a>
-                <a th:href="@{/admin/activity-logs}" class="btn btn-secondary btn-sm" style="display: inline-flex; align-items: center; gap: 6px;">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
-                    <span>System Activity Logs</span>
-                </a>
-            </div>
+            <!-- Live Prescription Queue KPI Row -->
+            <section class="erp-kpi-row" style="grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));">
+                <div class="erp-kpi-card">
+                    <div class="erp-kpi-circle kpi-circle-blue">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+                    </div>
+                    <div class="erp-kpi-body">
+                        <span class="erp-kpi-label">Loaded Prescriptions</span>
+                        <strong class="erp-kpi-val" id="rx-kpi-total">0</strong>
+                        <span class="erp-kpi-trend trend-neutral">Matching filter</span>
+                    </div>
+                </div>
+                <div class="erp-kpi-card">
+                    <div class="erp-kpi-circle kpi-circle-amber">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                    </div>
+                    <div class="erp-kpi-body">
+                        <span class="erp-kpi-label">Pending Review</span>
+                        <strong class="erp-kpi-val" id="rx-kpi-pending" style="color: var(--warning);">0</strong>
+                        <span class="erp-kpi-trend trend-neutral">Awaiting pharmacist</span>
+                    </div>
+                </div>
+                <div class="erp-kpi-card">
+                    <div class="erp-kpi-circle kpi-circle-green">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                    </div>
+                    <div class="erp-kpi-body">
+                        <span class="erp-kpi-label">Verified &amp; Approved</span>
+                        <strong class="erp-kpi-val" id="rx-kpi-verified" style="color: #10b981;">0</strong>
+                        <span class="erp-kpi-trend trend-up">Ready for dispensing</span>
+                    </div>
+                </div>
+                <div class="erp-kpi-card">
+                    <div class="erp-kpi-circle kpi-circle-rose">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>
+                    </div>
+                    <div class="erp-kpi-body">
+                        <span class="erp-kpi-label">Rejected Scripts</span>
+                        <strong class="erp-kpi-val" id="rx-kpi-rejected" style="color: var(--danger);">0</strong>
+                        <span class="erp-kpi-trend trend-down">Blocked from checkout</span>
+                    </div>
+                </div>
+            </section>
             
             <div class="card-panel">
                 <div class="panel-header" style="flex-wrap: wrap; gap: 12px;">
@@ -39,21 +74,28 @@
                         <h2>Prescription Ledger</h2>
                         <p style="margin: 0; font-size: 13px; color: var(--text-muted);">Search prescriptions by RX ID, patient, date, and status.</p>
                     </div>
+                    <div class="filter-pills-row">
+                        <button type="button" class="filter-pill-btn active" data-rx-pill="" onclick="setRxStatusPill('')">All</button>
+                        <button type="button" class="filter-pill-btn" data-rx-pill="PENDING" onclick="setRxStatusPill('PENDING')">Pending</button>
+                        <button type="button" class="filter-pill-btn" data-rx-pill="VERIFIED" onclick="setRxStatusPill('VERIFIED')">Verified</button>
+                        <button type="button" class="filter-pill-btn" data-rx-pill="REJECTED" onclick="setRxStatusPill('REJECTED')">Rejected</button>
+                    </div>
                 </div>
 
                 <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 18px;">
                     <input id="prescriptionSearch" class="input-control" placeholder="Search RX ID, patient name, username, or email..." style="flex: 1; min-width: 240px;">
-                    <select id="statusFilter" class="select-control" style="min-width: 140px;">
+                    <select id="statusFilter" class="select-control" style="min-width: 140px; width: auto;" onchange="syncRxPills(); loadPrescriptions();">
                         <option value="" selected>All Statuses</option>
                         <option value="PENDING">Pending</option>
                         <option value="VERIFIED">Verified</option>
                         <option value="REJECTED">Rejected</option>
                     </select>
-                    <input id="prescriptionFromDate" class="input-control" type="date" aria-label="From Date">
-                    <input id="prescriptionToDate" class="input-control" type="date" aria-label="To Date">
-                    <button type="button" class="btn btn-secondary" onclick="loadPrescriptions()">Search</button>
+                    <input id="prescriptionFromDate" class="input-control" type="date" aria-label="From Date" style="width: auto;">
+                    <input id="prescriptionToDate" class="input-control" type="date" aria-label="To Date" style="width: auto;">
+                    <button type="button" class="btn btn-primary btn-sm" onclick="loadPrescriptions()">Search</button>
                 </div>
                 
+                <div class="table-responsive">
                 <table class="data-table">
                     <thead>
                         <tr>
@@ -68,6 +110,7 @@
                         <tr><td colspan="5" style="text-align: center;">Loading prescriptions...</td></tr>
                     </tbody>
                 </table>
+                </div>
             </div>
 
             <!-- Prescription View & Verification Modal -->
@@ -230,6 +273,20 @@
                 .join('');
     }
 
+    function syncRxPills() {
+        const val = document.getElementById('statusFilter')?.value || '';
+        document.querySelectorAll('[data-rx-pill]').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.rxPill === val);
+        });
+    }
+
+    function setRxStatusPill(status) {
+        const sel = document.getElementById('statusFilter');
+        if (sel) sel.value = status;
+        syncRxPills();
+        loadPrescriptions();
+    }
+
     async function loadPrescriptions() {
         const status = document.getElementById('statusFilter')?.value || '';
         const query = (document.getElementById('prescriptionSearch')?.value || '').trim();
@@ -248,6 +305,15 @@
             const response = await fetch(url);
             if (!response.ok) throw new Error('Failed to load prescriptions');
             const data = await response.json();
+
+            const elTot = document.getElementById('rx-kpi-total');
+            const elPen = document.getElementById('rx-kpi-pending');
+            const elVer = document.getElementById('rx-kpi-verified');
+            const elRej = document.getElementById('rx-kpi-rejected');
+            if (elTot) elTot.textContent = data.length;
+            if (elPen) elPen.textContent = data.filter(p => p.status === 'PENDING').length;
+            if (elVer) elVer.textContent = data.filter(p => p.status === 'VERIFIED').length;
+            if (elRej) elRej.textContent = data.filter(p => p.status === 'REJECTED').length;
             
             const tbody = document.getElementById('prescriptionTableBody');
             if (!data.length) {

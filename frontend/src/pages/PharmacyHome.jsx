@@ -2,14 +2,14 @@ import React from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import Navbar from '../components/Navbar';
 import HeroSection from '../components/HeroSection';
-import ServiceBenefits from '../components/ServiceBenefits';
-import CategoryFilter from '../components/CategoryFilter';
-import MedicineCatalog from '../components/MedicineCatalog';
-import PromoBanners from '../components/PromoBanners';
-import HowItWorks from '../components/HowItWorks';
+import TrustedDepartmentsStrip from '../components/TrustedDepartmentsStrip';
+import FeaturedOffersSection from '../components/FeaturedOffersSection';
+import RecommendedSection from '../components/RecommendedSection';
+import MissionAndPromoSection from '../components/MissionAndPromoSection';
 import PrescriptionUploadModal from '../components/PrescriptionUploadModal';
 import MedicineQuickViewModal from '../components/MedicineQuickViewModal';
 import QuickCartDrawer from '../components/QuickCartDrawer';
+import WishlistDrawer from '../components/WishlistDrawer';
 import CheckoutModal from '../components/CheckoutModal';
 import TrustFooter from '../components/TrustFooter';
 import { useCart } from '../context/CartContext';
@@ -18,42 +18,33 @@ export default function PharmacyHome() {
   const { toastMessage } = useCart();
 
   return (
-    <div className="min-h-screen bg-white flex flex-col font-sans text-slate-800 antialiased selection:bg-teal-600 selection:text-white">
-      {/* Modern Pharmacy Storefront Header */}
+    <div className="min-h-screen bg-white flex flex-col font-sans text-[#292B31] antialiased selection:bg-[#35ADFA] selection:text-white overflow-x-hidden">
       <Navbar />
 
-      {/* Main Content Area */}
       <main className="flex-1">
-        {/* Large Responsive Hero Slider + Side Action Cards */}
+        {/* Full-Width Aqua/Blue Medical Hero Carousel */}
         <HeroSection />
 
-        {/* Service Benefits Ribbon */}
-        <ServiceBenefits />
+        {/* Popular Care Collections with Expressive Cartoon Human Reaction Artwork */}
+        <TrustedDepartmentsStrip />
 
-        {/* Interactive Medicine Category Cards & Filters */}
-        <div id="catalog">
-          <CategoryFilter />
-        </div>
+        {/* Blue-Bordered Featured Pharmacy Essentials Box */}
+        <FeaturedOffersSection />
 
-        {/* Featured Products & Full Live Medicine Catalog */}
-        <MedicineCatalog />
+        {/* Tabbed Recommended Products Section */}
+        <RecommendedSection />
 
-        {/* Editorial Pharmacy Promotional / Service Banners */}
-        <PromoBanners />
-
-        {/* How Prescription Ordering Works */}
-        <div id="how-it-works">
-          <HowItWorks />
-        </div>
+        {/* Blue Promo Strip + Clinical Mission + Popular Categories */}
+        <MissionAndPromoSection />
       </main>
 
-      {/* Professional Pharmacy Footer */}
       <TrustFooter />
 
-      {/* Interactive Modals & Slide-Over Cart Drawer */}
+      {/* Interactive Modals & Drawers */}
       <PrescriptionUploadModal />
       <MedicineQuickViewModal />
       <QuickCartDrawer />
+      <WishlistDrawer />
       <CheckoutModal />
 
       {/* Animated Toast Notification */}
@@ -64,13 +55,13 @@ export default function PharmacyHome() {
             initial={{ opacity: 0, y: 20, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 12, scale: 0.96 }}
-            transition={{ duration: 0.22 }}
+            transition={{ duration: 0.2 }}
             className="fixed bottom-6 right-6 z-50"
           >
-            <div className="flex items-center gap-3 px-4 py-3 rounded-2xl bg-slate-900 text-white shadow-xl border border-slate-800 text-xs sm:text-sm font-semibold">
+            <div className="flex items-center gap-3 px-4 py-3 rounded-2xl bg-[#292B31] text-white shadow-xl text-xs sm:text-sm font-semibold">
               <span
                 className={`w-5 h-5 rounded-full text-white flex items-center justify-center text-xs font-bold ${
-                  toastMessage.type === 'error' ? 'bg-rose-500' : 'bg-emerald-500'
+                  toastMessage.type === 'error' ? 'bg-rose-500' : 'bg-[#35ADFA]'
                 }`}
               >
                 {toastMessage.type === 'error' ? '!' : '✓'}

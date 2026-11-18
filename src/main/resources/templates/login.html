@@ -3,21 +3,19 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pharmacy Management System | Northstar Pharmacy OS</title>
+    <title>Sign In | MEDORA Pharmacy</title>
     <link rel="stylesheet" th:href="@{/css/app.css}">
-    <link rel="icon" type="image/png" th:href="@{/images/favicon.png}">
+    <link rel="icon" type="image/svg+xml" th:href="@{/images/medora-logo.svg}">
 </head>
 <body>
 <div class="auth-wrapper">
     <div class="auth-card">
         <div class="auth-header">
             <div class="auth-logo">
-                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M12 2v20M2 12h20"></path>
-                </svg>
+                <img th:src="@{/images/medora-logo.svg}" alt="MEDORA Pharmacy">
             </div>
-            <h1>Pharmacy Management System</h1>
-            <p>Sign in to continue</p>
+            <h1 style="color: #202C39; letter-spacing: 0.04em;">MEDORA <span style="color: #35ADFA; font-weight: 700;">Pharmacy</span></h1>
+            <p>Your Health. Our Priority. &middot; Sign in to continue</p>
         </div>
 
         <div th:if="${errorMsg}" class="alert-box alert-error" th:text="${errorMsg}"></div>

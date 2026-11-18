@@ -6,80 +6,61 @@ export default {
   ],
   theme: {
     extend: {
+      fontFamily: {
+        sans: ['"Plus Jakarta Sans"', 'Inter', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'sans-serif'],
+        mono: ['"JetBrains Mono"', 'monospace'],
+      },
       colors: {
+        brand: {
+          50:  '#F2F9FF',
+          100: '#E8F4FF', // Reference soft light blue
+          200: '#C8E6FE',
+          300: '#93D2FD',
+          400: '#5CC0FB',
+          500: '#35ADFA', // Reference primary bright blue
+          600: '#1D96E8',
+          700: '#107AC8',
+          800: '#1263A1',
+          900: '#144F80',
+          950: '#0E2E4D',
+        },
+        aqua: {
+          100: '#E1F6F8',
+          200: '#BCEBF0',
+          300: '#8ADCE4',
+          400: '#78D2DB', // Reference hero aqua banner
+          500: '#49BECB',
+        },
+        ink: {
+          DEFAULT: '#292B31', // Reference crisp dark charcoal text
+          muted:   '#666C78',
+          light:   '#949BA8',
+        },
         pharmacy: {
-          primary:   '#0f766e', // deep teal
-          hover:     '#115e59', // deeper teal
-          light:     '#f0fdfa', // soft mint/teal tint
-          secondary: '#10b981', // clinical mint
-          accent:    '#d97706', // restrained warm amber
-          dark:      '#0f172a', // crisp dark readable text
-        },
-        teal: {
-          50:  '#f0fdfa',
-          100: '#ccfbf1',
-          200: '#99f6e4',
-          300: '#5eead4',
-          400: '#2dd4bf',
-          500: '#14b8a6',
-          600: '#0d9488',
-          700: '#0f766e',
-          800: '#115e59',
-          900: '#134e4a',
-          950: '#042f2e',
-        },
-        medical: {
-          50:  '#f0fdfa',
-          100: '#ccfbf1',
-          200: '#99f6e4',
-          300: '#5eead4',
-          400: '#2dd4bf',
-          500: '#14b8a6',
-          600: '#0d9488',
-          700: '#0f766e',
-          800: '#115e59',
-          900: '#134e4a',
-          950: '#042f2e',
+          primary:   '#35ADFA',
+          hover:     '#1D96E8',
+          light:     '#E8F4FF',
+          secondary: '#10B981',
+          accent:    '#F59E0B',
+          dark:      '#292B31',
         },
         mint: {
-          50:  '#f7fbf9',
-          100: '#e6f7f0',
-          200: '#cbf0df',
-          300: '#9ee3c4',
-          400: '#64cea2',
-          500: '#34b382',
-          600: '#24956a',
-          700: '#1e7756',
-          800: '#1c5e46',
-          900: '#194d3a',
+          50:  '#F4FAFF',
+          100: '#E8F4FF',
+          200: '#C8E6FE',
         },
-        warm: {
-          50:  '#fffbeb',
-          100: '#fef3c7',
-          200: '#fde68a',
-          500: '#f59e0b',
-          600: '#d97706',
-          700: '#b45309',
-        },
-        rx: {
-          50:  '#fff1f2',
-          100: '#ffe4e6',
-          500: '#f43f5e',
-          600: '#e11d48',
-          700: '#be123c',
-        }
       },
       boxShadow: {
-        'soft': '0 2px 8px -1px rgba(15, 118, 110, 0.06), 0 1px 3px rgba(0, 0, 0, 0.04)',
-        'card': '0 2px 12px -2px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(15, 118, 110, 0.04)',
-        'card-hover': '0 14px 34px -4px rgba(15, 118, 110, 0.12), 0 4px 12px -2px rgba(15, 23, 42, 0.06)',
-        'drawer': '-8px 0 35px rgba(15, 23, 42, 0.18)',
-        'elevated': '0 20px 40px -12px rgba(15, 118, 110, 0.15)',
+        'soft': '0 2px 10px -2px rgba(41, 43, 49, 0.05), 0 1px 3px rgba(53, 173, 250, 0.06)',
+        'card': '0 4px 16px -4px rgba(41, 43, 49, 0.06), 0 1px 4px rgba(41, 43, 49, 0.03)',
+        'card-hover': '0 14px 32px -6px rgba(53, 173, 250, 0.18), 0 4px 12px -2px rgba(41, 43, 49, 0.06)',
+        'drawer': '-8px 0 36px rgba(41, 43, 49, 0.16)',
+        'elevated': '0 20px 44px -12px rgba(53, 173, 250, 0.22)',
       },
       borderRadius: {
-        'xl': '0.875rem',
-        '2xl': '1.125rem',
-        '3xl': '1.5rem',
+        'xl': '0.75rem',
+        '2xl': '1rem',
+        '3xl': '1.375rem',
       }
     },
   },

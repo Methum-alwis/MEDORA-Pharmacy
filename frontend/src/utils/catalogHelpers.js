@@ -1,13 +1,25 @@
 const KNOWN_EXISTING_IMAGES = new Set([
   '/images/products/amoxicillin.jpg',
+  '/images/products/antacid.jpg',
+  '/images/products/aspirin.jpg',
   '/images/products/atorvastatin.jpg',
+  '/images/products/bandage.jpg',
   '/images/products/betadine.jpg',
+  '/images/products/bpmonitor.jpg',
   '/images/products/cerave.jpg',
+  '/images/products/coldflu.jpg',
+  '/images/products/coughsyrup.jpg',
+  '/images/products/eyedrops.jpg',
   '/images/products/inhaler.jpg',
   '/images/products/metformin.jpg',
+  '/images/products/mouthwash.jpg',
   '/images/products/multivitamin.jpg',
+  '/images/products/multivitamindaily.jpg',
   '/images/products/omega3.jpg',
+  '/images/products/omeprazole.jpg',
+  '/images/products/ors.jpg',
   '/images/products/panadol.jpg',
+  '/images/products/paracetamol.jpg',
   '/images/products/thermometer.jpg',
   '/images/products/vitaminc.jpg',
   '/images/products/zyrtec.jpg',
@@ -23,25 +35,58 @@ const KNOWN_EXISTING_IMAGES = new Set([
 
 export function resolveMedicineImage(med) {
   const rawUrl = med?.imageUrl || med?.image || '';
-  if (rawUrl && (KNOWN_EXISTING_IMAGES.has(rawUrl) || rawUrl.startsWith('http'))) {
+  if (rawUrl && (KNOWN_EXISTING_IMAGES.has(rawUrl) || rawUrl.startsWith('/uploads/') || rawUrl.startsWith('http'))) {
     return rawUrl;
   }
   const key = `${med?.name || ''} ${med?.genericName || ''} ${med?.category?.name || med?.categoryName || ''}`.toLowerCase();
 
+  if (key.includes('blood pressure') || key.includes('sphygmomanometer') || key.includes('bp-mon')) {
+    return '/images/products/bpmonitor.jpg';
+  }
+  if (key.includes('thermometer') || key.includes('oximeter') || key.includes('device')) {
+    return '/images/products/thermometer.jpg';
+  }
+  if (key.includes('omeprazole')) {
+    return '/images/products/omeprazole.jpg';
+  }
+  if (key.includes('oral rehydration') || key.includes('ors')) {
+    return '/images/products/ors.jpg';
+  }
+  if (key.includes('antacid') || key.includes('digestive')) {
+    return '/images/products/antacid.jpg';
+  }
+  if (key.includes('mouthwash') || key.includes('chlorhexidine') || key.includes('oral care')) {
+    return '/images/products/mouthwash.jpg';
+  }
+  if (key.includes('eye drop') || key.includes('artificial tears') || key.includes('eye care')) {
+    return '/images/products/eyedrops.jpg';
+  }
+  if (key.includes('bandage') || key.includes('gauze')) {
+    return '/images/products/bandage.jpg';
+  }
   if (key.includes('amoxicillin') || key.includes('antibiotic') || key.includes('azithromycin') || key.includes('ciprofloxacin')) {
     return '/images/products/amoxicillin.jpg';
   }
-  if (key.includes('panadol') || key.includes('paracetamol') || key.includes('acetaminophen')) {
+  if (key.includes('panadol')) {
     return '/images/products/panadol.jpg';
   }
-  if (key.includes('ibuprofen') || key.includes('aspirin') || key.includes('naproxen') || key.includes('pain')) {
+  if (key.includes('paracetamol') || key.includes('acetaminophen')) {
+    return '/images/products/paracetamol.jpg';
+  }
+  if (key.includes('aspirin')) {
+    return '/images/products/aspirin.jpg';
+  }
+  if (key.includes('ibuprofen') || key.includes('naproxen') || key.includes('pain')) {
     return '/images/medicines/ibuprofen-tablets.png';
   }
   if (key.includes('vitamin c') || key.includes('ascorbic')) {
     return '/images/products/vitaminc.jpg';
   }
-  if (key.includes('vitamin') || key.includes('multivitamin') || key.includes('zinc') || key.includes('calcium')) {
+  if (key.includes('multivitamin')) {
     return '/images/products/multivitamin.jpg';
+  }
+  if (key.includes('vitamin') || key.includes('zinc') || key.includes('calcium')) {
+    return '/images/medicines/vitamin-capsules.png';
   }
   if (key.includes('omega') || key.includes('fish oil') || key.includes('supplement')) {
     return '/images/products/omega3.jpg';
@@ -49,10 +94,13 @@ export function resolveMedicineImage(med) {
   if (key.includes('inhaler') || key.includes('salbutamol') || key.includes('respiratory') || key.includes('ventolin')) {
     return '/images/products/inhaler.jpg';
   }
-  if (key.includes('cough') || key.includes('cold') || key.includes('syrup') || key.includes('flu')) {
+  if (key.includes('cold') || key.includes('flu')) {
+    return '/images/products/coldflu.jpg';
+  }
+  if (key.includes('cough') || key.includes('syrup')) {
     return '/images/medicines/cough-syrup.png';
   }
-  if (key.includes('cetirizine') || key.includes('loratadine') || key.includes('zyrtec') || key.includes('allergy')) {
+  if (key.includes('cetirizine') || key.includes('loratadine') || key.includes('zyrtec') || key.includes('fexofenadine') || key.includes('allergy')) {
     return '/images/products/zyrtec.jpg';
   }
   if (key.includes('metformin') || key.includes('diabetes') || key.includes('glucose') || key.includes('insulin')) {
@@ -61,14 +109,14 @@ export function resolveMedicineImage(med) {
   if (key.includes('atorvastatin') || key.includes('cardio') || key.includes('amlodipine') || key.includes('losartan')) {
     return '/images/products/atorvastatin.jpg';
   }
-  if (key.includes('betadine') || key.includes('iodine') || key.includes('antiseptic') || key.includes('bandage') || key.includes('first aid')) {
+  if (key.includes('betadine') || key.includes('iodine') || key.includes('first aid')) {
     return '/images/products/betadine.jpg';
   }
-  if (key.includes('cream') || key.includes('lotion') || key.includes('cerave') || key.includes('skin')) {
-    return '/images/products/cerave.jpg';
+  if (key.includes('antiseptic')) {
+    return '/images/medicines/antiseptic-cream.png';
   }
-  if (key.includes('thermometer') || key.includes('monitor') || key.includes('oximeter') || key.includes('device')) {
-    return '/images/products/thermometer.jpg';
+  if (key.includes('cream') || key.includes('lotion') || key.includes('cerave') || key.includes('moisturiz') || key.includes('skin')) {
+    return '/images/products/cerave.jpg';
   }
   return '/images/medicines/generic-medicine.png';
 }
@@ -89,8 +137,8 @@ export function normalizeMedicine(med) {
     category: categoryId,
     description:
       med.description ||
-      `${med.name} (${med.genericName || categoryName}) dispensed under strict Northstar Pharmacy quality standards.`,
-    sku: med.sku || `NS-${med.id}`,
+      `${med.name} (${med.genericName || categoryName}) dispensed under strict MEDORA Pharmacy quality standards.`,
+    sku: med.sku || `MED-${med.id}`,
     stock,
     stockQuantity: stock,
     minimumStock: Number(med?.minimumStock ?? 10),

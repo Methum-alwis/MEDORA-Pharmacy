@@ -18,7 +18,7 @@ const STEPS = [
     badge: 'Step 2',
     title: 'Clinical Pharmacist Review',
     description:
-      'A registered Northstar pharmacist verifies dosage, validity, and stock availability before approving dispensing.',
+      'A registered MEDORA pharmacist verifies dosage, validity, and stock availability before approving dispensing.',
     icon: Stethoscope,
   },
   {

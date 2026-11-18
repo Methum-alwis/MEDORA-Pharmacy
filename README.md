@@ -1,113 +1,70 @@
-# Web-Based Pharmacy Management System
+# MEDORA Pharmacy — Your Health. Our Priority.
 
-A comprehensive, university-grade web-based pharmacy management system developed using Java 21, Spring Boot, MySQL, and modern Vanilla HTML5/CSS3/JavaScript with layered enterprise architecture.
-
----
-
-## 1. Project Overview & Business Problem
-
-Modern pharmacies require rigorous controls over inventory, strict adherence to prescription verification workflows, accurate billing calculations, role-based access control, and comprehensive reporting. 
-
-The **Web-Based Pharmacy Management System** addresses these requirements by eliminating manual paper trails, preventing negative stock and dispensing of expired medications, ensuring secure role-based permissions (Admin, Pharmacist, Cashier), and providing real-time sales and inventory intelligence.
+A full-stack pharmacy e-commerce and clinical management platform built with **Java 21, Spring Boot 3.2.5, MySQL 8, Thymeleaf, and React 18 (Vite + Tailwind CSS + Framer Motion)**.
 
 ---
 
-## 2. Main Modules (Epics)
+## 1. Overview
 
-1. **Epic 1: User Authentication & Role Management**
-   - Secure registration, login/logout, password hashing (BCrypt), password reset, profile management, user account management, activation/deactivation, session management, and comprehensive activity logging.
-   - Roles: `ADMIN`, `PHARMACIST`, `CASHIER`.
+**MEDORA Pharmacy** unifies a modern blue-and-white public pharmacy storefront with role-based operational dashboards for **Administrators, Pharmacists, Cashiers, and Customers**.
 
-2. **Epic 2: Medicine & Inventory Management**
-   - Medicine cataloging, category and supplier management, real-time stock tracking, expiry date monitoring, low-stock alerts, and traceable inventory history.
+- **Public Storefront**: Responsive medical e-commerce homepage, searchable medicine catalog, product detail zoom views, persistent cart & wishlist, prescription upload modal, and health journal.
+- **Role-Based Dashboards**:
+  - **Admin Dashboard**: Executive analytics with real-time revenue KPIs, interactive Sales Overview area chart, Stock Summary & Payment Overview donut charts, expiry alerts, recent transactions, user management, and activity logs.
+  - **Pharmacist Workspace**: Live inventory & FEFO batch management, low-stock shortage alerts, clinical prescription verification/rejection with mandatory reasons, and dispensing.
+  - **Cashier Workspace**: Order processing, invoice generation, Cash/Card payment settlement, printable receipts, and completed sales ledger.
+  - **Customer Portal**: Order tracking, prescription uploads & review status, saved payment cards, and profile management.
 
-3. **Epic 3: Prescription & Order Management**
-   - Prescription upload and verification workflow (`PENDING` -> `VERIFIED` / `REJECTED` -> `READY_FOR_DISPENSING` -> `DISPENSED`), customer order processing, order status management, and transactional medicine dispensing.
+---
 
-4. **Epic 4: Sales Billing & Reporting Management**
-   - Backend-validated invoice generation, automatic bill calculation, payment transaction recording, printable receipts, daily/weekly/monthly sales reporting, revenue analysis, and dynamic role-based dashboard statistics.
+## 2. Core Modules
+
+1. **User Authentication & Role Management** — BCrypt password hashing, Spring Security RBAC (`ADMIN`, `PHARMACIST`, `CASHIER`, `CUSTOMER`), remember-me sessions, password reset, and audit activity logs.
+2. **Medicine & Inventory Management** — Categorized catalog, batch-level FEFO tracking, expiry monitoring, low-stock threshold alerts, and traceable stock movement logs.
+3. **Prescription & Order Management** — Upload, pharmacist verification, mandatory clinical rejection reasons (blocking rejected scripts from checkout/payment), and transactional stock deduction on dispensing.
+4. **Sales, Billing & Analytics** — Backend-validated invoices, PayHere / counter Cash & Card payments, printable receipts, CSV exports, and daily/weekly/monthly revenue & inventory reports.
 
 ---
 
 ## 3. Technology Stack
 
-- **Backend**: Java 21, Spring Boot 3.2.5, Spring Web (MVC/REST), Spring Data JPA, Spring Security, Hibernate, Bean Validation, Lombok
-- **Database**: MySQL 8.x (Workbench), H2 (for isolated test profiles)
-- **Frontend**: HTML5, CSS3, Vanilla JavaScript (Fetch API)
-- **Build Tool**: Apache Maven (via `mvnw.cmd` / `./mvnw`)
-- **IDE**: IntelliJ IDEA
+- **Backend**: Java 21, Spring Boot 3.2.5, Spring Web, Spring Data JPA, Spring Security, Hibernate, Bean Validation, Lombok
+- **Frontend**: React 18, Vite, Tailwind CSS, Framer Motion, Lucide React + Server-rendered Thymeleaf templates
+- **Database**: MySQL 8.x (with H2 for automated test profiles)
+- **Build Tool**: Apache Maven (`mvnw.cmd` / `./mvnw`) + npm
 
 ---
 
-## 4. Project Structure
+## 4. Database Setup
 
-```text
-pharmacy-management-system/
-├── 1.User Authentication and Role Management/   # Documentation, requirements, test cases
-├── 2.Medicine and Inventory Management/          # Documentation, requirements, test cases
-├── 3.Prescription and Order Management/          # Documentation, requirements, test cases
-├── 4.Sales Billing and Reporting Management/     # Documentation, requirements, test cases
-├── src/
-│   ├── main/
-│   │   ├── java/com/pharmacy/management/
-│   │   │   ├── config/                          # Security, CORS, and Data initialization
-│   │   │   ├── controller/                      # REST and MVC controllers
-│   │   │   ├── dto/                             # Request and response data transfer objects
-│   │   │   ├── entity/                          # JPA/Hibernate database entities
-│   │   │   ├── exception/                       # Centralized exception handlers & custom exceptions
-│   │   │   ├── repository/                     # Spring Data JPA repositories
-│   │   │   ├── security/                        # UserDetailsService, filters, password encoders
-│   │   │   ├── service/                         # Business logic interfaces
-│   │   │   │   └── impl/                        # Service implementations
-│   │   │   └── util/                            # Shared utility helpers
-│   │   └── resources/
-│   │       ├── application.properties           # Main configuration & MySQL datasource
-│   │       ├── static/                          # CSS, JS, and image assets
-│   │       └── templates/                       # HTML UI templates
-│   └── test/
-│       ├── java/                                # Automated unit and integration tests
-│       └── resources/                           # Test application properties (H2 profile)
-├── database.sql                                 # Database schema definition
-├── pom.xml                                      # Maven dependencies and build plugins
-└── README.md
-```
-
----
-
-## 5. Database Setup
-
-1. Launch MySQL Server and connect via MySQL Workbench or CLI.
-2. Create the database:
+1. Start MySQL 8 and create the database:
    ```sql
    CREATE DATABASE pharmacy_management CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
    ```
-3. Default connection: `localhost:3306/pharmacy_management` with username `root` and password `root`.
-4. Override credentials if necessary using environment variables:
+2. Configure connection via environment variables (or `src/main/resources/application.properties` for local development):
    - `DB_URL`
    - `DB_USERNAME`
    - `DB_PASSWORD`
+   - `APP_MAIL_FROM` (defaults to `noreply@medorapharmacy.local`)
 
 ---
 
-## 6. How to Build & Run
+## 5. Build, Test & Run
 
-### Build and Run Tests
+### Build Frontend, Run All Automated Tests & Package JAR
 ```powershell
-./mvnw.cmd clean test
+.\mvnw.cmd package
 ```
 
-### Package JAR
+### Run Application
 ```powershell
-./mvnw.cmd clean package
+java -jar target\pharmacy-management-system-0.0.1-SNAPSHOT.jar
 ```
 
-### Run Backend Application
-```powershell
-./mvnw.cmd spring-boot:run
-```
+Access the storefront at `http://localhost:8080/` and staff/customer sign-in at `http://localhost:8080/login`.
 
-Once started, access the application in your browser at `http://localhost:8080/login`.
-
-Default Seeded Admin Account:
-- **Username**: `admin`
-- **Password**: `Admin@123`
+Default seeded local accounts (non-production profiles):
+- **Admin**: `admin` / `Admin@123`
+- **Pharmacist**: `pharmacist01` / `Password@123`
+- **Cashier**: `cashier01` / `Password@123`
+- **Customer**: `customer01` / `Password@123`

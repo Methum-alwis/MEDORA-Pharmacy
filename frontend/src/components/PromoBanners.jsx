@@ -66,7 +66,7 @@ export default function PromoBanners() {
                 Manage Orders, Prescriptions &amp; Receipts
               </h3>
               <p className="text-sm text-slate-600 mt-2 leading-relaxed">
-                Sign in to your Northstar customer account to track order approvals, review pharmacist feedback, access printable receipts, and manage saved checkout preferences.
+                Sign in to your MEDORA customer account to track order approvals, review pharmacist feedback, access printable receipts, and manage saved checkout preferences.
               </p>
             </div>
             <div className="relative z-10 mt-6 flex flex-wrap gap-3">

@@ -1,18 +1,17 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
-  ArrowLeft,
-  ShieldCheck,
-  AlertTriangle,
-  ShoppingCart,
+  ZoomIn,
+  X,
+  Heart,
+  ShoppingBasket,
   Check,
   Upload,
   Minus,
   Plus,
-  PackageCheck,
-  Calendar,
-  FileText,
+  ShieldCheck,
+  AlertTriangle,
 } from 'lucide-react';
 import api from '../api/axiosConfig';
 import Navbar from '../components/Navbar';
@@ -21,6 +20,7 @@ import MedicineCard from '../components/MedicineCard';
 import PrescriptionUploadModal from '../components/PrescriptionUploadModal';
 import MedicineQuickViewModal from '../components/MedicineQuickViewModal';
 import QuickCartDrawer from '../components/QuickCartDrawer';
+import WishlistDrawer from '../components/WishlistDrawer';
 import CheckoutModal from '../components/CheckoutModal';
 import { useCart } from '../context/CartContext';
 import { normalizeMedicine, formatLkr } from '../utils/catalogHelpers';
@@ -31,6 +31,8 @@ export default function MedicineDetailPage() {
   const {
     medicines,
     addToCart,
+    toggleWishlist,
+    isWishlisted,
     setIsUploadModalOpen,
     toastMessage,
   } = useCart();
@@ -41,6 +43,9 @@ export default function MedicineDetailPage() {
   const [error, setError] = useState('');
   const [qty, setQty] = useState(1);
   const [added, setAdded] = useState(false);
+  const [activeTab, setActiveTab] = useState('details');
+  const [zoomOpen, setZoomOpen] = useState(false);
+  const [hoverZoom, setHoverZoom] = useState({ active: false, x: 50, y: 50 });
   const prefersReduced = useReducedMotion();
 
   useEffect(() => {
@@ -49,6 +54,7 @@ export default function MedicineDetailPage() {
     setLoading(true);
     setError('');
     setQty(1);
+    setActiveTab('details');
 
     Promise.all([
       api.get(`/inventory/${id}`),
@@ -65,7 +71,7 @@ export default function MedicineDetailPage() {
         if (cached) {
           setMedicine(cached);
         } else {
-          setError('Medicine not found or currently inactive.');
+          setError('Medicine not found or currently unavailable.');
         }
       })
       .finally(() => {
@@ -79,245 +85,363 @@ export default function MedicineDetailPage() {
 
   const related = useMemo(() => {
     if (!medicine) return [];
-    return medicines
-      .filter((m) => m.id !== medicine.id && m.categoryId === medicine.categoryId)
-      .slice(0, 4);
+    const sameCat = medicines.filter(
+      (m) => m.id !== medicine.id && m.categoryId === medicine.categoryId
+    );
+    if (sameCat.length >= 4) return sameCat.slice(0, 4);
+    const others = medicines.filter(
+      (m) => m.id !== medicine.id && m.categoryId !== medicine.categoryId
+    );
+    return [...sameCat, ...others].slice(0, 4);
   }, [medicine, medicines]);
 
   const handleAdd = () => {
     if (!medicine || medicine.stock <= 0) return;
     addToCart(medicine, qty);
     setAdded(true);
-    setTimeout(() => setAdded(false), 1400);
+    setTimeout(() => setAdded(false), 1300);
   };
 
+  const handleMouseMove = (e) => {
+    if (prefersReduced) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * 100;
+    const y = ((e.clientY - rect.top) / rect.height) * 100;
+    setHoverZoom({ active: true, x, y });
+  };
+
+  const wishlisted = medicine ? isWishlisted(medicine.id) : false;
+  const stockBarPct = medicine
+    ? medicine.stock <= 0
+      ? 0
+      : Math.min(100, Math.max(12, Math.round((medicine.stock / 150) * 100)))
+    : 0;
+
   return (
-    <div className="min-h-screen bg-mint-50/30 flex flex-col font-sans text-slate-800 antialiased">
+    <div className="min-h-screen bg-white flex flex-col font-sans text-[#292B31] antialiased overflow-x-hidden">
       <Navbar />
 
-      <main className="flex-1 py-8 sm:py-12">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          {/* Breadcrumb */}
-          <div className="mb-6 flex items-center gap-2 text-xs font-semibold text-slate-500">
-            <Link
-              to="/"
-              className="inline-flex items-center gap-1.5 text-teal-700 hover:text-teal-900"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Back to Storefront</span>
-            </Link>
-            {medicine && (
-              <>
-                <span>/</span>
-                <span>{medicine.categoryName}</span>
-                <span>/</span>
-                <span className="text-slate-800 font-bold truncate">{medicine.name}</span>
-              </>
-            )}
-          </div>
+      {/* Reference Light-Blue Centered Title & Breadcrumb Banner (EXACT Screenshot 1!) */}
+      <div className="bg-[#E8F4FF] py-10 px-4 text-center border-b border-[#D8ECFE]">
+        <h1 className="text-2xl sm:text-3xl font-extrabold text-[#292B31] tracking-tight">
+          {medicine ? medicine.name : loading ? 'Loading Product...' : 'Product Unavailable'}
+        </h1>
+        <nav aria-label="Breadcrumb" className="mt-2 flex flex-wrap items-center justify-center gap-2 text-xs text-[#666C78]">
+          <Link to="/" className="hover:text-[#35ADFA]">
+            Home
+          </Link>
+          <span>&rsaquo;</span>
+          <Link to="/shop" className="hover:text-[#35ADFA]">
+            Shop
+          </Link>
+          {medicine && (
+            <>
+              <span>&rsaquo;</span>
+              <span>{medicine.categoryName}</span>
+              <span>&rsaquo;</span>
+              <span className="font-bold text-[#292B31]">{medicine.name}</span>
+            </>
+          )}
+        </nav>
+      </div>
 
+      <main className="flex-1 py-12">
+        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8">
           {loading ? (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-              <div className="lg:col-span-5 h-96 rounded-3xl bg-white border border-slate-200 animate-pulse" />
-              <div className="lg:col-span-7 h-96 rounded-3xl bg-white border border-slate-200 animate-pulse" />
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
+              <div className="lg:col-span-6 h-[420px] rounded-2xl bg-[#F4F9FF] animate-pulse" />
+              <div className="lg:col-span-6 h-[420px] rounded-2xl bg-[#F4F9FF] animate-pulse" />
             </div>
           ) : error || !medicine ? (
-            <div className="rounded-3xl bg-white border border-slate-200 p-12 text-center shadow-card">
-              <h1 className="text-2xl font-extrabold text-slate-900">Medicine Unavailable</h1>
-              <p className="text-sm text-slate-500 mt-2">{error || 'This product could not be loaded.'}</p>
+            <div className="rounded-3xl border border-[#EAECEF] p-12 text-center">
+              <h2 className="text-xl font-extrabold text-[#292B31]">Medicine Not Found</h2>
+              <p className="text-sm text-[#666C78] mt-2">{error}</p>
               <Link
-                to="/"
-                className="inline-flex items-center gap-2 mt-6 px-5 py-2.5 rounded-xl bg-teal-700 text-white text-xs font-bold"
+                to="/shop"
+                className="inline-block mt-6 px-6 py-2.5 rounded-full bg-[#35ADFA] text-white text-xs font-bold"
               >
-                <ArrowLeft className="w-4 h-4" />
-                Return to Pharmacy Catalogue
+                Return to Shop
               </Link>
             </div>
           ) : (
             <AnimatedPage>
-              <div className="bg-white rounded-3xl border border-slate-200/90 shadow-card overflow-hidden grid grid-cols-1 lg:grid-cols-12">
-                {/* Left Image Stage */}
-                <div className="lg:col-span-5 bg-gradient-to-b from-mint-50/70 via-slate-50 to-white p-8 sm:p-12 flex flex-col items-center justify-center border-b lg:border-b-0 lg:border-r border-slate-100 relative">
-                  <div className="absolute top-5 left-5 flex flex-wrap gap-2">
-                    {medicine.requiresPrescription ? (
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold">
-                        <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
-                        Prescription Required (Rx)
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                        Over-The-Counter (OTC)
-                      </span>
-                    )}
-                  </div>
+              {/* Two-Column Reference Layout (EXACT Screenshot 1 Proportions!) */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
+                {/* Left Column: Large Clean Product Image with Smooth Hover Zoom & Lightbox */}
+                <div className="lg:col-span-6">
+                  <div
+                    onMouseMove={handleMouseMove}
+                    onMouseLeave={() => setHoverZoom({ active: false, x: 50, y: 50 })}
+                    onClick={() => setZoomOpen(true)}
+                    className="relative bg-white rounded-3xl border border-[#EEF2F7] p-8 sm:p-12 h-[380px] sm:h-[460px] flex items-center justify-center overflow-hidden cursor-zoom-in shadow-soft"
+                  >
+                    {/* Top-right Magnifying Glass Button (Matches Screenshot 1!) */}
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setZoomOpen(true);
+                      }}
+                      aria-label="Zoom product image"
+                      className="absolute top-5 right-5 z-10 w-10 h-10 rounded-full bg-white hover:bg-[#E8F4FF] text-[#666C78] hover:text-[#35ADFA] border border-[#EAECEF] flex items-center justify-center shadow-2xs transition-colors cursor-pointer"
+                    >
+                      <ZoomIn className="w-4 h-4" />
+                    </button>
 
-                  <img
-                    src={medicine.image}
-                    alt={medicine.name}
-                    onError={(e) => {
-                      e.currentTarget.src = '/images/medicines/generic-medicine.png';
-                    }}
-                    className="max-h-72 max-w-[85%] object-contain my-6"
-                  />
-
-                  <div className="w-full pt-4 border-t border-slate-200/70 flex items-center justify-between text-xs text-slate-500 font-mono">
-                    <span>SKU: {medicine.sku}</span>
-                    <span>{medicine.categoryName}</span>
+                    <img
+                      src={medicine.image}
+                      alt={medicine.name}
+                      onError={(e) => {
+                        e.currentTarget.src = '/images/medicines/generic-medicine.png';
+                      }}
+                      style={
+                        hoverZoom.active && !prefersReduced
+                          ? {
+                              transform: 'scale(1.45)',
+                              transformOrigin: `${hoverZoom.x}% ${hoverZoom.y}%`,
+                            }
+                          : undefined
+                      }
+                      className="max-h-full max-w-[85%] object-contain transition-transform duration-200 ease-out"
+                    />
                   </div>
                 </div>
 
-                {/* Right Clinical Details & Purchase Actions */}
-                <div className="lg:col-span-7 p-6 sm:p-10 flex flex-col justify-between gap-6">
+                {/* Right Column: Title, Real Availability Bar, Price, Qty, #35ADFA Add To Cart, Wishlist, SKU */}
+                <div className="lg:col-span-6 space-y-5">
                   <div>
-                    <p className="text-xs font-bold uppercase tracking-widest text-teal-700">
-                      {medicine.genericName}
-                    </p>
-                    <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mt-1">
-                      {medicine.name}
-                    </h1>
-
-                    {/* Price & Stock Banner */}
-                    <div className="mt-5 flex flex-wrap items-center gap-4 pb-5 border-b border-slate-100">
-                      <span className="text-3xl font-extrabold text-slate-900 font-mono">
-                        {formatLkr(medicine.price)}
-                      </span>
-                      {medicine.stock > 0 ? (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold">
-                          <PackageCheck className="w-4 h-4" />
-                          In Stock ({medicine.stock} units available)
+                    <div className="flex flex-wrap items-center gap-2 mb-2">
+                      {medicine.requiresPrescription ? (
+                        <span className="px-2.5 py-0.5 rounded-full bg-[#FEE2E2] text-[#DC2626] text-[11px] font-bold">
+                          Prescription Required (Rx)
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold">
-                          Out of Stock
+                        <span className="px-2.5 py-0.5 rounded-full bg-[#E8F4FF] text-[#107AC8] text-[11px] font-bold">
+                          Over-The-Counter (OTC)
                         </span>
                       )}
-                      {(medicine.expiryDate || details?.nearestExpiryDate) && (
-                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500">
-                          <Calendar className="w-3.5 h-3.5 text-teal-600" />
-                          Exp: {details?.nearestExpiryDate || medicine.expiryDate}
-                        </span>
-                      )}
+                      <span className="text-xs font-medium text-[#949BA8]">
+                        {medicine.genericName}
+                      </span>
                     </div>
 
-                    {/* Description & Clinical Info */}
-                    <p className="mt-5 text-sm text-slate-600 leading-relaxed">
-                      {medicine.description}
+                    <h2 className="text-2xl sm:text-3xl font-extrabold text-[#292B31] tracking-tight">
+                      {medicine.name}
+                    </h2>
+                  </div>
+
+                  {/* Price */}
+                  <div className="text-2xl font-extrabold text-[#292B31] font-mono">
+                    {formatLkr(medicine.price)}
+                  </div>
+
+                  {/* Real Stock Availability Indicator Bar (Reference Screenshot 1 visual style, real data only!) */}
+                  <div className="space-y-1.5">
+                    <p className="text-xs text-[#666C78]">
+                      Availability:{' '}
+                      <strong className={medicine.stock > 0 ? 'text-[#35ADFA]' : 'text-rose-600'}>
+                        {medicine.stock > 0 ? `${medicine.stock} units in stock` : 'Out of Stock'}
+                      </strong>
                     </p>
-
-                    <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">
-                      <div className="p-4 rounded-2xl bg-teal-50/60 border border-teal-100">
-                        <h3 className="font-bold text-teal-950 flex items-center gap-1.5 mb-1">
-                          <FileText className="w-3.5 h-3.5 text-teal-700" />
-                          Dosage &amp; Usage Guidance
-                        </h3>
-                        <p className="text-teal-900/90 leading-relaxed">
-                          {medicine.dosageInstructions}
-                        </p>
-                      </div>
-                      <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200/80">
-                        <h3 className="font-bold text-amber-950 flex items-center gap-1.5 mb-1">
-                          <AlertTriangle className="w-3.5 h-3.5 text-amber-700" />
-                          Safety Precautions
-                        </h3>
-                        <p className="text-amber-900/90 leading-relaxed">
-                          {medicine.warnings}
-                        </p>
-                      </div>
+                    <div className="w-full h-1.5 rounded-full bg-[#EEF2F7] overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-[#35ADFA] transition-all duration-500"
+                        style={{ width: `${stockBarPct}%` }}
+                      />
                     </div>
+                  </div>
 
-                    {/* Rx Warning Callout */}
-                    {medicine.requiresPrescription && (
-                      <div className="mt-5 p-4 rounded-2xl bg-rose-50 border border-rose-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div className="text-xs text-rose-900">
-                          <strong className="block font-bold">
-                            Valid Doctor&apos;s Prescription Required
-                          </strong>
-                          <span>
-                            This medicine requires licensed pharmacist verification. Rejected or unapproved prescriptions cannot be used to complete checkout.
-                          </span>
-                        </div>
+                  {/* Description */}
+                  <p className="text-sm text-[#666C78] leading-relaxed pb-4 border-b border-[#EEF2F7]">
+                    {medicine.description}
+                  </p>
+
+                  {/* Rx Notice when Prescription Required */}
+                  {medicine.requiresPrescription && (
+                    <div className="p-4 rounded-2xl bg-[#FFF5F5] border border-[#FECACA] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="text-xs text-[#991B1B]">
+                        <strong className="block font-bold">Doctor&apos;s Prescription Required</strong>
+                        <span>Pharmacist verification is mandatory before dispensing or checkout.</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setIsUploadModalOpen(true)}
+                        className="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#EF4444] hover:bg-[#DC2626] text-white text-xs font-bold cursor-pointer"
+                      >
+                        <Upload className="w-3.5 h-3.5" />
+                        <span>Upload Rx</span>
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Quantity + Signature #35ADFA Pill Add To Cart + Wishlist Heart (Screenshot 1!) */}
+                  <div className="space-y-3 pt-1">
+                    <div className="flex items-center gap-3">
+                      <span className="text-xs font-bold text-[#666C78]">Quantity:</span>
+                      <div className="inline-flex items-center rounded-full border border-[#E5ECF4] bg-[#F8FBFF] overflow-hidden">
                         <button
                           type="button"
-                          onClick={() => setIsUploadModalOpen(true)}
-                          className="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer transition-colors"
+                          disabled={qty <= 1 || medicine.stock <= 0}
+                          onClick={() => setQty((prev) => Math.max(1, prev - 1))}
+                          aria-label="Decrease quantity"
+                          className="w-9 h-9 flex items-center justify-center text-[#292B31] hover:bg-[#E8F4FF] disabled:opacity-40 cursor-pointer"
                         >
-                          <Upload className="w-3.5 h-3.5" />
-                          Upload Rx
+                          <Minus className="w-3.5 h-3.5" />
+                        </button>
+                        <span className="w-10 text-center text-sm font-bold text-[#292B31]">
+                          {qty}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={medicine.stock <= 0 || qty >= medicine.stock}
+                          onClick={() => setQty((prev) => Math.min(medicine.stock, prev + 1))}
+                          aria-label="Increase quantity"
+                          className="w-9 h-9 flex items-center justify-center text-[#292B31] hover:bg-[#E8F4FF] disabled:opacity-40 cursor-pointer"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
                         </button>
                       </div>
-                    )}
-                  </div>
-
-                  {/* Purchase Action Row */}
-                  <div className="pt-5 border-t border-slate-200 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-                    <div className="flex items-center justify-between sm:justify-start border border-slate-200 rounded-xl bg-slate-50 overflow-hidden">
-                      <button
-                        type="button"
-                        disabled={qty <= 1 || medicine.stock <= 0}
-                        onClick={() => setQty((prev) => Math.max(1, prev - 1))}
-                        aria-label="Decrease quantity"
-                        className="w-11 h-12 flex items-center justify-center text-slate-700 hover:bg-slate-200 disabled:opacity-40 cursor-pointer"
-                      >
-                        <Minus className="w-4 h-4" />
-                      </button>
-                      <span className="w-12 text-center text-sm font-extrabold text-slate-900">
-                        {qty}
-                      </span>
-                      <button
-                        type="button"
-                        disabled={medicine.stock <= 0 || qty >= medicine.stock}
-                        onClick={() => setQty((prev) => Math.min(medicine.stock, prev + 1))}
-                        aria-label="Increase quantity"
-                        className="w-11 h-12 flex items-center justify-center text-slate-700 hover:bg-slate-200 disabled:opacity-40 cursor-pointer"
-                      >
-                        <Plus className="w-4 h-4" />
-                      </button>
                     </div>
 
-                    <motion.button
-                      whileTap={medicine.stock <= 0 || prefersReduced ? undefined : { scale: 0.98 }}
-                      type="button"
-                      disabled={medicine.stock <= 0}
-                      onClick={handleAdd}
-                      className={`flex-1 h-12 px-6 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer ${
-                        added
-                          ? 'bg-emerald-600 text-white'
-                          : medicine.stock <= 0
-                          ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
-                          : 'bg-teal-700 hover:bg-teal-800 text-white shadow-soft'
-                      }`}
-                    >
-                      {added ? (
-                        <>
-                          <Check className="w-4 h-4" />
-                          <span>Added to Cart</span>
-                        </>
-                      ) : (
-                        <>
-                          <ShoppingCart className="w-4 h-4" />
-                          <span>
-                            Add to Cart &middot; {formatLkr(medicine.price * qty)}
-                          </span>
-                        </>
-                      )}
-                    </motion.button>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <motion.button
+                        whileHover={medicine.stock > 0 && !prefersReduced ? { y: -1 } : undefined}
+                        whileTap={medicine.stock > 0 && !prefersReduced ? { scale: 0.97 } : undefined}
+                        type="button"
+                        disabled={medicine.stock <= 0}
+                        onClick={handleAdd}
+                        className={`inline-flex items-center justify-center gap-2 px-8 h-12 rounded-full font-bold text-sm shadow-card transition-colors cursor-pointer ${
+                          added
+                            ? 'bg-emerald-500 text-white'
+                            : medicine.stock <= 0
+                            ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                            : 'bg-[#35ADFA] hover:bg-[#1D96E8] text-white'
+                        }`}
+                      >
+                        {added ? (
+                          <>
+                            <Check className="w-4 h-4" />
+                            <span>Added To Cart</span>
+                          </>
+                        ) : (
+                          <>
+                            <ShoppingBasket className="w-4 h-4" />
+                            <span>Add To Cart</span>
+                          </>
+                        )}
+                      </motion.button>
+
+                      <button
+                        type="button"
+                        onClick={() => toggleWishlist(medicine)}
+                        aria-label={wishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
+                        className={`w-12 h-12 rounded-full border flex items-center justify-center transition-colors cursor-pointer ${
+                          wishlisted
+                            ? 'bg-[#EF4444] border-[#EF4444] text-white'
+                            : 'bg-white border-[#E5ECF4] text-[#666C78] hover:text-[#35ADFA] hover:border-[#35ADFA]'
+                        }`}
+                      >
+                        <Heart className={`w-5 h-5 ${wishlisted ? 'fill-current' : ''}`} />
+                      </button>
+                    </div>
                   </div>
 
-                  <div className="flex items-center gap-2 text-xs text-slate-500">
-                    <ShieldCheck className="w-4 h-4 text-teal-600 shrink-0" />
-                    <span>
-                      Dispensed from NMRA Licensed Northstar Pharmacy, Colombo &middot; Batch-tracked inventory
-                    </span>
+                  {/* Clean Metadata Block (Exact Screenshot 1 Bottom Right!) */}
+                  <div className="pt-5 border-t border-[#EEF2F7] space-y-2 text-xs text-[#666C78]">
+                    <p>
+                      <strong className="text-[#292B31] font-bold">SKU:</strong>{' '}
+                      <span className="font-mono">{medicine.sku}</span>
+                    </p>
+                    <p>
+                      <strong className="text-[#292B31] font-bold">Category:</strong>{' '}
+                      <span>{medicine.categoryName}</span>
+                    </p>
+                    <p>
+                      <strong className="text-[#292B31] font-bold">Dispensation:</strong>{' '}
+                      <span>
+                        {medicine.requiresPrescription
+                          ? 'Prescription Medicine (Rx)'
+                          : 'Over-The-Counter (OTC)'}
+                      </span>
+                    </p>
+                    {(medicine.expiryDate || details?.nearestExpiryDate) && (
+                      <p>
+                        <strong className="text-[#292B31] font-bold">Batch Expiry:</strong>{' '}
+                        <span>{details?.nearestExpiryDate || medicine.expiryDate}</span>
+                      </p>
+                    )}
                   </div>
                 </div>
               </div>
 
-              {/* Related Medicines */}
+              {/* Clinical Information Tabs */}
+              <div className="mt-14 border-t border-[#EAECEF] pt-8">
+                <div className="flex flex-wrap gap-6 border-b border-[#EAECEF] mb-6">
+                  {[
+                    { id: 'details', label: 'Product Details' },
+                    { id: 'safety', label: 'Dosage & Safety' },
+                    { id: 'dispensing', label: 'Dispensing & Pick-Up' },
+                  ].map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => setActiveTab(t.id)}
+                      className={`pb-3 text-sm font-bold border-b-2 transition-colors cursor-pointer ${
+                        activeTab === t.id
+                          ? 'text-[#35ADFA] border-[#35ADFA]'
+                          : 'text-[#666C78] border-transparent hover:text-[#292B31]'
+                      }`}
+                    >
+                      {t.label}
+                    </button>
+                  ))}
+                </div>
+
+                {activeTab === 'details' && (
+                  <div className="text-sm text-[#555B66] leading-relaxed max-w-3xl space-y-2">
+                    <p>{medicine.description}</p>
+                    <p>
+                      <strong className="text-[#292B31]">Active Formulation:</strong>{' '}
+                      {medicine.activeIngredients}
+                    </p>
+                  </div>
+                )}
+
+                {activeTab === 'safety' && (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-5 max-w-4xl">
+                    <div className="p-5 rounded-2xl bg-[#F2F9FF] border border-[#D6EBFD]">
+                      <h4 className="text-sm font-bold text-[#292B31] mb-1.5">Usage Guidance</h4>
+                      <p className="text-xs sm:text-sm text-[#555B66] leading-relaxed">
+                        {medicine.dosageInstructions}
+                      </p>
+                    </div>
+                    <div className="p-5 rounded-2xl bg-[#FFFBEB] border border-[#FDE68A]">
+                      <h4 className="text-sm font-bold text-amber-900 flex items-center gap-1.5 mb-1.5">
+                        <AlertTriangle className="w-4 h-4 text-amber-600" />
+                        Precautions
+                      </h4>
+                      <p className="text-xs sm:text-sm text-amber-900/90 leading-relaxed">
+                        {medicine.warnings}
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {activeTab === 'dispensing' && (
+                  <div className="flex items-start gap-3 p-5 rounded-2xl bg-[#F8FBFF] border border-[#E5ECF4] max-w-3xl text-sm text-[#555B66]">
+                    <ShieldCheck className="w-5 h-5 text-[#35ADFA] shrink-0 mt-0.5" />
+                    <p className="leading-relaxed">
+                      Dispensed directly from MEDORA Main Dispensary, Colombo (NMRA Reg #PH-2026-0881). All stock is FEFO batch-rotated and verified by licensed pharmacists.
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              {/* Related Products */}
               {related.length > 0 && (
-                <FadeInSection className="mt-14">
-                  <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 mb-6">
-                    More in {medicine.categoryName}
+                <FadeInSection className="mt-14 pt-10 border-t border-[#EAECEF]">
+                  <h2 className="text-xl sm:text-2xl font-extrabold text-[#292B31] mb-6">
+                    Related Products
                   </h2>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
                     {related.map((item) => (
@@ -331,23 +455,63 @@ export default function MedicineDetailPage() {
         </div>
       </main>
 
+      {/* Lightbox Image Zoom Modal */}
+      <AnimatePresence>
+        {zoomOpen && medicine && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setZoomOpen(false)}
+            className="fixed inset-0 z-50 bg-[#292B31]/80 backdrop-blur-sm flex items-center justify-center p-6"
+          >
+            <button
+              type="button"
+              onClick={() => setZoomOpen(false)}
+              aria-label="Close zoom view"
+              className="absolute top-6 right-6 w-11 h-11 rounded-full bg-white text-[#292B31] flex items-center justify-center shadow-lg cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+            <motion.img
+              initial={{ scale: 0.92 }}
+              animate={{ scale: 1 }}
+              exit={{ scale: 0.92 }}
+              src={medicine.image}
+              alt={medicine.name}
+              onClick={(e) => e.stopPropagation()}
+              className="max-h-[82vh] max-w-[90vw] object-contain bg-white rounded-3xl p-8 shadow-2xl"
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       <TrustFooter />
 
       <PrescriptionUploadModal />
       <MedicineQuickViewModal />
       <QuickCartDrawer />
+      <WishlistDrawer />
       <CheckoutModal />
 
-      {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50">
-          <div className="flex items-center gap-3 px-4 py-3 rounded-2xl bg-slate-900 text-white shadow-xl border border-slate-800 text-xs sm:text-sm font-semibold">
-            <span className="w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center text-xs font-bold">
-              &#10003;
-            </span>
-            <span>{toastMessage.message}</span>
-          </div>
-        </div>
-      )}
+      <AnimatePresence>
+        {toastMessage && (
+          <motion.div
+            key={toastMessage.id}
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 10 }}
+            className="fixed bottom-6 right-6 z-50"
+          >
+            <div className="flex items-center gap-3 px-4 py-3 rounded-2xl bg-[#292B31] text-white shadow-xl text-xs sm:text-sm font-semibold">
+              <span className="w-5 h-5 rounded-full bg-[#35ADFA] text-white flex items-center justify-center text-xs font-bold">
+                ✓
+              </span>
+              <span>{toastMessage.message}</span>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

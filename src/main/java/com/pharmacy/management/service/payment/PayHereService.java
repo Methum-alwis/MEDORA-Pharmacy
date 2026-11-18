@@ -176,7 +176,7 @@ public class PayHereService {
         String phone = customer.getPhone() != null && !customer.getPhone().isBlank()
                 ? customer.getPhone().trim() : "0771234567";
 
-        String itemsDescription = "Northstar Pharmacy Order " + orderRef;
+        String itemsDescription = "MEDORA Pharmacy Order " + orderRef;
 
         return new PayHerePaymentParamsDto(
                 payHereConfig.isSandbox(),
@@ -193,7 +193,7 @@ public class PayHereService {
                 notifyUrl,
                 firstName,
                 lastName,
-                customer.getEmail() != null ? customer.getEmail() : "customer@northstarpharmacy.local",
+                customer.getEmail() != null ? customer.getEmail() : "customer@medorapharmacy.local",
                 phone,
                 "No. 12, Pharmacy Way",
                 "Colombo",

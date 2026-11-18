@@ -113,7 +113,7 @@ public class AuthController {
 
     // ── Root & React SPA routes ──────────────────────────────────────────────
 
-    @GetMapping({"/", "/epics", "/shop", "/medicine/{id}"})
+    @GetMapping({"/", "/epics", "/shop", "/medicine/{id}", "/blog", "/contact"})
     public String root() {
         return "forward:/index.html";
     }
