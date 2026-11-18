@@ -1,13 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { X, ShoppingCart, Check, Minus, Plus, ArrowUpRight, AlertTriangle } from 'lucide-react';
+import { X, ShoppingCart, Check, Minus, Plus, ArrowUpRight, AlertTriangle, FileCheck2 } from 'lucide-react';
 import { useCart } from '../context/CartContext';
-import { formatLkr } from '../utils/catalogHelpers';
+import { formatLkr, getStockAvailability } from '../utils/catalogHelpers';
 import { EASE_CLINICAL } from '../utils/motionTokens';
 
 export default function MedicineQuickViewModal() {
-  const { quickViewMedicine, setQuickViewMedicine, addToCart } = useCart();
+  const {
+    quickViewMedicine,
+    setQuickViewMedicine,
+    addToCart,
+    openPrescriptionVerification,
+  } = useCart();
   const [quantity, setQuantity] = useState(1);
   const [justAdded, setJustAdded] = useState(false);
   const prefersReduced = useReducedMotion();
@@ -17,8 +22,18 @@ export default function MedicineQuickViewModal() {
     setJustAdded(false);
   }, [quickViewMedicine?.id]);
 
-  const handleAdd = () => {
-    if (!quickViewMedicine || quickViewMedicine.stock <= 0) return;
+  const stockStatus = quickViewMedicine ? getStockAvailability(quickViewMedicine) : null;
+  const isOutOfStock = stockStatus?.state === 'out';
+
+  const handleAction = () => {
+    if (!quickViewMedicine || isOutOfStock) return;
+    if (quickViewMedicine.requiresPrescription) {
+      const med = quickViewMedicine;
+      const qty = quantity;
+      setQuickViewMedicine(null);
+      openPrescriptionVerification(med, qty);
+      return;
+    }
     addToCart(quickViewMedicine, quantity);
     setJustAdded(true);
     setTimeout(() => {
@@ -116,18 +131,21 @@ export default function MedicineQuickViewModal() {
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-2 text-slate-500 pt-2 border-t border-slate-100">
-                <span>
-                  Stock:{' '}
-                  <strong className="text-slate-800">
-                    {quickViewMedicine.stock > 0
-                      ? `${quickViewMedicine.stock} units available`
-                      : 'Out of stock'}
-                  </strong>
+                <span className="inline-flex items-center gap-2">
+                  <span>Availability:</span>
+                  {stockStatus && (
+                    <span
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[11px] font-bold ${stockStatus.badgeClass}`}
+                    >
+                      <span className={`w-1.5 h-1.5 rounded-full ${stockStatus.dotClass}`} />
+                      <span>{stockStatus.label}</span>
+                    </span>
+                  )}
                 </span>
                 <Link
                   to={`/medicine/${quickViewMedicine.id}`}
                   onClick={() => setQuickViewMedicine(null)}
-                  className="inline-flex items-center gap-1 font-bold text-teal-700 hover:text-teal-900"
+                  className="inline-flex items-center gap-1 font-bold text-[#107AC8] hover:text-[#35ADFA]"
                 >
                   <span>Open Full Product Page</span>
                   <ArrowUpRight className="w-3.5 h-3.5" />
@@ -148,7 +166,7 @@ export default function MedicineQuickViewModal() {
                   <button
                     type="button"
                     onClick={() => setQuantity((prev) => Math.max(1, prev - 1))}
-                    disabled={quantity <= 1 || quickViewMedicine.stock <= 0}
+                    disabled={quantity <= 1 || isOutOfStock}
                     aria-label="Decrease quantity"
                     className="w-9 h-10 flex items-center justify-center text-slate-600 hover:bg-slate-200 disabled:opacity-40 cursor-pointer"
                   >
@@ -162,7 +180,7 @@ export default function MedicineQuickViewModal() {
                     onClick={() =>
                       setQuantity((prev) => Math.min(quickViewMedicine.stock || 99, prev + 1))
                     }
-                    disabled={quickViewMedicine.stock <= 0 || quantity >= quickViewMedicine.stock}
+                    disabled={isOutOfStock || quantity >= quickViewMedicine.stock}
                     aria-label="Increase quantity"
                     className="w-9 h-10 flex items-center justify-center text-slate-600 hover:bg-slate-200 disabled:opacity-40 cursor-pointer"
                   >
@@ -172,13 +190,15 @@ export default function MedicineQuickViewModal() {
 
                 <button
                   type="button"
-                  disabled={quickViewMedicine.stock <= 0}
-                  onClick={handleAdd}
+                  disabled={isOutOfStock}
+                  onClick={handleAction}
                   className={`flex-1 sm:flex-none px-6 h-10 rounded-full font-bold text-xs flex items-center justify-center gap-2 shadow-soft transition-colors cursor-pointer ${
                     justAdded
                       ? 'bg-emerald-500 text-white'
-                      : quickViewMedicine.stock <= 0
+                      : isOutOfStock
                       ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                      : quickViewMedicine.requiresPrescription
+                      ? 'bg-[#F0F8FF] hover:bg-[#35ADFA] text-[#0F6CBD] hover:text-white border border-[#B8E1FF]'
                       : 'bg-[#35ADFA] hover:bg-[#1D96E8] text-white'
                   }`}
                 >
@@ -187,8 +207,13 @@ export default function MedicineQuickViewModal() {
                       <Check className="w-4 h-4" />
                       <span>Added</span>
                     </>
-                  ) : quickViewMedicine.stock <= 0 ? (
+                  ) : isOutOfStock ? (
                     <span>Out of Stock</span>
+                  ) : quickViewMedicine.requiresPrescription ? (
+                    <>
+                      <FileCheck2 className="w-4 h-4" />
+                      <span>Upload Prescription &middot; {formatLkr(quickViewMedicine.price * quantity)}</span>
+                    </>
                   ) : (
                     <>
                       <ShoppingCart className="w-4 h-4" />

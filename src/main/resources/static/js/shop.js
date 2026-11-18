@@ -16,8 +16,10 @@
     const GENERIC = '/images/medicines/generic-medicine.png';
 
     function stockState(m) {
-        if (m.stockQuantity <= 0) return ['out', 'Out of Stock', 'availability-out-of-stock'];
-        if (m.stockQuantity <= (m.minimumStock || 20)) return ['low', `Low Stock (${m.stockQuantity} left)`, 'availability-low-stock'];
+        const qty = Number(m.stockQuantity ?? 0);
+        const min = Number(m.minimumStock || 20);
+        if (qty <= 0) return ['out', 'Out of Stock', 'availability-out-of-stock'];
+        if (qty <= min) return ['low', 'Limited Stock', 'availability-low-stock'];
         return ['in', 'In Stock', 'availability-in-stock'];
     }
 
@@ -25,15 +27,17 @@
     function renderProductCard(m) {
         const [state, stockLabel, stockClass] = stockState(m);
         const isOut = state === 'out';
+        const isRx = Boolean(m.prescriptionRequired);
         const imgSrc = m.imageUrl ? esc(m.imageUrl) : GENERIC;
         const descSnippet = m.description
-            ? esc(m.description.length > 80 ? m.description.substring(0, 80) + '…' : m.description)
+            ? esc(m.description.length > 76 ? m.description.substring(0, 76) + '…' : m.description)
             : '';
+        const rxUploadHref = `/customer/prescriptions/upload?medicineId=${encodeURIComponent(m.id)}&medicineName=${encodeURIComponent(m.name || '')}`;
 
         return `
         <div class="product-card" data-medicine-id="${m.id}">
-            ${m.prescriptionRequired 
-                ? '<div class="prescription-badge rx-badge-required" title="Doctor prescription required">Prescription Required</div>' 
+            ${isRx
+                ? '<div class="prescription-badge rx-badge-required" title="Doctor prescription required">Rx Required</div>'
                 : '<div class="prescription-badge rx-badge-otc" title="Over The Counter">OTC</div>'}
             <a href="/customer/medicines/${m.id}" class="product-image-link" tabindex="-1">
                 <div class="product-image-container">
@@ -44,19 +48,23 @@
                 </div>
             </a>
             <div class="product-body">
-                <div class="product-category">${esc(m.category ? m.category.name : 'Pharmacy Product')}</div>
+                <div class="product-meta-row">
+                    <div class="product-category">${esc(m.category ? m.category.name : 'Pharmacy Product')}</div>
+                    <div class="product-availability ${stockClass}"><span class="stock-dot"></span><span>${stockLabel}</span></div>
+                </div>
                 <h3 class="product-title"><a href="/customer/medicines/${m.id}" style="color:inherit;text-decoration:none;">${esc(m.name)}</a></h3>
                 ${m.genericName ? `<div class="product-generic"><span class="generic-label">Generic:</span> <span class="generic-name">${esc(m.genericName)}</span></div>` : ''}
                 ${descSnippet ? `<div class="product-desc">${descSnippet}</div>` : ''}
-                <div class="product-price">Price: LKR ${Number(m.unitPrice || 0).toFixed(2)}</div>
-                <div class="product-availability ${stockClass}"><span class="stock-dot"></span>${stockLabel}</div>
+                <div class="product-price">Rs. ${Number(m.unitPrice || 0).toFixed(2)}</div>
             </div>
             <div class="product-actions">
-                ${!isOut
-                    ? `<button class="btn btn-primary btn-sm product-btn-cart" data-add-cart="${m.id}" data-medicine-name="${esc(m.name)}">Add to Cart</button>`
-                    : `<button class="btn btn-secondary btn-sm" disabled style="opacity:0.6;cursor:not-allowed;">Out of Stock</button>`
+                ${isOut
+                    ? `<button class="btn btn-secondary btn-sm product-btn-cart" disabled style="opacity:0.65;cursor:not-allowed;">Out of Stock</button>`
+                    : isRx
+                    ? `<a href="${rxUploadHref}" class="btn btn-rx-verify btn-sm product-btn-cart" title="Upload doctor prescription for verification">Upload Rx</a>`
+                    : `<button class="btn btn-primary btn-sm product-btn-cart" data-add-cart="${m.id}" data-medicine-name="${esc(m.name)}">Add to Cart</button>`
                 }
-                <a href="/customer/medicines/${m.id}" class="btn btn-secondary btn-sm product-btn-details">View Details</a>
+                <a href="/customer/medicines/${m.id}" class="btn btn-secondary btn-sm product-btn-details">Details</a>
             </div>
         </div>`;
     }
@@ -294,11 +302,12 @@
 
             const [state, stockLabel, stockClass] = stockState(m);
             const isOut = state === 'out';
+            const isRx = Boolean(m.prescriptionRequired);
             const imgSrc = m.imageUrl ? esc(m.imageUrl) : GENERIC;
+            const rxUploadHref = `/customer/prescriptions/upload?medicineId=${encodeURIComponent(m.id)}&medicineName=${encodeURIComponent(m.name || '')}`;
 
-            // Stock detail text
-            let stockDetail = stockLabel;
-            if (state === 'in') stockDetail += ` (${m.stockQuantity} available)`;
+            // Minimal stock status label (no exact quantity exposed on customer views)
+            const stockDetail = stockLabel;
 
             target.innerHTML = `
                 <div class="product-details-image">
@@ -322,30 +331,30 @@
                     </div>
 
                     <div class="product-details-price" style="font-size: 26px; font-weight: 800; color: var(--text-main); margin: 12px 0 16px;">
-                        Price: LKR ${Number(m.unitPrice || 0).toFixed(2)}
+                        Rs. ${Number(m.unitPrice || 0).toFixed(2)}
                     </div>
 
                     <div class="product-detail-field" style="margin-bottom: 12px; display: flex; align-items: center; gap: 10px;">
                         <span class="product-detail-label" style="font-size: 13px; font-weight: 600; color: var(--text-muted);">Availability:</span>
-                        <span class="product-details-stock ${stockClass}" style="margin-bottom: 0;"><span class="stock-dot"></span>${stockDetail}</span>
+                        <span class="product-availability ${stockClass}" style="margin-bottom: 0;"><span class="stock-dot"></span><span>${stockDetail}</span></span>
                     </div>
 
                     <div class="product-detail-field" style="margin-bottom: 18px; display: flex; align-items: center; gap: 10px;">
                         <span class="product-detail-label" style="font-size: 13px; font-weight: 600; color: var(--text-muted);">Prescription:</span>
-                        ${m.prescriptionRequired 
+                        ${isRx 
                             ? '<span class="rx-pill rx-required">Prescription Required</span>' 
                             : '<span class="rx-pill rx-otc">OTC (Over The Counter)</span>'}
                     </div>
 
-                    ${m.prescriptionRequired ? `
+                    ${isRx ? `
                         <div class="alert-box alert-warning" style="margin-bottom: 20px; padding: 14px 16px; border-radius: 8px;">
                             <div style="display: flex; gap: 10px; align-items: flex-start;">
                                 <span style="font-size: 18px;">⚠️</span>
                                 <div>
-                                    <strong style="color: #92400e; display: block; margin-bottom: 4px;">Prescription Required</strong>
-                                    <span style="font-size: 13px; color: #78350f; line-height: 1.5;">This item requires a valid doctor\'s prescription. You can upload your prescription before or during checkout for pharmacist review.</span>
+                                    <strong style="color: #92400e; display: block; margin-bottom: 4px;">Prescription Verification Required</strong>
+                                    <span style="font-size: 13px; color: #78350f; line-height: 1.5;">This medication requires a valid doctor\'s prescription verified by our licensed pharmacist before dispensing.</span>
                                     <div style="margin-top: 8px;">
-                                        <a href="/customer/prescriptions/upload" class="btn btn-secondary btn-sm" style="background: white; border-color: #fde68a; color: #92400e; font-weight: 600;">Upload Prescription Now →</a>
+                                        <a href="${rxUploadHref}" class="btn btn-secondary btn-sm" style="background: white; border-color: #fde68a; color: #92400e; font-weight: 600;">Upload Prescription Now →</a>
                                     </div>
                                 </div>
                             </div>
@@ -357,6 +366,7 @@
                     </div>
 
                     <div class="product-details-actions" style="margin-top: 24px;">
+                        ${!isRx ? `
                         <div class="qty-selector" style="height: 48px;">
                             <button type="button" class="qty-btn"
                                 onclick="const i=this.nextElementSibling; if(Number(i.value)>1) i.value=Number(i.value)-1">−</button>
@@ -365,12 +375,14 @@
                                    style="width: 60px;">
                             <button type="button" class="qty-btn"
                                 onclick="const i=this.previousElementSibling; if(Number(i.value)<Number(i.max)) i.value=Number(i.value)+1">+</button>
-                        </div>
-                        ${!isOut
-                            ? `<button class="btn btn-primary" id="detail-add-cart" style="flex: 1; height: 48px; font-size: 16px; font-weight: 600;">
+                        </div>` : ''}
+                        ${isOut
+                            ? `<button class="btn btn-secondary" disabled style="flex: 1; height: 48px; font-size: 16px; opacity: 0.6; cursor: not-allowed;">Out of Stock</button>`
+                            : isRx
+                            ? `<a href="${rxUploadHref}" class="btn btn-rx-verify" style="flex: 1; height: 48px; font-size: 15px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; text-decoration: none;">Upload Prescription for Verification</a>`
+                            : `<button class="btn btn-primary" id="detail-add-cart" style="flex: 1; height: 48px; font-size: 16px; font-weight: 600;">
                                 Add to Cart
                                </button>`
-                            : `<button class="btn btn-secondary" disabled style="flex: 1; height: 48px; font-size: 16px; opacity: 0.6; cursor: not-allowed;">Out of Stock</button>`
                         }
                     </div>
                 </div>`;

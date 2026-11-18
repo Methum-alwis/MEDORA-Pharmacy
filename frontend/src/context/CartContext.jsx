@@ -53,8 +53,18 @@ export function CartProvider({ children }) {
   const [isCartDrawerOpen, setIsCartDrawerOpen] = useState(false);
   const [isWishlistDrawerOpen, setIsWishlistDrawerOpen] = useState(false);
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
+  const [selectedRxMedicine, setSelectedRxMedicine] = useState(null);
   const [isCheckoutModalOpen, setIsCheckoutModalOpen] = useState(false);
   const [quickViewMedicine, setQuickViewMedicine] = useState(null);
+
+  const openPrescriptionVerification = useCallback((medicine = null, quantity = 1) => {
+    if (medicine) {
+      setSelectedRxMedicine({ medicine: normalizeMedicine(medicine), quantity });
+    } else {
+      setSelectedRxMedicine(null);
+    }
+    setIsUploadModalOpen(true);
+  }, []);
 
   // Toast
   const [toastMessage, setToastMessage] = useState(null);
@@ -348,6 +358,9 @@ export function CartProvider({ children }) {
         setIsCartDrawerOpen,
         isUploadModalOpen,
         setIsUploadModalOpen,
+        selectedRxMedicine,
+        setSelectedRxMedicine,
+        openPrescriptionVerification,
         isCheckoutModalOpen,
         setIsCheckoutModalOpen,
         quickViewMedicine,

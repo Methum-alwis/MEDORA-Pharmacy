@@ -12,6 +12,8 @@ import {
   Plus,
   ShieldCheck,
   AlertTriangle,
+  FileCheck2,
+  Ban,
 } from 'lucide-react';
 import api from '../api/axiosConfig';
 import Navbar from '../components/Navbar';
@@ -23,7 +25,7 @@ import QuickCartDrawer from '../components/QuickCartDrawer';
 import WishlistDrawer from '../components/WishlistDrawer';
 import CheckoutModal from '../components/CheckoutModal';
 import { useCart } from '../context/CartContext';
-import { normalizeMedicine, formatLkr } from '../utils/catalogHelpers';
+import { normalizeMedicine, formatLkr, getStockAvailability } from '../utils/catalogHelpers';
 import { AnimatedPage, FadeInSection } from '../components/MotionPrimitives';
 
 export default function MedicineDetailPage() {
@@ -33,7 +35,7 @@ export default function MedicineDetailPage() {
     addToCart,
     toggleWishlist,
     isWishlisted,
-    setIsUploadModalOpen,
+    openPrescriptionVerification,
     toastMessage,
   } = useCart();
 
@@ -97,6 +99,10 @@ export default function MedicineDetailPage() {
 
   const handleAdd = () => {
     if (!medicine || medicine.stock <= 0) return;
+    if (medicine.requiresPrescription) {
+      openPrescriptionVerification(medicine, qty);
+      return;
+    }
     addToCart(medicine, qty);
     setAdded(true);
     setTimeout(() => setAdded(false), 1300);
@@ -111,11 +117,8 @@ export default function MedicineDetailPage() {
   };
 
   const wishlisted = medicine ? isWishlisted(medicine.id) : false;
-  const stockBarPct = medicine
-    ? medicine.stock <= 0
-      ? 0
-      : Math.min(100, Math.max(12, Math.round((medicine.stock / 150) * 100)))
-    : 0;
+  const stockStatus = medicine ? getStockAvailability(medicine) : null;
+  const isOutOfStock = stockStatus?.state === 'out';
 
   return (
     <div className="min-h-screen bg-white flex flex-col font-sans text-[#292B31] antialiased overflow-x-hidden">
@@ -235,21 +238,18 @@ export default function MedicineDetailPage() {
                     {formatLkr(medicine.price)}
                   </div>
 
-                  {/* Real Stock Availability Indicator Bar (Reference Screenshot 1 visual style, real data only!) */}
-                  <div className="space-y-1.5">
-                    <p className="text-xs text-[#666C78]">
-                      Availability:{' '}
-                      <strong className={medicine.stock > 0 ? 'text-[#35ADFA]' : 'text-rose-600'}>
-                        {medicine.stock > 0 ? `${medicine.stock} units in stock` : 'Out of Stock'}
-                      </strong>
-                    </p>
-                    <div className="w-full h-1.5 rounded-full bg-[#EEF2F7] overflow-hidden">
-                      <div
-                        className="h-full rounded-full bg-[#35ADFA] transition-all duration-500"
-                        style={{ width: `${stockBarPct}%` }}
-                      />
+                  {/* Minimal Stock Availability Indicator (Real Backend Inventory Status) */}
+                  {stockStatus && (
+                    <div className="flex items-center gap-2.5">
+                      <span className="text-xs font-bold text-[#666C78]">Availability:</span>
+                      <span
+                        className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-xs font-bold ${stockStatus.badgeClass}`}
+                      >
+                        <span className={`w-2 h-2 rounded-full ${stockStatus.dotClass}`} />
+                        <span>{stockStatus.label}</span>
+                      </span>
                     </div>
-                  </div>
+                  )}
 
                   {/* Description */}
                   <p className="text-sm text-[#666C78] leading-relaxed pb-4 border-b border-[#EEF2F7]">
@@ -265,7 +265,7 @@ export default function MedicineDetailPage() {
                       </div>
                       <button
                         type="button"
-                        onClick={() => setIsUploadModalOpen(true)}
+                        onClick={() => openPrescriptionVerification(medicine, qty)}
                         className="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#EF4444] hover:bg-[#DC2626] text-white text-xs font-bold cursor-pointer"
                       >
                         <Upload className="w-3.5 h-3.5" />
@@ -274,14 +274,14 @@ export default function MedicineDetailPage() {
                     </div>
                   )}
 
-                  {/* Quantity + Signature #35ADFA Pill Add To Cart + Wishlist Heart (Screenshot 1!) */}
+                  {/* Quantity + Signature #35ADFA Action Button + Wishlist Heart */}
                   <div className="space-y-3 pt-1">
                     <div className="flex items-center gap-3">
                       <span className="text-xs font-bold text-[#666C78]">Quantity:</span>
                       <div className="inline-flex items-center rounded-full border border-[#E5ECF4] bg-[#F8FBFF] overflow-hidden">
                         <button
                           type="button"
-                          disabled={qty <= 1 || medicine.stock <= 0}
+                          disabled={qty <= 1 || isOutOfStock}
                           onClick={() => setQty((prev) => Math.max(1, prev - 1))}
                           aria-label="Decrease quantity"
                           className="w-9 h-9 flex items-center justify-center text-[#292B31] hover:bg-[#E8F4FF] disabled:opacity-40 cursor-pointer"
@@ -293,7 +293,7 @@ export default function MedicineDetailPage() {
                         </span>
                         <button
                           type="button"
-                          disabled={medicine.stock <= 0 || qty >= medicine.stock}
+                          disabled={isOutOfStock || qty >= medicine.stock}
                           onClick={() => setQty((prev) => Math.min(medicine.stock, prev + 1))}
                           aria-label="Increase quantity"
                           className="w-9 h-9 flex items-center justify-center text-[#292B31] hover:bg-[#E8F4FF] disabled:opacity-40 cursor-pointer"
@@ -305,23 +305,35 @@ export default function MedicineDetailPage() {
 
                     <div className="flex flex-wrap items-center gap-3">
                       <motion.button
-                        whileHover={medicine.stock > 0 && !prefersReduced ? { y: -1 } : undefined}
-                        whileTap={medicine.stock > 0 && !prefersReduced ? { scale: 0.97 } : undefined}
+                        whileHover={!isOutOfStock && !prefersReduced ? { y: -1 } : undefined}
+                        whileTap={!isOutOfStock && !prefersReduced ? { scale: 0.97 } : undefined}
                         type="button"
-                        disabled={medicine.stock <= 0}
+                        disabled={isOutOfStock}
                         onClick={handleAdd}
-                        className={`inline-flex items-center justify-center gap-2 px-8 h-12 rounded-full font-bold text-sm shadow-card transition-colors cursor-pointer ${
+                        className={`inline-flex items-center justify-center gap-2 px-8 h-12 rounded-full font-bold text-sm shadow-card transition-colors ${
                           added
-                            ? 'bg-emerald-500 text-white'
-                            : medicine.stock <= 0
+                            ? 'bg-emerald-500 text-white cursor-pointer'
+                            : isOutOfStock
                             ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
-                            : 'bg-[#35ADFA] hover:bg-[#1D96E8] text-white'
+                            : medicine.requiresPrescription
+                            ? 'bg-[#F0F8FF] hover:bg-[#35ADFA] text-[#0F6CBD] hover:text-white border border-[#B8E1FF] hover:border-[#35ADFA] cursor-pointer'
+                            : 'bg-[#35ADFA] hover:bg-[#1D96E8] text-white cursor-pointer'
                         }`}
                       >
                         {added ? (
                           <>
                             <Check className="w-4 h-4" />
                             <span>Added To Cart</span>
+                          </>
+                        ) : isOutOfStock ? (
+                          <>
+                            <Ban className="w-4 h-4" />
+                            <span>Out of Stock</span>
+                          </>
+                        ) : medicine.requiresPrescription ? (
+                          <>
+                            <FileCheck2 className="w-4 h-4" />
+                            <span>Upload Prescription for Verification</span>
                           </>
                         ) : (
                           <>

@@ -1,8 +1,17 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useCart } from '../context/CartContext';
+import { formatLkr } from '../utils/catalogHelpers';
 
 export default function PrescriptionUploadModal() {
-  const { isUploadModalOpen, setIsUploadModalOpen, addPrescription, uploadedPrescriptions } = useCart();
+  const {
+    isUploadModalOpen,
+    setIsUploadModalOpen,
+    selectedRxMedicine,
+    setSelectedRxMedicine,
+    addToCart,
+    addPrescription,
+    uploadedPrescriptions,
+  } = useCart();
 
   const [activeTab, setActiveTab] = useState(uploadedPrescriptions.length > 0 ? 'active' : 'upload');
   const [dragActive, setDragActive] = useState(false);
@@ -21,6 +30,18 @@ export default function PrescriptionUploadModal() {
   const [submittedRx, setSubmittedRx] = useState(null);
 
   const fileInputRef = useRef(null);
+
+  useEffect(() => {
+    if (!isUploadModalOpen) return;
+    if (selectedRxMedicine?.medicine) {
+      setActiveTab('upload');
+      setClinicalNotes(
+        `Requested Medication: ${selectedRxMedicine.medicine.name} (${selectedRxMedicine.medicine.sku}) × ${selectedRxMedicine.quantity || 1}`
+      );
+    } else {
+      setActiveTab(uploadedPrescriptions.length > 0 ? 'active' : 'upload');
+    }
+  }, [isUploadModalOpen, selectedRxMedicine, uploadedPrescriptions.length]);
 
   if (!isUploadModalOpen) return null;
 
@@ -138,6 +159,9 @@ export default function PrescriptionUploadModal() {
         notes: clinicalNotes,
         status: 'VERIFIED_READY'
       });
+      if (selectedRxMedicine?.medicine) {
+        addToCart(selectedRxMedicine.medicine, selectedRxMedicine.quantity || 1);
+      }
       setSubmittedRx(rx);
       setIsSubmitting(false);
     }, 1000);
@@ -145,6 +169,7 @@ export default function PrescriptionUploadModal() {
 
   const handleResetAndClose = () => {
     setIsUploadModalOpen(false);
+    setSelectedRxMedicine(null);
     removeFile();
     setPatientName('');
     setPatientPhone('');
@@ -176,12 +201,16 @@ export default function PrescriptionUploadModal() {
           <>
             {/* Header */}
             <div className="flex items-center gap-3.5 mb-5">
-              <div className="w-12 h-12 rounded-2xl bg-teal-50 border border-teal-200 text-teal-800 flex items-center justify-center font-bold text-xl shadow-soft">
+              <div className="w-12 h-12 rounded-2xl bg-[#E8F4FF] border border-[#93D2FD] text-[#107AC8] flex items-center justify-center font-bold text-xl shadow-soft">
                 Rx
               </div>
               <div>
                 <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
-                  {activeTab === 'active' ? 'Your Clinical Prescriptions' : "Upload Doctor's Prescription"}
+                  {activeTab === 'active'
+                    ? 'Your Clinical Prescriptions'
+                    : selectedRxMedicine?.medicine
+                    ? 'Prescription Verification Required'
+                    : "Upload Doctor's Prescription"}
                 </h2>
                 <p className="text-xs text-slate-500 font-medium">
                   {activeTab === 'active'
@@ -190,6 +219,42 @@ export default function PrescriptionUploadModal() {
                 </p>
               </div>
             </div>
+
+            {selectedRxMedicine?.medicine && (
+              <div className="mb-5 p-3.5 rounded-2xl bg-[#F4F9FF] border border-[#CBE7FE] flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <img
+                    src={selectedRxMedicine.medicine.image}
+                    alt={selectedRxMedicine.medicine.name}
+                    onError={(e) => {
+                      e.currentTarget.src = '/images/medicines/generic-medicine.png';
+                    }}
+                    className="w-12 h-12 rounded-xl bg-white border border-[#E5ECF4] p-1.5 object-contain shrink-0"
+                  />
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <span className="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-bold">
+                        Rx Only
+                      </span>
+                      <span className="text-[11px] text-slate-500 font-medium truncate">
+                        {selectedRxMedicine.medicine.genericName}
+                      </span>
+                    </div>
+                    <p className="text-xs sm:text-sm font-extrabold text-[#202C39] truncate mt-0.5">
+                      {selectedRxMedicine.medicine.name}
+                    </p>
+                  </div>
+                </div>
+                <div className="text-right shrink-0">
+                  <span className="text-xs font-extrabold text-[#202C39] font-mono block">
+                    {formatLkr(selectedRxMedicine.medicine.price)}
+                  </span>
+                  <span className="text-[11px] text-[#107AC8] font-semibold">
+                    Qty: {selectedRxMedicine.quantity || 1}
+                  </span>
+                </div>
+              </div>
+            )}
 
             {/* Navigation Tabs */}
             <div className="flex border-b border-slate-200 mb-5 text-xs font-bold">
@@ -293,18 +358,27 @@ export default function PrescriptionUploadModal() {
 
                         {/* Status Message and Next Actions */}
                         {isVerified ? (
-                          <div className="p-2.5 rounded-xl bg-emerald-100/60 border border-emerald-200 text-xs text-emerald-900 flex items-center justify-between">
+                          <div className="p-2.5 rounded-xl bg-emerald-100/60 border border-emerald-200 text-xs text-emerald-900 flex items-center justify-between gap-2">
                             <span>
-                              <strong>Next Action:</strong> Prescribed items are cleared for dispensing. You may now complete checkout.
+                              <strong>Next Action:</strong>{' '}
+                              {selectedRxMedicine?.medicine
+                                ? `Use this verified prescription to authorize ${selectedRxMedicine.medicine.name}.`
+                                : 'Prescribed items are cleared for dispensing. You may now complete checkout.'}
                             </span>
                             <button
                               type="button"
                               onClick={() => {
-                                setIsUploadModalOpen(false);
+                                if (selectedRxMedicine?.medicine) {
+                                  addToCart(
+                                    selectedRxMedicine.medicine,
+                                    selectedRxMedicine.quantity || 1
+                                  );
+                                }
+                                handleResetAndClose();
                               }}
-                              className="shrink-0 px-3 py-1 rounded-lg bg-emerald-700 text-white font-bold text-[11px] shadow-2xs hover:bg-emerald-800 cursor-pointer"
+                              className="shrink-0 px-3 py-1.5 rounded-lg bg-emerald-700 text-white font-bold text-[11px] shadow-2xs hover:bg-emerald-800 cursor-pointer"
                             >
-                              Ready &rarr;
+                              {selectedRxMedicine?.medicine ? 'Authorize & Add to Cart →' : 'Ready →'}
                             </button>
                           </div>
                         ) : isRejected ? (

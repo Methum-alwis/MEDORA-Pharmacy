@@ -1,9 +1,9 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { Heart, X, ShoppingBasket, Trash2 } from 'lucide-react';
+import { Heart, X, ShoppingBasket, Trash2, FileCheck2 } from 'lucide-react';
 import { useCart } from '../context/CartContext';
-import { formatLkr } from '../utils/catalogHelpers';
+import { formatLkr, getStockAvailability } from '../utils/catalogHelpers';
 import { EASE_CLINICAL } from '../utils/motionTokens';
 
 export default function WishlistDrawer() {
@@ -13,6 +13,7 @@ export default function WishlistDrawer() {
     wishlistItems,
     toggleWishlist,
     addToCart,
+    openPrescriptionVerification,
   } = useCart();
 
   const prefersReduced = useReducedMotion();
@@ -63,58 +64,96 @@ export default function WishlistDrawer() {
 
               <div className="flex-1 overflow-y-auto p-5 divide-y divide-[#F1F5F9]">
                 {wishlistItems.length > 0 ? (
-                  wishlistItems.map((item) => (
-                    <div key={item.id} className="py-4 first:pt-0 flex items-center gap-3.5">
-                      <Link
-                        to={`/medicine/${item.id}`}
-                        onClick={() => setIsWishlistDrawerOpen(false)}
-                        className="w-16 h-16 rounded-xl bg-[#F8FBFF] border border-[#E5ECF4] p-1.5 flex items-center justify-center shrink-0"
-                      >
-                        <img
-                          src={item.image}
-                          alt={item.name}
-                          onError={(e) => {
-                            e.currentTarget.src = '/images/medicines/generic-medicine.png';
-                          }}
-                          className="w-full h-full object-contain"
-                        />
-                      </Link>
-                      <div className="flex-1 min-w-0">
+                  wishlistItems.map((item) => {
+                    const stockStatus = getStockAvailability(item);
+                    const isOutOfStock = stockStatus.state === 'out';
+                    return (
+                      <div key={item.id} className="py-4 first:pt-0 flex items-center gap-3.5">
                         <Link
                           to={`/medicine/${item.id}`}
                           onClick={() => setIsWishlistDrawerOpen(false)}
-                          className="font-bold text-sm text-[#292B31] hover:text-[#35ADFA] line-clamp-1"
+                          className="w-16 h-16 rounded-xl bg-[#F8FBFF] border border-[#E5ECF4] p-1.5 flex items-center justify-center shrink-0"
                         >
-                          {item.name}
+                          <img
+                            src={item.image}
+                            alt={item.name}
+                            onError={(e) => {
+                              e.currentTarget.src = '/images/medicines/generic-medicine.png';
+                            }}
+                            className="w-full h-full object-contain"
+                          />
                         </Link>
-                        <p className="text-xs text-[#666C78] mt-0.5">{item.categoryName}</p>
-                        <div className="flex items-center justify-between mt-2">
-                          <span className="text-sm font-extrabold text-[#292B31] font-mono">
-                            {formatLkr(item.price)}
-                          </span>
-                          <div className="flex items-center gap-1.5">
-                            <button
-                              type="button"
-                              disabled={item.stock <= 0}
-                              onClick={() => addToCart(item, 1)}
-                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#35ADFA] hover:bg-[#1D96E8] disabled:bg-slate-200 text-white text-[11px] font-bold cursor-pointer"
+                        <div className="flex-1 min-w-0">
+                          <Link
+                            to={`/medicine/${item.id}`}
+                            onClick={() => setIsWishlistDrawerOpen(false)}
+                            className="font-bold text-sm text-[#292B31] hover:text-[#35ADFA] line-clamp-1"
+                          >
+                            {item.name}
+                          </Link>
+                          <div className="flex items-center gap-2 mt-0.5">
+                            <span className="text-xs text-[#666C78] truncate">
+                              {item.categoryName}
+                            </span>
+                            <span
+                              className={`shrink-0 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full border text-[10px] font-bold ${stockStatus.badgeClass}`}
                             >
-                              <ShoppingBasket className="w-3.5 h-3.5" />
-                              <span>Add</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => toggleWishlist(item)}
-                              aria-label={`Remove ${item.name} from wishlist`}
-                              className="p-1.5 rounded-full text-[#949BA8] hover:text-rose-500 hover:bg-rose-50 cursor-pointer"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
+                              <span className={`w-1.5 h-1.5 rounded-full ${stockStatus.dotClass}`} />
+                              <span>{stockStatus.label}</span>
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between mt-2">
+                            <span className="text-sm font-extrabold text-[#292B31] font-mono">
+                              {formatLkr(item.price)}
+                            </span>
+                            <div className="flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                disabled={isOutOfStock}
+                                onClick={() => {
+                                  if (item.requiresPrescription) {
+                                    setIsWishlistDrawerOpen(false);
+                                    openPrescriptionVerification(item, 1);
+                                  } else {
+                                    addToCart(item, 1);
+                                  }
+                                }}
+                                className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-[11px] font-bold transition-colors ${
+                                  isOutOfStock
+                                    ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
+                                    : item.requiresPrescription
+                                    ? 'bg-[#F0F8FF] hover:bg-[#35ADFA] text-[#0F6CBD] hover:text-white border border-[#B8E1FF] cursor-pointer'
+                                    : 'bg-[#35ADFA] hover:bg-[#1D96E8] text-white cursor-pointer'
+                                }`}
+                              >
+                                {isOutOfStock ? (
+                                  <span>Out of Stock</span>
+                                ) : item.requiresPrescription ? (
+                                  <>
+                                    <FileCheck2 className="w-3.5 h-3.5" />
+                                    <span>Verify Rx</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <ShoppingBasket className="w-3.5 h-3.5" />
+                                    <span>Add</span>
+                                  </>
+                                )}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => toggleWishlist(item)}
+                                aria-label={`Remove ${item.name} from wishlist`}
+                                className="p-1.5 rounded-full text-[#949BA8] hover:text-rose-500 hover:bg-rose-50 cursor-pointer"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
                           </div>
                         </div>
                       </div>
-                    </div>
-                  ))
+                    );
+                  })
                 ) : (
                   <div className="h-full flex flex-col items-center justify-center text-center py-14 px-4">
                     <div className="w-16 h-16 rounded-2xl bg-[#E8F4FF] text-[#35ADFA] flex items-center justify-center mb-3">

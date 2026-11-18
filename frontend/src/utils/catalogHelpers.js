@@ -165,6 +165,36 @@ export function normalizeMedicine(med) {
   };
 }
 
+export function getStockAvailability(med) {
+  const stock = Number(med?.stock ?? med?.stockQuantity ?? 0);
+  const minStock = Number(med?.minimumStock ?? 20);
+  if (stock <= 0) {
+    return {
+      state: 'out',
+      label: 'Out of Stock',
+      dotClass: 'bg-rose-500',
+      badgeClass: 'bg-rose-50/90 text-rose-700 border-rose-200/80',
+      textClass: 'text-rose-600',
+    };
+  }
+  if (stock <= minStock) {
+    return {
+      state: 'limited',
+      label: 'Limited Stock',
+      dotClass: 'bg-amber-500',
+      badgeClass: 'bg-amber-50/90 text-amber-700 border-amber-200/80',
+      textClass: 'text-amber-700',
+    };
+  }
+  return {
+    state: 'in',
+    label: 'In Stock',
+    dotClass: 'bg-emerald-500',
+    badgeClass: 'bg-emerald-50/90 text-emerald-700 border-emerald-200/80',
+    textClass: 'text-emerald-700',
+  };
+}
+
 export function formatLkr(amount) {
   const num = Number(amount || 0);
   return `Rs. ${num.toLocaleString('en-LK', {

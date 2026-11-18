@@ -129,46 +129,73 @@
 
 /* ─── Product Card ───────────────────────────────────────────────── */
 .product-card {
-    background: var(--bg-card);
-    border: 1.5px solid var(--border);
-    border-radius: var(--radius-lg);
+    background: #ffffff;
+    border: 1.5px solid #e6eef6;
+    border-radius: 16px;
     overflow: hidden;
-    transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+    box-shadow: 0 4px 16px -4px rgba(32, 44, 57, 0.05);
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease;
     display: flex;
     flex-direction: column;
     position: relative;
+    height: 100%;
 }
 .product-card:hover {
-    transform: translateY(-6px);
-    box-shadow: 0 16px 40px rgba(0,0,0,0.12);
-    border-color: var(--primary);
+    transform: translateY(-5px);
+    box-shadow: 0 18px 38px -12px rgba(53, 173, 250, 0.22);
+    border-color: #7cc6fc;
 }
 .product-image-link { display: block; text-decoration: none; }
 .product-image-container {
-    height: 180px; background: #f8fafc;
+    height: 184px;
+    background: linear-gradient(180deg, #f7fbff 0%, #ffffff 100%);
+    border-bottom: 1px solid #f1f5f9;
     display: flex; align-items: center; justify-content: center;
-    overflow: hidden; transition: background 0.2s;
+    padding: 16px;
+    overflow: hidden; transition: background 0.25s ease;
 }
-.product-card:hover .product-image-container { background: #f0f7ff; }
+.product-card:hover .product-image-container {
+    background: linear-gradient(180deg, #eff8ff 0%, #ffffff 100%);
+}
 .product-image-container img {
-    max-width: 85%; max-height: 160px;
-    object-fit: contain; transition: transform 0.3s ease;
+    max-width: 82%; max-height: 148px;
+    object-fit: contain; transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .product-card:hover .product-image-container img { transform: scale(1.06); }
-.product-body { padding: 16px 16px 8px; flex: 1; display: flex; flex-direction: column; gap: 4px; }
+.product-body {
+    padding: 16px 16px 12px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+.product-meta-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 2px;
+}
 .product-category {
-    font-size: 11px; color: var(--primary); font-weight: 700;
-    text-transform: uppercase; letter-spacing: 0.5px;
+    font-size: 11px; color: #666c78; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.4px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .product-title {
-    font-size: 15px; font-weight: 700; color: var(--text-main);
-    line-height: 1.4; margin: 2px 0 0;
+    font-size: 15px; font-weight: 800; color: #202c39;
+    line-height: 1.38; margin: 2px 0 0;
+    min-height: 41px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
 }
 .product-title a:hover {
     color: var(--primary);
 }
 .product-generic {
     font-size: 12px; color: var(--text-muted); line-height: 1.4; margin-top: 2px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .product-generic .generic-label {
     font-weight: 600; color: #64748b;
@@ -178,48 +205,86 @@
 }
 .product-desc {
     font-size: 12px; color: var(--text-muted); line-height: 1.5; margin-top: 2px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
 }
 .product-price {
-    font-size: 16px; font-weight: 800; color: var(--text-main); margin-top: 6px;
+    font-size: 16px; font-weight: 800; color: #202c39; margin-top: auto; padding-top: 8px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 .product-availability {
-    font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 4px;
-    margin-top: 4px;
+    font-size: 10.5px; font-weight: 700;
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 2px 8px; border-radius: 999px;
+    border: 1px solid transparent;
+    white-space: nowrap; flex-shrink: 0;
 }
 .stock-dot {
-    width: 7px; height: 7px; border-radius: 50%; display: inline-block;
+    width: 6px; height: 6px; border-radius: 50%; display: inline-block; flex-shrink: 0;
 }
-.availability-in-stock  { color: var(--success, #16a34a); }
-.availability-in-stock .stock-dot { background-color: var(--success, #16a34a); }
-.availability-low-stock { color: var(--warning, #d97706); }
-.availability-low-stock .stock-dot { background-color: var(--warning, #d97706); }
-.availability-out-of-stock { color: var(--danger, #dc2626); }
-.availability-out-of-stock .stock-dot { background-color: var(--danger, #dc2626); }
+.availability-in-stock {
+    color: #047857;
+    background: #ecfdf5;
+    border-color: #a7f3d0;
+}
+.availability-in-stock .stock-dot { background-color: #10b981; }
+.availability-low-stock {
+    color: #b45309;
+    background: #fffbeb;
+    border-color: #fde68a;
+}
+.availability-low-stock .stock-dot { background-color: #f59e0b; }
+.availability-out-of-stock {
+    color: #be123c;
+    background: #fff1f2;
+    border-color: #fecdd3;
+}
+.availability-out-of-stock .stock-dot { background-color: #f43f5e; }
 
 .product-actions {
     padding: 12px 16px 16px;
-    display: flex; gap: 8px; border-top: 1px solid var(--border);
+    display: flex; gap: 8px; border-top: 1px solid #f1f5f9;
     margin-top: auto;
 }
 .product-btn-details {
     flex: 1; text-align: center; white-space: nowrap; text-decoration: none;
+    display: inline-flex; align-items: center; justify-content: center;
 }
-.product-btn-cart { flex: 1.2; white-space: nowrap; }
+.product-btn-cart {
+    flex: 1.25; white-space: nowrap;
+    display: inline-flex; align-items: center; justify-content: center;
+    text-decoration: none;
+}
+.btn-rx-verify {
+    background: #f0f8ff;
+    color: #0f6cbd;
+    border: 1.5px solid #b8e1ff;
+    font-weight: 700;
+    transition: all 0.2s ease;
+}
+.btn-rx-verify:hover {
+    background: #35adfa;
+    color: #ffffff;
+    border-color: #35adfa;
+    box-shadow: 0 6px 14px -4px rgba(53, 173, 250, 0.45);
+}
 
 /* Prescription badge */
 .prescription-badge {
-    position: absolute; top: 10px; right: 10px; z-index: 2;
-    padding: 3px 8px; border-radius: 99px;
-    font-size: 10px; font-weight: 700; letter-spacing: 0.2px;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    position: absolute; top: 12px; left: 12px; z-index: 2;
+    padding: 3px 9px; border-radius: 99px;
+    font-size: 10px; font-weight: 800; letter-spacing: 0.3px; text-transform: uppercase;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.05);
 }
 .rx-badge-required {
-    background: #fef2f2; color: #b91c1c;
-    border: 1px solid #fecaca;
+    background: #fff1f2; color: #be123c;
+    border: 1px solid #fecdd3;
 }
 .rx-badge-otc {
-    background: #f0fdf4; color: #15803d;
-    border: 1px solid #bbf7d0;
+    background: #e8f4ff; color: #107ac8;
+    border: 1px solid #cbe7fe;
 }
 
 .rx-pill {

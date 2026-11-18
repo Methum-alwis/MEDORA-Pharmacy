@@ -162,6 +162,12 @@
     function bindUploadForm() {
         const form = document.getElementById('customer-prescription-form');
         if (!form) return;
+        const params = new URLSearchParams(window.location.search);
+        const requestedMedicine = params.get('medicineName');
+        const notesInput = document.getElementById('notes');
+        if (requestedMedicine && notesInput && !notesInput.value) {
+            notesInput.value = `Requested Prescription Medicine: ${requestedMedicine}`;
+        }
         form.addEventListener('submit', async event => {
             event.preventDefault();
             const button = form.querySelector('button[type="submit"]');
@@ -172,7 +178,7 @@
                 if (!response.ok) throw new Error(data.message || 'Prescription upload failed.');
                 form.reset(); showMessage('Prescription uploaded successfully. It is pending pharmacist review.', true);
             } catch (error) { showMessage(error.message, false); }
-            finally { button.disabled = false; button.textContent = 'Upload prescription'; }
+            finally { button.disabled = false; button.textContent = 'Submit for Review →'; }
         });
     }
 
