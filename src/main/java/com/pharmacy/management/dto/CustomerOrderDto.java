@@ -41,8 +41,9 @@ public record CustomerOrderDto(
         Long prescriptionId = order.getPrescription() != null ? order.getPrescription().getId() : null;
         String paymentMethod = null;
         String paymentStatus = invoice != null ? invoice.getStatus().name() : "UNPAID";
-        boolean hasReceipt = invoice != null && invoice.getStatus() == Invoice.Status.PAID;
-        if (invoice != null && invoice.getPayments() != null && !invoice.getPayments().isEmpty()) {
+        boolean hasPayments = invoice != null && invoice.getPayments() != null && !invoice.getPayments().isEmpty();
+        boolean hasReceipt = invoice != null && (invoice.getStatus() == Invoice.Status.PAID || hasPayments);
+        if (hasPayments) {
             Payment p = invoice.getPayments().get(invoice.getPayments().size() - 1);
             if (p != null && p.getMethod() != null) {
                 paymentMethod = p.getMethod().name();

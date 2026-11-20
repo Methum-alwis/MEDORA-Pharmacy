@@ -112,6 +112,9 @@ public class BillingService {
         if (request == null || request.items() == null || request.items().isEmpty()) {
             throw new ValidationException("At least one medication item is required to create a bill.");
         }
+        if (request.paymentMethod() == Payment.Method.PAYPAL) {
+            throw new ValidationException("PayPal is not a supported payment method.");
+        }
 
         // 1. Resolve Customer
         User customer;
@@ -303,11 +306,16 @@ public class BillingService {
             throw new ValidationException("Only users with CASHIER or ADMIN roles are authorized to process payments.");
         }
 
+        if (request == null || request.method() == Payment.Method.PAYPAL) {
+            throw new ValidationException("PayPal is not a supported payment method.");
+        }
+
         Invoice invoice = get(invoiceId);
         if (invoice.getStatus() == Invoice.Status.VOID || invoice.getStatus() == Invoice.Status.PAID) {
             throw new ValidationException("This invoice cannot accept another payment.");
         }
-        BigDecimal remaining = invoice.getTotal().subtract(invoice.getAmountPaid());
+        BigDecimal currentPaid = invoice.getAmountPaid() != null ? invoice.getAmountPaid() : BigDecimal.ZERO;
+        BigDecimal remaining = invoice.getTotal().subtract(currentPaid);
         if (request.amount().compareTo(remaining) > 0) {
             throw new ValidationException("Payment exceeds the remaining balance of " + remaining + ".");
         }
@@ -317,34 +325,58 @@ public class BillingService {
         String txRef = (request.reference() != null && !request.reference().isBlank())
                 ? request.reference().trim()
                 : "TXN-" + System.currentTimeMillis();
-        Payment payment = Payment.builder()
-                .invoice(invoice)
-                .amount(request.amount().setScale(2, RoundingMode.HALF_UP))
-                .method(request.method())
-                .reference(request.reference())
-                .transactionReference(txRef)
-                .recordedBy(cashier)
-                .build();
-        paymentRepository.save(payment);
-        invoice.setAmountPaid(invoice.getAmountPaid().add(payment.getAmount()).setScale(2, RoundingMode.HALF_UP));
+
+        Payment pendingPayment = invoice.getPayments() != null
+                ? invoice.getPayments().stream().filter(p -> p.getStatus() == Payment.Status.PENDING).findFirst().orElse(null)
+                : null;
+        Payment payment;
+        if (pendingPayment != null && request.amount().compareTo(remaining) == 0) {
+            pendingPayment.setAmount(request.amount().setScale(2, RoundingMode.HALF_UP));
+            pendingPayment.setMethod(request.method());
+            pendingPayment.setStatus(Payment.Status.PAID);
+            pendingPayment.setReference(request.reference());
+            pendingPayment.setTransactionReference(txRef);
+            pendingPayment.setRecordedBy(cashier);
+            pendingPayment.setPaidAt(LocalDateTime.now());
+            Payment savedPayment = paymentRepository.save(pendingPayment);
+            payment = savedPayment != null ? savedPayment : pendingPayment;
+        } else {
+            payment = Payment.builder()
+                    .invoice(invoice)
+                    .customer(invoice.getCustomer())
+                    .amount(request.amount().setScale(2, RoundingMode.HALF_UP))
+                    .method(request.method())
+                    .status(Payment.Status.PAID)
+                    .reference(request.reference())
+                    .transactionReference(txRef)
+                    .recordedBy(cashier)
+                    .build();
+            Payment savedPayment = paymentRepository.save(payment);
+            if (savedPayment != null) {
+                payment = savedPayment;
+            }
+            invoice.getPayments().add(payment);
+        }
+        invoice.setAmountPaid(currentPaid.add(payment.getAmount()).setScale(2, RoundingMode.HALF_UP));
         invoice.setStatus(invoice.getAmountPaid().compareTo(invoice.getTotal()) >= 0
                 ? Invoice.Status.PAID : Invoice.Status.PARTIALLY_PAID);
-        invoice.getPayments().add(payment);
         Invoice saved = invoiceRepository.save(invoice);
         if (saved.getStatus() == Invoice.Status.PAID) {
             if (saved.getOrder() != null) {
                 Order order = saved.getOrder();
-                if (order.getStatus() == Order.Status.PENDING || order.getStatus() == Order.Status.READY) {
+                if (order.getStatus() == Order.Status.PENDING || order.getStatus() == Order.Status.READY || order.getStatus() == Order.Status.PROCESSING) {
                     order.setStatus(Order.Status.CONFIRMED);
+                    orderRepository.save(order);
                 }
             }
             if (salesTransactionRepository != null) {
                 User txCashier = resolveCashier(cashier);
+                final Payment settledPayment = payment;
                 salesTransactionRepository.findByInvoiceId(saved.getId()).ifPresentOrElse(
                         st -> {
                             st.setAmount(saved.getAmountPaid());
                             st.setPaymentStatus(saved.getStatus());
-                            st.setPaymentMethod(payment.getMethod());
+                            st.setPaymentMethod(settledPayment.getMethod());
                             if (txCashier != null) {
                                 st.setCashier(txCashier);
                             }
@@ -354,7 +386,7 @@ public class BillingService {
                                 .invoice(saved)
                                 .customer(saved.getCustomer())
                                 .amount(saved.getTotal())
-                                .paymentMethod(payment.getMethod())
+                                .paymentMethod(settledPayment.getMethod())
                                 .paymentStatus(saved.getStatus())
                                 .cashier(txCashier)
                                 .build())
@@ -362,20 +394,31 @@ public class BillingService {
             }
             if (receiptRepository != null && saved.getOrder() != null) {
                 String receiptNumber = String.format("REC-%04d", saved.getOrder().getId());
-                receiptRepository.findByOrderId(saved.getOrder().getId()).orElseGet(() ->
-                        receiptRepository.save(Receipt.builder()
+                final Payment settledPayment = payment;
+                receiptRepository.findByOrderId(saved.getOrder().getId()).ifPresentOrElse(
+                        existingReceipt -> {
+                            existingReceipt.setInvoice(saved);
+                            existingReceipt.setPayment(settledPayment);
+                            existingReceipt.setTransactionReference(settledPayment.getTransactionReference());
+                            existingReceipt.setAmount(saved.getAmountPaid());
+                            existingReceipt.setPaymentMethod(settledPayment.getMethod());
+                            existingReceipt.setPaymentStatus(Payment.Status.PAID);
+                            receiptRepository.save(existingReceipt);
+                        },
+                        () -> receiptRepository.save(Receipt.builder()
                                 .receiptNumber(receiptNumber)
                                 .order(saved.getOrder())
                                 .invoice(saved)
-                                .payment(payment)
+                                .payment(settledPayment)
                                 .customer(saved.getCustomer())
-                                .transactionReference(payment.getTransactionReference())
-                                .amount(payment.getAmount())
-                                .paymentMethod(payment.getMethod())
-                                .paymentStatus(payment.getStatus())
-                                .cardBrand(payment.getCardBrand())
-                                .cardLast4(payment.getCardLast4())
-                                .build()));
+                                .transactionReference(settledPayment.getTransactionReference())
+                                .amount(settledPayment.getAmount())
+                                .paymentMethod(settledPayment.getMethod())
+                                .paymentStatus(settledPayment.getStatus())
+                                .cardBrand(settledPayment.getCardBrand())
+                                .cardLast4(settledPayment.getCardLast4())
+                                .build())
+                );
             }
         }
         return saved;

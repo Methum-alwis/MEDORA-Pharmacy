@@ -191,7 +191,8 @@
                     </div>
 
                     <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
-                        <button type="button" onclick="location.reload()" class="btn btn-primary" style="height: 46px; display: inline-flex; align-items: center; justify-content: center; padding: 0 24px;">Refresh Status</button>
+                        <a th:href="@{'/customer/payment?orderId=' + ${paymentStatus.orderId()} + '&method=CARD'}" class="btn btn-primary" style="height: 46px; display: inline-flex; align-items: center; justify-content: center; padding: 0 24px;">Complete Payment</a>
+                        <button type="button" onclick="location.reload()" class="btn btn-secondary" style="height: 46px; display: inline-flex; align-items: center; justify-content: center; padding: 0 20px;">Refresh Status</button>
                         <a href="/customer/orders" class="btn btn-secondary" style="height: 46px; display: inline-flex; align-items: center; justify-content: center; padding: 0 20px;">My Orders</a>
                     </div>
                 </div>
@@ -203,11 +204,11 @@
 </div>
 
 <!-- Auto-poll script if status is pending -->
-<script th:if="${paymentStatus != null and !paymentStatus.isPaid() and paymentStatus.paymentStatus() == 'PENDING'}">
+<script th:inline="javascript" th:if="${paymentStatus != null and !paymentStatus.isPaid() and paymentStatus.paymentStatus() == 'PENDING'}">
     (function pollStatus() {
         let attempts = 0;
         const maxAttempts = 6;
-        const orderId = "[[${paymentStatus.orderId()}]]";
+        const orderId = /*[[${paymentStatus.orderId()}]]*/ 0;
         const interval = setInterval(async () => {
             attempts++;
             try {

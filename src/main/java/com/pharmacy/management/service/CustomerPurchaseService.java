@@ -97,9 +97,27 @@ public class CustomerPurchaseService {
             java.util.Set<Long> orderedMedicineIds = order.getItems().stream()
                     .map(item -> item.getMedicine().getId())
                     .collect(java.util.stream.Collectors.toSet());
-            cart.getItems().removeIf(item -> orderedMedicineIds.contains(item.getMedicine().getId()));
-            cartRepository.save(cart);
+            List<CartItem> toRemove = cart.getItems().stream()
+                    .filter(item -> orderedMedicineIds.contains(item.getMedicine().getId()))
+                    .toList();
+            if (!toRemove.isEmpty()) {
+                cart.getItems().removeAll(toRemove);
+                cartItemRepository.deleteAll(toRemove);
+                cartRepository.save(cart);
+            }
         }
+    }
+
+    private void recalculateAndSyncInvoiceTotals(Order order, Invoice invoice) {
+        BigDecimal calculatedSubtotal = order.getItems().stream()
+                .map(item -> item.getMedicine().getUnitPrice().multiply(BigDecimal.valueOf(item.getQuantity())))
+                .reduce(BigDecimal.ZERO, BigDecimal::add)
+                .setScale(2, RoundingMode.HALF_UP);
+        BigDecimal discount = invoice.getDiscount() != null ? invoice.getDiscount() : BigDecimal.ZERO;
+        BigDecimal tax = invoice.getTax() != null ? invoice.getTax() : BigDecimal.ZERO;
+        BigDecimal calculatedTotal = calculatedSubtotal.subtract(discount).max(BigDecimal.ZERO).add(tax).setScale(2, RoundingMode.HALF_UP);
+        invoice.setSubtotal(calculatedSubtotal);
+        invoice.setTotal(calculatedTotal);
     }
 
     @Transactional
@@ -162,12 +180,7 @@ public class CustomerPurchaseService {
         }
 
         // Calculate total securely from database OrderItems and Medicine unit prices
-        BigDecimal calculatedTotal = order.getItems().stream()
-                .map(item -> item.getMedicine().getUnitPrice().multiply(BigDecimal.valueOf(item.getQuantity())))
-                .reduce(BigDecimal.ZERO, BigDecimal::add)
-                .setScale(2, RoundingMode.HALF_UP);
-        invoice.setSubtotal(calculatedTotal);
-        invoice.setTotal(calculatedTotal);
+        recalculateAndSyncInvoiceTotals(order, invoice);
 
         PaymentProvider.PaymentResult authResult;
         SavedCard.Brand cardBrand;
@@ -258,7 +271,7 @@ public class CustomerPurchaseService {
                                           Payment.Status status, String transactionReference,
                                           String cardBrand, String cardLast4, String reference) {
         boolean isAlreadyPaid = (invoice.getStatus() == Invoice.Status.PAID)
-                || (order.getStatus() == Order.Status.CONFIRMED);
+                || paymentRepository.existsByInvoiceIdAndStatus(invoice.getId(), Payment.Status.PAID);
 
         // 1. Look for existing payment with the same transactionReference (payment_id)
         Payment existingPayment = (transactionReference != null && !transactionReference.isBlank())
@@ -392,12 +405,7 @@ public class CustomerPurchaseService {
             throw new ValidationException("Cash on Pick-up has already been confirmed for this order.");
         }
 
-        BigDecimal calculatedTotal = order.getItems().stream()
-                .map(item -> item.getMedicine().getUnitPrice().multiply(BigDecimal.valueOf(item.getQuantity())))
-                .reduce(BigDecimal.ZERO, BigDecimal::add)
-                .setScale(2, RoundingMode.HALF_UP);
-        invoice.setSubtotal(calculatedTotal);
-        invoice.setTotal(calculatedTotal);
+        recalculateAndSyncInvoiceTotals(order, invoice);
 
         String txRef = String.format("CASH-%d-%06d", java.time.LocalDate.now().getYear(), Math.abs(java.util.UUID.randomUUID().getMostSignificantBits() % 1000000L));
 
@@ -467,12 +475,7 @@ public class CustomerPurchaseService {
             throw new ValidationException("A valid bank transfer transaction reference is required.");
         }
 
-        BigDecimal calculatedTotal = order.getItems().stream()
-                .map(item -> item.getMedicine().getUnitPrice().multiply(BigDecimal.valueOf(item.getQuantity())))
-                .reduce(BigDecimal.ZERO, BigDecimal::add)
-                .setScale(2, RoundingMode.HALF_UP);
-        invoice.setSubtotal(calculatedTotal);
-        invoice.setTotal(calculatedTotal);
+        recalculateAndSyncInvoiceTotals(order, invoice);
 
         String txRef = "TRF-" + request.transactionReference().trim().toUpperCase();
 
@@ -547,12 +550,7 @@ public class CustomerPurchaseService {
             throw new ValidationException("A valid mobile transaction ID is required.");
         }
 
-        BigDecimal calculatedTotal = order.getItems().stream()
-                .map(item -> item.getMedicine().getUnitPrice().multiply(BigDecimal.valueOf(item.getQuantity())))
-                .reduce(BigDecimal.ZERO, BigDecimal::add)
-                .setScale(2, RoundingMode.HALF_UP);
-        invoice.setSubtotal(calculatedTotal);
-        invoice.setTotal(calculatedTotal);
+        recalculateAndSyncInvoiceTotals(order, invoice);
 
         String txRef = "MOB-" + request.transactionReference().trim().toUpperCase();
 
@@ -644,7 +642,17 @@ public class CustomerPurchaseService {
 
     private Receipt createAndSaveReceipt(Order order, Invoice invoice, Payment payment, User customer) {
         String receiptNumber = String.format("REC-%04d", order.getId());
-        return receiptRepository.findByOrderId(order.getId()).orElseGet(() ->
+        return receiptRepository.findByOrderId(order.getId()).map(existing -> {
+            existing.setInvoice(invoice);
+            existing.setPayment(payment);
+            existing.setTransactionReference(payment.getTransactionReference());
+            existing.setAmount(payment.getAmount());
+            existing.setPaymentMethod(payment.getMethod());
+            existing.setPaymentStatus(payment.getStatus());
+            existing.setCardBrand(payment.getCardBrand());
+            existing.setCardLast4(payment.getCardLast4());
+            return receiptRepository.save(existing);
+        }).orElseGet(() ->
                 receiptRepository.save(Receipt.builder()
                         .receiptNumber(receiptNumber)
                         .order(order)

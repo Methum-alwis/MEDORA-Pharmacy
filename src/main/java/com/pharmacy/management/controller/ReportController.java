@@ -18,26 +18,22 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/reports")
 @RequiredArgsConstructor
-@PreAuthorize("hasAnyRole('ADMIN', 'PHARMACIST')")
+@PreAuthorize("hasAnyRole('ADMIN', 'PHARMACIST', 'CASHIER')")
 public class ReportController {
     private final ReportService reportService;
 
-    @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/dashboard")
     public DashboardStats dashboard() { return reportService.dashboard(); }
 
-    @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/sales")
     public SalesReport sales(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
                              @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
         return reportService.sales(from, to);
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/sales/{period}")
     public SalesReport period(@PathVariable String period) { return reportService.period(period); }
 
-    @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/sales/history")
     public List<Invoice> history(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
                                  @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {

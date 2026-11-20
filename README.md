@@ -98,10 +98,10 @@ Once started, open:
 ### Default Seeded Demo Accounts (Local Development)
 | Role | Username | Password | Portal Route |
 | :--- | :--- | :--- | :--- |
-| **Administrator** | `admin` | `admin123` | `/dashboard` |
-| **Pharmacist** | `pharmacist` | `pharm123` | `/pharmacist/dashboard` |
-| **Cashier** | `cashier` | `cash123` | `/cashier/dashboard` |
-| **Customer** | `customer` | `cust123` | `/customer/dashboard` |
+| **Administrator** | `admin` (or `admin01`) | `Admin@123` (or `Password@123`) | `/dashboard` |
+| **Pharmacist** | `pharmacist01` | `Password@123` | `/pharmacist/dashboard` |
+| **Cashier** | `cashier01` | `Password@123` | `/cashier/dashboard` |
+| **Customer** | `customer01` | `Password@123` | `/customer/dashboard` |
 
 ---
 

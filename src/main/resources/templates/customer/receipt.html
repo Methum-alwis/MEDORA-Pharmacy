@@ -217,12 +217,16 @@
                         <span>Subtotal</span>
                         <span th:text="${'Rs. ' + #numbers.formatDecimal(invoice.subtotal, 1, 'COMMA', 2, 'POINT')}">Rs. 650.00</span>
                     </div>
+                    <div class="receipt-totals-row" th:if="${invoice.discount != null and invoice.discount > 0}">
+                        <span>Discount</span>
+                        <span th:text="${'-Rs. ' + #numbers.formatDecimal(invoice.discount, 1, 'COMMA', 2, 'POINT')}">-Rs. 0.00</span>
+                    </div>
                     <div class="receipt-totals-row" th:if="${invoice.tax != null and invoice.tax > 0}">
                         <span>Tax</span>
                         <span th:text="${'Rs. ' + #numbers.formatDecimal(invoice.tax, 1, 'COMMA', 2, 'POINT')}">Rs. 0.00</span>
                     </div>
                     <div class="receipt-totals-row final-total">
-                        <span>TOTAL PAID</span>
+                        <span th:text="${invoice.status != null and invoice.status.name() == 'PAID' ? 'TOTAL PAID' : 'TOTAL AMOUNT'}">TOTAL PAID</span>
                         <span th:text="${'Rs. ' + #numbers.formatDecimal(invoice.total, 1, 'COMMA', 2, 'POINT')}">Rs. 650.00</span>
                     </div>
                 </div>
@@ -232,13 +236,13 @@
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                         <span>Payment Method:</span>
                         <div style="display: flex; align-items: center; gap: 6px;">
-                            <span th:if="${(payment != null && payment.reference != null && payment.reference.contains('[SIMULATED]')) || (receipt != null && receipt.transactionReference != null && receipt.transactionReference.contains('SIM'))}" style="font-size: 11px; background: #fef3c7; color: #92400e; padding: 2px 6px; border-radius: 4px; font-weight: 700;">SIMULATED</span>
-                            <strong style="color: var(--text-main);" th:text="${(payment != null ? payment.method : receipt.paymentMethod) + ((payment != null && payment.cardLast4 != null) ? ' (' + payment.cardBrand + ' **** ' + payment.cardLast4 + ')' : ((receipt != null && receipt.cardLast4 != null) ? ' (' + receipt.cardBrand + ' **** ' + receipt.cardLast4 + ')' : ''))}">CARD (VISA **** 4521)</strong>
+                            <span th:if="${(payment != null and payment.reference != null and payment.reference.contains('[SIMULATED]')) or (receipt != null and receipt.transactionReference != null and receipt.transactionReference.contains('SIM'))}" style="font-size: 11px; background: #fef3c7; color: #92400e; padding: 2px 6px; border-radius: 4px; font-weight: 700;">SIMULATED</span>
+                            <strong style="color: var(--text-main);" th:text="${(payment != null ? payment.method : (receipt != null ? receipt.paymentMethod : 'N/A')) + ((payment != null and payment.cardLast4 != null) ? ' (' + payment.cardBrand + ' **** ' + payment.cardLast4 + ')' : ((receipt != null and receipt.cardLast4 != null) ? ' (' + receipt.cardBrand + ' **** ' + receipt.cardLast4 + ')' : ''))}">CARD (VISA **** 4521)</strong>
                         </div>
                     </div>
                     <div style="display: flex; justify-content: space-between;">
                         <span>Transaction Reference:</span>
-                        <strong style="font-family: monospace; color: var(--text-main);" th:text="${payment != null && payment.transactionReference != null ? payment.transactionReference : receipt.transactionReference}">PAY-2026-000125</strong>
+                        <strong style="font-family: monospace; color: var(--text-main);" th:text="${payment != null and payment.transactionReference != null ? payment.transactionReference : (receipt != null and receipt.transactionReference != null ? receipt.transactionReference : 'N/A')}">PAY-2026-000125</strong>
                     </div>
                 </div>
 

@@ -124,10 +124,13 @@ public class PayHereService {
         }
 
         // Trust only the server-calculated order total
-        BigDecimal trustedTotal = order.getItems().stream()
+        BigDecimal calculatedSubtotal = order.getItems().stream()
                 .map(item -> item.getMedicine().getUnitPrice().multiply(BigDecimal.valueOf(item.getQuantity())))
                 .reduce(BigDecimal.ZERO, BigDecimal::add)
                 .setScale(2, RoundingMode.HALF_UP);
+        BigDecimal discount = invoice.getDiscount() != null ? invoice.getDiscount() : BigDecimal.ZERO;
+        BigDecimal tax = invoice.getTax() != null ? invoice.getTax() : BigDecimal.ZERO;
+        BigDecimal trustedTotal = calculatedSubtotal.subtract(discount).max(BigDecimal.ZERO).add(tax).setScale(2, RoundingMode.HALF_UP);
 
         String orderRef = String.format("ORD-%04d", order.getId());
         String currency = "LKR";
@@ -221,8 +224,7 @@ public class PayHereService {
                 .orElse(null);
 
         boolean isPaid = (invoice.getStatus() == Invoice.Status.PAID) ||
-                (latestPayment != null && latestPayment.getStatus() == Payment.Status.PAID) ||
-                (order.getStatus() == Order.Status.CONFIRMED);
+                (latestPayment != null && latestPayment.getStatus() == Payment.Status.PAID);
 
         String paymentStatusStr;
         String transactionRef = latestPayment != null ? latestPayment.getTransactionReference() : null;
@@ -320,7 +322,7 @@ public class PayHereService {
 
         // FIX 2 & FIX 3: Check if same payment_id has already been successfully processed
         boolean isInvoiceAlreadyPaid = (invoice.getStatus() == Invoice.Status.PAID)
-                || (order.getStatus() == Order.Status.CONFIRMED);
+                || paymentRepository.existsByInvoiceIdAndStatus(invoice.getId(), Payment.Status.PAID);
 
         if (paymentId != null && !paymentId.isBlank()) {
             boolean paymentAlreadyExists = paymentRepository.existsByInvoiceIdAndTransactionReference(invoice.getId(), paymentId);

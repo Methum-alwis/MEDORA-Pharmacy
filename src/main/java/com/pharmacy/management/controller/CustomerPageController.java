@@ -67,7 +67,7 @@ public class CustomerPageController {
     @GetMapping("/customer/cards")
     public String cards() { return "customer/cards"; }
 
-    @Transactional(readOnly = true)
+    @Transactional
     @GetMapping("/customer/payment")
     public String payment(@RequestParam(value = "orderId", required = false) Long orderId,
                           @RequestParam(value = "method", required = false, defaultValue = "CARD") String method,
@@ -77,7 +77,15 @@ public class CustomerPageController {
         User customer = userService.getUserByUsername(authentication.getName());
 
         if (orderId == null) {
-            Order pendingOrder = orderRepository.findFirstByCustomerAndStatusOrderByCreatedAtDesc(customer, Order.Status.PENDING)
+            Order pendingOrder = orderRepository.findByCustomerOrderByCreatedAtDesc(customer).stream()
+                    .filter(o -> (o.getStatus() == Order.Status.PENDING || o.getStatus() == Order.Status.CONFIRMED || o.getStatus() == Order.Status.READY)
+                            && o.getItems() != null && !o.getItems().isEmpty())
+                    .filter(o -> {
+                        Invoice inv = invoiceRepository.findByOrderId(o.getId()).orElse(null);
+                        return inv == null || inv.getStatus() != Invoice.Status.PAID;
+                    })
+                    .findFirst()
+                    .or(() -> orderRepository.findFirstByCustomerAndStatusOrderByCreatedAtDesc(customer, Order.Status.PENDING))
                     .orElse(null);
             if (pendingOrder != null) {
                 return "redirect:/customer/payment?orderId=" + pendingOrder.getId() + "&method=" + method;
@@ -89,14 +97,38 @@ public class CustomerPageController {
 
         try {
             Order order = orderService.getOrderWithItemsForCustomer(orderId, customer);
+            if (order.getItems() == null || order.getItems().isEmpty()) {
+                redirectAttributes.addFlashAttribute("error", "This prescription order is awaiting pharmacist verification before payment.");
+                return "redirect:/customer/orders";
+            }
             order.getItems().forEach(item -> {
                 item.getMedicine().getName();
                 item.getMedicine().getUnitPrice();
             });
 
-            Invoice invoice = invoiceRepository.findByOrderId(order.getId()).orElse(null);
+            Invoice invoice = invoiceRepository.findByOrderId(order.getId()).orElseGet(() -> {
+                java.math.BigDecimal subtotal = order.getItems().stream()
+                        .map(it -> it.getMedicine().getUnitPrice().multiply(java.math.BigDecimal.valueOf(it.getQuantity())))
+                        .reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add)
+                        .setScale(2, java.math.RoundingMode.HALF_UP);
+                String summary = order.getItems().stream()
+                        .map(it -> it.getMedicine().getName() + " x" + it.getQuantity() + " @ " + it.getMedicine().getUnitPrice())
+                        .reduce((a, b) -> a + "; " + b).orElse("");
+                Invoice created = invoiceRepository.save(Invoice.builder()
+                        .order(order)
+                        .customer(customer)
+                        .subtotal(subtotal)
+                        .total(subtotal)
+                        .lineSummary(summary)
+                        .status(Invoice.Status.ISSUED)
+                        .build());
+                created.setInvoiceNumber(String.format("INV-%d-%06d", java.time.LocalDate.now().getYear(), created.getId()));
+                return invoiceRepository.save(created);
+            });
 
-            if ((invoice != null && invoice.getStatus() == Invoice.Status.PAID) || order.getStatus() == Order.Status.CONFIRMED) {
+            boolean alreadyPaid = invoice.getStatus() == Invoice.Status.PAID
+                    || (invoice.getPayments() != null && invoice.getPayments().stream().anyMatch(p -> p.getStatus() == Payment.Status.PAID || p.getMethod() == Payment.Method.CASH));
+            if (alreadyPaid) {
                 return "redirect:/customer/receipt/" + order.getId();
             }
 
@@ -114,6 +146,7 @@ public class CustomerPageController {
                 }
             }
 
+            model.addAttribute("customer", customer);
             model.addAttribute("order", order);
             model.addAttribute("invoice", invoice);
             model.addAttribute("savedCards", savedCardService.getSavedCards(customer));
@@ -164,21 +197,25 @@ public class CustomerPageController {
                                  @RequestParam(value = "savedCardId", required = false) String savedCardIdStr,
                                  @RequestParam(value = "cardNumber", required = false) String cardNumber,
                                  @RequestParam(value = "cardName", required = false) String cardName,
+                                 @RequestParam(value = "cardholderName", required = false) String cardholderName,
                                  @RequestParam(value = "expiry", required = false) String expiry,
+                                 @RequestParam(value = "expiryMonth", required = false) String reqExpiryMonth,
+                                 @RequestParam(value = "expiryYear", required = false) String reqExpiryYear,
                                  @RequestParam(value = "cvv", required = false) String cvv,
                                  @RequestParam(value = "saveCard", required = false, defaultValue = "false") boolean saveCard,
                                  Authentication authentication,
                                  RedirectAttributes redirectAttributes) {
         try {
-            Long savedCardId = (savedCardIdStr != null && !savedCardIdStr.isBlank()) ? Long.valueOf(savedCardIdStr.trim()) : null;
+            Long savedCardId = (savedCardIdStr != null && !savedCardIdStr.isBlank() && !"NEW".equalsIgnoreCase(savedCardIdStr.trim()))
+                    ? Long.valueOf(savedCardIdStr.trim()) : null;
             CardPaymentRequest request;
             if (savedCardId != null) {
                 request = new CardPaymentRequest(orderId, savedCardId, null, null, null, null, null, false);
             } else {
-                String expiryMonth = "";
-                String expiryYear = "";
+                String expiryMonth = reqExpiryMonth != null ? reqExpiryMonth.trim() : "";
+                String expiryYear = reqExpiryYear != null ? reqExpiryYear.trim() : "";
 
-                if (expiry != null && !expiry.isBlank()) {
+                if ((expiryMonth.isEmpty() || expiryYear.isEmpty()) && expiry != null && !expiry.isBlank()) {
                     String cleanExpiry = expiry.trim();
 
                     if (cleanExpiry.contains("/")) {
@@ -194,8 +231,11 @@ public class CustomerPageController {
                     }
                 }
 
+                String holder = (cardName != null && !cardName.isBlank()) ? cardName.trim()
+                        : (cardholderName != null ? cardholderName.trim() : "");
+
                 request = new CardPaymentRequest(
-                        orderId, null, cardName, cardNumber != null ? cardNumber.replaceAll("\\s+", "") : "", expiryMonth, expiryYear, cvv, saveCard
+                        orderId, null, holder, cardNumber != null ? cardNumber.replaceAll("\\s+", "") : "", expiryMonth, expiryYear, cvv, saveCard
                 );
             }
             PaymentResponseDto response = purchaseService.processCardPayment(

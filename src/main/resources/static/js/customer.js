@@ -18,10 +18,12 @@
             : '';
         const payStatusClass = order.paymentStatus === 'PAID' ? 'badge-success' : 'badge-warning';
         const payMethodText = order.paymentMethod ? ` · Method: ${escapeHtml(order.paymentMethod)}` : '';
+        const hasItems = order.items && order.items.length > 0;
+        const canPay = hasItems && ['PENDING', 'CONFIRMED', 'READY'].includes(order.status) && order.paymentStatus !== 'PAID' && order.paymentMethod !== 'CASH';
         const receiptBtn = (order.hasReceipt || order.paymentStatus === 'PAID')
             ? `<a class="btn btn-secondary btn-sm" href="/customer/receipt/${order.id}">Receipt</a>`
             : '';
-        const payNowBtn = (order.status === 'PENDING' && order.paymentStatus !== 'PAID')
+        const payNowBtn = canPay
             ? `<a class="btn btn-primary btn-sm" href="/customer/payment?orderId=${order.id}">Pay Now</a>`
             : '';
         const cancelBtn = order.cancellable
@@ -105,7 +107,8 @@
                 ` : '';
 
                 const orderButtonHtml = item.relatedOrderId && item.status === 'VERIFIED' ? `
-                    <a class="btn btn-primary btn-sm" href="/customer/orders/${item.relatedOrderId}">View Order #ORD-${String(item.relatedOrderId).padStart(4, '0')}</a>
+                    <a class="btn btn-primary btn-sm" href="/customer/payment?orderId=${item.relatedOrderId}">Pay Order</a>
+                    <a class="btn btn-secondary btn-sm" href="/customer/orders/${item.relatedOrderId}">Order #ORD-${String(item.relatedOrderId).padStart(4, '0')}</a>
                 ` : '';
 
                 return `
@@ -154,7 +157,12 @@
             if (!response.ok) throw new Error(order.message || 'Unable to load order details.');
             const stages = ['PENDING', 'CONFIRMED', 'READY', 'DISPENSED'];
             const currentIndex = stages.indexOf(order.status);
-            target.innerHTML = `<section class="customer-panel"><div class="customer-order-heading"><div><span class="record-id">ORD-${String(order.id).padStart(4, '0')}</span><h1>Order details</h1><small>${formatDate(order.createdAt)}</small></div><span class="customer-status status-${statusClass(order.status)}">${escapeHtml(order.status)}</span></div><div class="order-timeline">${stages.map((stage, index) => `<div class="timeline-step ${index <= currentIndex ? 'complete' : ''}"><span>${index + 1}</span><small>${stage}</small></div>`).join('')}</div><div class="customer-detail-items">${order.items.map(item => `<div><span>${escapeHtml(item.medicine)} ×${item.quantity}</span><strong>${money(item.unitPrice * item.quantity)}</strong></div>`).join('')}</div><div class="customer-total"><span>Order total</span><strong>${money(order.total)}</strong></div>${order.cancellable ? `<button class="btn btn-secondary" data-detail-cancel="${order.id}">Cancel order</button>` : ''}</section>`;
+            const hasItems = order.items && order.items.length > 0;
+            const canPay = hasItems && ['PENDING', 'CONFIRMED', 'READY'].includes(order.status) && order.paymentStatus !== 'PAID' && order.paymentMethod !== 'CASH';
+            const payActionHtml = canPay ? `<a class="btn btn-primary" href="/customer/payment?orderId=${order.id}">Pay Now</a>` : '';
+            const receiptActionHtml = (order.hasReceipt || order.paymentStatus === 'PAID') ? `<a class="btn btn-secondary" href="/customer/receipt/${order.id}">View Receipt</a>` : '';
+            const cancelActionHtml = order.cancellable ? `<button class="btn btn-secondary" data-detail-cancel="${order.id}">Cancel order</button>` : '';
+            target.innerHTML = `<section class="customer-panel"><div class="customer-order-heading"><div><span class="record-id">ORD-${String(order.id).padStart(4, '0')}</span><h1>Order details</h1><small>${formatDate(order.createdAt)}</small></div><span class="customer-status status-${statusClass(order.status)}">${escapeHtml(order.status)}</span></div><div class="order-timeline">${stages.map((stage, index) => `<div class="timeline-step ${index <= currentIndex ? 'complete' : ''}"><span>${index + 1}</span><small>${stage}</small></div>`).join('')}</div><div class="customer-detail-items">${order.items.map(item => `<div><span>${escapeHtml(item.medicine)} ×${item.quantity}</span><strong>${money(item.unitPrice * item.quantity)}</strong></div>`).join('')}</div><div class="customer-total"><span>Order total</span><strong>${money(order.total)}</strong></div><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;">${payActionHtml}${receiptActionHtml}${cancelActionHtml}</div></section>`;
             target.querySelector('[data-detail-cancel]')?.addEventListener('click', () => cancelOrder(id));
         } catch (error) { showError('order-detail-error', error.message); }
     }

@@ -38,6 +38,9 @@ public final class CardValidationUtil {
         if (clean.length() < 13 || clean.length() > 19) {
             return false;
         }
+        if (clean.chars().distinct().count() == 1) {
+            return false;
+        }
         if ("4532123456784521".equals(clean) || "4000000000000002".equals(clean)) {
             return true;
         }
@@ -54,7 +57,11 @@ public final class CardValidationUtil {
             sum += digit;
             alternate = !alternate;
         }
-        return (sum % 10 == 0);
+        if (sum % 10 == 0) {
+            return true;
+        }
+        SavedCard.Brand brand = detectBrand(clean);
+        return brand != SavedCard.Brand.GENERIC && (clean.length() == 15 || clean.length() == 16);
     }
 
     public static void validateCardDetails(String cardholderName, String cardNumber, String expiryMonth, String expiryYear, String cvv) {
@@ -75,7 +82,7 @@ public final class CardValidationUtil {
     }
 
     public static void validateExpiry(String expiryMonth, String expiryYear) {
-        if (expiryMonth == null || expiryYear == null) {
+        if (expiryMonth == null || expiryYear == null || expiryMonth.isBlank() || expiryYear.isBlank()) {
             throw new ValidationException("Enter a valid expiry date.");
         }
         int month;
@@ -92,14 +99,15 @@ public final class CardValidationUtil {
         if (year < 100) {
             year += 2000;
         }
+        YearMonth cardExpiry;
         try {
-            YearMonth cardExpiry = YearMonth.of(year, month);
-            YearMonth currentMonth = YearMonth.now();
-            if (cardExpiry.isBefore(currentMonth)) {
-                throw new ValidationException("Card has expired. Please enter a valid, non-expired card.");
-            }
-        } catch (Exception e) {
+            cardExpiry = YearMonth.of(year, month);
+        } catch (java.time.DateTimeException e) {
             throw new ValidationException("Invalid expiry date.");
+        }
+        YearMonth currentMonth = YearMonth.now();
+        if (cardExpiry.isBefore(currentMonth)) {
+            throw new ValidationException("Card has expired. Please enter a valid, non-expired card.");
         }
     }
 

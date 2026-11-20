@@ -14,7 +14,9 @@
 
     <!-- Main Content -->
     <div class="main-wrapper">
-        <div th:replace="~{fragments :: topbar('Admin Dashboard')}"></div>
+        <div sec:authorize="hasRole('ADMIN')" th:replace="~{fragments :: topbar('Admin Dashboard')}"></div>
+        <div sec:authorize="hasRole('PHARMACIST') and !hasRole('ADMIN')" th:replace="~{fragments :: topbar('Pharmacist Dashboard')}"></div>
+        <div sec:authorize="!hasAnyRole('ADMIN','PHARMACIST')" th:replace="~{fragments :: topbar('Dashboard')}"></div>
 
         <main class="content-body">
             <!-- Executive Header Row (Matches Reference Layout) -->
@@ -112,6 +114,8 @@
                             <option value="month" selected>This Month</option>
                             <option value="week">Last 7 Days</option>
                             <option value="30d">Last 30 Days</option>
+                            <option value="90d">Last 90 Days</option>
+                            <option value="year">This Year</option>
                         </select>
                     </div>
                     <div id="sales-overview-chart" style="position: relative; width: 100%; min-height: 215px; display: flex; align-items: center; justify-content: center;">
@@ -177,7 +181,8 @@
                 <div class="erp-widget-card">
                     <div class="erp-widget-head">
                         <h2>Recent Transactions</h2>
-                        <a th:href="@{/sales}" class="erp-widget-link">View All</a>
+                        <a th:href="@{/sales}" class="erp-widget-link" sec:authorize="hasAnyRole('ADMIN','CASHIER')">View All</a>
+                        <a th:href="@{/pharmacist/order-history}" class="erp-widget-link" sec:authorize="hasRole('PHARMACIST') and !hasRole('ADMIN')">View All</a>
                     </div>
                     <div class="erp-list" id="recent-transactions-list">
                         <div style="padding: 24px 0; text-align: center; font-size: 13px; color: var(--text-muted);">Loading recent invoices...</div>
@@ -188,7 +193,8 @@
                 <div class="erp-widget-card">
                     <div class="erp-widget-head">
                         <h2>Payment Overview</h2>
-                        <a th:href="@{/billing}" class="erp-widget-link">Billing</a>
+                        <a th:href="@{/billing}" class="erp-widget-link" sec:authorize="hasAnyRole('ADMIN','CASHIER')">Billing</a>
+                        <a th:href="@{/orders}" class="erp-widget-link" sec:authorize="hasRole('PHARMACIST') and !hasRole('ADMIN')">Orders</a>
                     </div>
                     <div class="erp-donut-wrap">
                         <div class="erp-donut-svg-box">
@@ -332,8 +338,12 @@
             ...p
         }));
 
-        const linePath = coords.map((pt, i) => `${i === 0 ? 'M' : 'L'}${pt.x.toFixed(1)},${pt.y.toFixed(1)}`).join(' ');
-        const areaPath = `${linePath} L${coords[coords.length - 1].x.toFixed(1)},${(padT + chartH).toFixed(1)} L${coords[0].x.toFixed(1)},${(padT + chartH).toFixed(1)} Z`;
+        const linePath = coords.length === 1
+            ? `M${padL.toFixed(1)},${coords[0].y.toFixed(1)} L${(W - padR).toFixed(1)},${coords[0].y.toFixed(1)}`
+            : coords.map((pt, i) => `${i === 0 ? 'M' : 'L'}${pt.x.toFixed(1)},${pt.y.toFixed(1)}`).join(' ');
+        const areaPath = coords.length === 1
+            ? `${linePath} L${(W - padR).toFixed(1)},${(padT + chartH).toFixed(1)} L${padL.toFixed(1)},${(padT + chartH).toFixed(1)} Z`
+            : `${linePath} L${coords[coords.length - 1].x.toFixed(1)},${(padT + chartH).toFixed(1)} L${coords[0].x.toFixed(1)},${(padT + chartH).toFixed(1)} Z`;
 
         const gridLines = [0, 0.25, 0.5, 0.75, 1].map(f => {
             const y = padT + chartH - f * chartH;
@@ -502,8 +512,21 @@
         const start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
         if (mode === 'week') start.setDate(start.getDate() - 6);
         else if (mode === '30d') start.setDate(start.getDate() - 29);
+        else if (mode === '90d') start.setDate(start.getDate() - 89);
+        else if (mode === 'year') start.setMonth(0, 1);
         else start.setDate(1);
         const fromDate = toLocalIso(start);
+
+        const buildDefaultPoints = () => {
+            const dailyMap = {};
+            const sDt = new Date(fromDate + 'T00:00:00');
+            const eDt = new Date(toDate + 'T00:00:00');
+            for (let d = new Date(sDt); d <= eDt; d.setDate(d.getDate() + 1)) {
+                const k = toLocalIso(d);
+                dailyMap[k] = { date: k, revenue: 0, count: 0 };
+            }
+            return dailyMap;
+        };
 
         try {
             const [repRes, histRes] = await Promise.all([
@@ -547,17 +570,13 @@
                     { label: 'Card Paid', value: card, color: '#35adfa' },
                     { label: 'Pending', value: pending, color: '#f59e0b' }
                 ]);
+            } else {
+                renderDonut('payment-donut-svg', []);
             }
 
             if (histRes.ok) {
                 const invoices = await histRes.json();
-                const dailyMap = {};
-                const sDt = new Date(fromDate + 'T00:00:00');
-                const eDt = new Date(toDate + 'T00:00:00');
-                for (let d = new Date(sDt); d <= eDt; d.setDate(d.getDate() + 1)) {
-                    const k = toLocalIso(d);
-                    dailyMap[k] = { date: k, revenue: 0, count: 0 };
-                }
+                const dailyMap = buildDefaultPoints();
                 invoices.forEach(inv => {
                     if (inv.status === 'VOID') return;
                     const key = inv.createdAt ? String(inv.createdAt).slice(0, 10) : '';
@@ -589,9 +608,19 @@
                         <strong style="font-size:13px;color:var(--text-main);white-space:nowrap;">${fmtRs(inv.amountPaid || inv.total)}</strong>
                     </div>`;
                 }).join('') : '<div style="padding:24px 0;text-align:center;color:var(--text-muted);font-size:13px;">No transactions in this period yet.</div>';
+            } else {
+                const points = Object.values(buildDefaultPoints()).sort((a, b) => a.date.localeCompare(b.date));
+                renderSalesAreaChart('sales-overview-chart', points);
+                const txEl = document.getElementById('recent-transactions-list');
+                if (txEl) txEl.innerHTML = '<div style="padding:24px 0;text-align:center;color:var(--text-muted);font-size:13px;">No transactions in this period yet.</div>';
             }
         } catch (e) {
             console.error('Sales analytics error:', e);
+            const points = Object.values(buildDefaultPoints()).sort((a, b) => a.date.localeCompare(b.date));
+            renderSalesAreaChart('sales-overview-chart', points);
+            renderDonut('payment-donut-svg', []);
+            const txEl = document.getElementById('recent-transactions-list');
+            if (txEl) txEl.innerHTML = '<div style="padding:24px 0;text-align:center;color:var(--text-muted);font-size:13px;">No transactions in this period yet.</div>';
         }
     }
 

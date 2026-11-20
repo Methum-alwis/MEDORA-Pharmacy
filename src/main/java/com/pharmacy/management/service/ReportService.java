@@ -5,6 +5,7 @@ import com.pharmacy.management.entity.*;
 import com.pharmacy.management.repository.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -17,6 +18,7 @@ import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
+@Transactional(readOnly = true)
 public class ReportService {
     private final InvoiceRepository invoiceRepository;
     private final OrderRepository orderRepository;

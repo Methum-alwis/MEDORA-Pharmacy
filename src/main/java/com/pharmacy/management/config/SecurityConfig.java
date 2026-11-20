@@ -61,7 +61,7 @@ public class SecurityConfig {
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
             .authenticationProvider(authenticationProvider())
-            .csrf(csrf -> csrf.ignoringRequestMatchers("/api/**", "/customer/payment/process-cash"))
+            .csrf(csrf -> csrf.ignoringRequestMatchers("/api/**", "/customer/payment/**"))
             .exceptionHandling(exceptions -> exceptions
                 .defaultAuthenticationEntryPointFor((request, response, authException) -> {
                     response.setStatus(401);
