@@ -1,4 +1,4 @@
-# MEDORA Pharmacy Management System (Northstar Pharmacy Repository)
+# MEDORA Pharmacy Management System
 
 > **Your Health. Our Priority.**  
 > A full-stack pharmacy e-commerce storefront and clinical dispensary management system built with **React 18 (Vite + Tailwind CSS + Framer Motion)**, **Java 21**, **Spring Boot 3.2.5**, **Spring Security**, **Thymeleaf**, and **MySQL 8.0**.
