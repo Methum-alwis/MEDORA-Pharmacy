@@ -1,129 +1,270 @@
-# MEDORA Pharmacy Management System
+# 💊 MEDORA Pharmacy Management System
 
-> **Your Health. Our Priority.**  
+> **Your Health. Our Priority.**
+>
 > A full-stack pharmacy e-commerce storefront and clinical dispensary management system built with **React 18 (Vite + Tailwind CSS + Framer Motion)**, **Java 21**, **Spring Boot 3.2.5**, **Spring Security**, **Thymeleaf**, and **MySQL 8.0**.
 
 ---
 
 ## 1. Project Overview
 
-The **MEDORA Pharmacy Management System** unifies a modern, responsive customer-facing pharmacy e-commerce storefront with four role-based operational portals (**Administrator**, **Pharmacist**, **Cashier**, and **Customer**). It streamlines end-to-end pharmacy operations including over-the-counter (OTC) and prescription-only (`Rx`) ordering, clinical prescription verification, FEFO (First-Expired, First-Out) batch inventory control, billing, and real-time executive analytics.
+The **MEDORA Pharmacy Management System** is a modern, full-stack web application designed to simplify and streamline daily pharmacy operations.
+
+The system combines a responsive customer-facing pharmacy e-commerce storefront with four role-based operational portals:
+
+- **Administrator**
+- **Pharmacist**
+- **Cashier**
+- **Customer**
+
+MEDORA provides a centralized platform for managing medicine inventory, prescription verification, over-the-counter (OTC) and prescription-only (Rx) orders, sales, billing, customer accounts, and real-time business analytics.
+
+The system also incorporates FEFO (First-Expired, First-Out) batch inventory management to support efficient medicine stock control.
 
 ---
 
 ## 2. Key Features
 
 ### Customer-Facing E-Commerce Storefront
-- **Modern Clinical UI**: Clean white-and-blue (`#35ADFA`, `#E8F4FF`, `#202C39`) medical storefront with animated hero carousel, department collections, and live category filtering.
-- **Privacy-Safe Stock Indicators**: Customer product cards display minimal real-time availability statuses (**In Stock**, **Limited Stock**, **Out of Stock**) with subtle green, amber, and red indicators while keeping exact unit counts restricted to authorized staff.
-- **Prescription (`Rx`) Verification Workflow**: Prescription-only medicines replace direct cart checkout with a dedicated **Upload Rx / Verify Prescription** modal where customers submit doctor prescriptions (PDF/JPG/PNG) for pharmacist approval.
-- **Interactive Shopping Experience**: Quick-view product modals, high-resolution product zoom, persistent shopping cart, wishlist drawer, and order tracking.
 
-### Role-Based Operational Dashboards
-- **Executive Admin Dashboard (`/dashboard`)**:
-  - Real-time KPI cards (Revenue, Completed Sales, Pending Orders, Pending Rx Queue, Low Stock Alerts).
-  - Interactive **Sales Overview** SVG area chart, **Stock Summary** donut chart, **Payment Overview** donut chart, **Active Medicines** stock table, **Expiry & Stock Alerts**, and **Recent Transactions** ledger.
-  - Full user management, system audit logs, and CSV report exports.
-- **Pharmacist Clinical Workspace (`/pharmacist/dashboard`, `/inventory`, `/prescriptions`)**:
-  - Live inventory with exact stock quantities, FEFO batch receiving, near-expiry tracking, and low-stock threshold alerts.
-  - Clinical prescription verification queue with side-by-side document preview, dosage verification, and mandatory clinical rejection reasons.
-- **Cashier Billing & POS Counter (`/cashier/dashboard`, `/billing`, `/sales`)**:
-  - Rapid counter order processing, automated invoice generation (`INV-XXXX`), Cash/Card & PayHere sandbox payment settlement, and printable thermal/A4 receipts.
-- **Customer Account Portal (`/customer/dashboard`)**:
-  - Order history timeline, uploaded prescription status tracking, digital receipts, and saved payment cards.
+- **Modern Pharmacy Interface:** Responsive medical-themed storefront with animated hero carousel, medicine collections, and category filtering.
+- **Medicine Catalogue:** Browse medicines, view product details, and explore available categories.
+- **Real-Time Stock Availability:** Display In Stock, Limited Stock, and Out of Stock indicators without exposing exact stock quantities to customers.
+- **Prescription Verification:** Upload prescriptions in PDF, JPG, or PNG format for pharmacist review and approval.
+- **Shopping Cart & Wishlist:** Manage selected medicines, save favourite products, and continue shopping.
+- **Interactive Product Experience:** Quick-view product modals, image zoom, and order tracking.
+
+### Administrator Dashboard
+
+- Real-time dashboard with revenue, completed sales, pending orders, prescriptions, and stock alerts.
+- Interactive sales overview and revenue analytics.
+- Stock summary and payment overview charts.
+- Medicine and inventory management.
+- Expiry and low-stock notifications.
+- User and role management.
+- Transaction history and audit logs.
+- CSV report generation and export.
+
+### Pharmacist Dashboard
+
+- Real-time medicine inventory management.
+- FEFO batch tracking and medicine receiving.
+- Low-stock and near-expiry alerts.
+- Prescription review and verification.
+- Prescription approval or rejection with mandatory reasons.
+- Medicine dosage verification.
+- Prescription document preview and status tracking.
+
+### Cashier Dashboard & POS
+
+- Point-of-sale and counter billing operations.
+- Customer order processing.
+- Automated invoice generation.
+- Cash and card payment handling.
+- PayHere sandbox payment integration.
+- Printable thermal and A4 receipts.
+- Sales history and transaction management.
+
+### Customer Dashboard
+
+- Customer account management.
+- Medicine ordering and order history.
+- Prescription upload and status tracking.
+- Digital receipts.
+- Saved payment cards.
+- Order progress tracking.
+
+### Security & Access Control
+
+- Spring Security authentication.
+- Role-based access control (RBAC).
+- Dedicated interfaces for each user role.
+- Protected administrative and clinical operations.
+- Secure prescription processing workflows.
 
 ---
 
 ## 3. Technology Stack
 
 | Layer | Technologies |
-| :--- | :--- |
-| **Frontend Storefront** | React 18, Vite 5, Tailwind CSS, Framer Motion, Lucide React, Axios |
-| **Server-Rendered Views** | Thymeleaf, HTML5, CSS3 (`app.css`, `customer-store.css`), Vanilla ES6 JS |
-| **Backend Framework** | Java 21, Spring Boot 3.2.5 (Spring Web, Spring Data JPA, Spring Security, Bean Validation, Spring Mail) |
-| **Database** | MySQL 8.0 (Production & Local Development), H2 In-Memory Database (Automated Test Suite) |
-| **Build & Packaging** | Apache Maven (`mvnw` / `mvnw.cmd`), Node.js & npm (`exec-maven-plugin` integrated build) |
-| **Testing** | JUnit 5, Spring Boot Test, MockMvc, Spring Security Test (**157 automated tests**) |
+|---|---|
+| Frontend | React 18, Vite 5, Tailwind CSS, Framer Motion |
+| UI Components | Lucide React, HTML5, CSS3, JavaScript |
+| API Communication | Axios, REST APIs |
+| Server-Rendered Views | Thymeleaf |
+| Backend | Java 21, Spring Boot 3.2.5 |
+| Security | Spring Security |
+| Database | MySQL 8.0 |
+| ORM | Spring Data JPA |
+| Testing Database | H2 In-Memory Database |
+| Testing | JUnit 5, MockMvc, Spring Boot Test |
+| Build Tools | Maven, Node.js, npm |
+| Payment Integration | PayHere Sandbox |
 
 ---
 
-## 4. Setup & Installation Instructions
+## 4. Setup & Installation
 
 ### Prerequisites
-- **Java**: JDK 21+
-- **Node.js**: v18+ and npm
-- **Database**: MySQL Server 8.0+
+
+Ensure the following software is installed:
+
+- Java JDK 21 or later
+- Node.js 18 or later
+- MySQL Server 8.0 or later
+- Git
+- Maven Wrapper (included in the project)
 
 ### Step 1: Clone the Repository
+
 ```bash
-git clone https://github.com/Methum-alwis/northstar-pharmacy.git
-cd northstar-pharmacy
+git clone https://github.com/Methum-alwis/MEDORA-Pharmacy.git
+cd MEDORA-Pharmacy
 ```
 
-### Step 2: Create the MySQL Database
-Open your MySQL client and run:
+### Step 2: Create the Database
+
+Open MySQL and execute:
+
 ```sql
 CREATE DATABASE IF NOT EXISTS pharmacy_management
-  CHARACTER SET utf8mb4
-  COLLATE utf8mb4_unicode_ci;
+CHARACTER SET utf8mb4
+COLLATE utf8mb4_unicode_ci;
 ```
 
 ### Step 3: Configure Environment Variables
-Copy the safe example configuration file `.env.example` and adjust variables for your local environment:
+
+Copy the example environment file:
+
 ```bash
 cp .env.example .env
 ```
-Key environment variables (also configurable via system environment variables):
-- `DB_URL` — defaults to `jdbc:mysql://localhost:3306/pharmacy_management?useSSL=false&serverTimezone=UTC&createDatabaseIfNotExist=true&allowPublicKeyRetrieval=true`
-- `DB_USERNAME` — your MySQL username (default: `root`)
-- `DB_PASSWORD` — your MySQL password
-- `PORT` — server port (default: `8080`)
 
-### Step 4: Build Frontend, Run Tests & Package JAR
-The Maven build automatically compiles the React production bundle from `../frontend` into `backend/src/main/resources/static/`, runs all JUnit tests, and packages the executable Spring Boot JAR:
+Configure the following variables:
+
+```env
+DB_URL=jdbc:mysql://localhost:3306/pharmacy_management
+DB_USERNAME=root
+DB_PASSWORD=your_mysql_password
+PORT=8080
+```
+
+**Important:** Never commit real passwords or private environment configuration files to GitHub.
+
+### Step 4: Build the Application
+
+Navigate to the backend directory:
+
 ```powershell
 cd backend
+```
+
+Build the application and execute automated tests:
+
+```powershell
 .\mvnw.cmd clean package
 ```
-*(To build quickly without running the test suite: `.\mvnw.cmd package "-DskipTests"`)*
+
+To build without executing tests:
+
+```powershell
+.\mvnw.cmd package "-DskipTests"
+```
+
+The configured Maven build also compiles the React frontend and packages the Spring Boot application.
 
 ### Step 5: Run the Application
-From inside the `backend/` directory:
+
+From the backend directory, execute:
+
 ```powershell
 java -jar target\pharmacy-management-system-0.0.1-SNAPSHOT.jar
 ```
-*(Or using the Maven wrapper: `.\mvnw.cmd spring-boot:run`)*
 
-Once started, open:
-- **Public Storefront**: [http://localhost:8080/](http://localhost:8080/)
-- **Shop Catalogue**: [http://localhost:8080/shop](http://localhost:8080/shop)
-- **Staff & Customer Login**: [http://localhost:8080/login](http://localhost:8080/login)
+Alternatively:
 
-### Default Seeded Demo Accounts (Local Development)
-| Role | Username | Password | Portal Route |
-| :--- | :--- | :--- | :--- |
-| **Administrator** | `admin` (or `admin01`) | `Admin@123` (or `Password@123`) | `/dashboard` |
-| **Pharmacist** | `pharmacist01` | `Password@123` | `/pharmacist/dashboard` |
-| **Cashier** | `cashier01` | `Password@123` | `/cashier/dashboard` |
-| **Customer** | `customer01` | `Password@123` | `/customer/dashboard` |
+```powershell
+.\mvnw.cmd spring-boot:run
+```
+
+### Application URLs
+
+| Application | URL |
+|---|---|
+| Pharmacy Storefront | http://localhost:8080/ |
+| Medicine Catalogue | http://localhost:8080/shop |
+| Login Portal | http://localhost:8080/login |
+| Administrator Dashboard | http://localhost:8080/dashboard |
+| Pharmacist Dashboard | http://localhost:8080/pharmacist/dashboard |
+| Cashier Dashboard | http://localhost:8080/cashier/dashboard |
+| Customer Dashboard | http://localhost:8080/customer/dashboard |
+
+### Demo Accounts (Local Development Only)
+
+| Role | Username | Portal |
+|---|---|---|
+| Administrator | admin / admin01 | /dashboard |
+| Pharmacist | pharmacist01 | /pharmacist/dashboard |
+| Cashier | cashier01 | /cashier/dashboard |
+| Customer | customer01 | /customer/dashboard |
+
+Demo account passwords should be configured securely in the local development environment. Never use seeded demo credentials in production.
 
 ---
 
 ## 5. Screenshots & UI Overview
 
-### 1. Public Pharmacy Storefront & Minimal Stock Product Cards
-- **Brand Assets**: [`backend/src/main/resources/static/images/medora-logo.svg`](backend/src/main/resources/static/images/medora-logo.svg)
-- **Hero Showcases**:
-  - ![Hero Banner 1](backend/src/main/resources/static/images/hero-slide-1.jpg)
-  - ![Hero Banner 2](backend/src/main/resources/static/images/hero-slide-2.jpg)
-- **Customer Product Cards**:
-  - Minimal **In Stock** (green), **Limited Stock** (amber), and **Out of Stock** (red) status badges.
-  - Direct **Add to Cart** for OTC products and **Upload Rx / Verify Rx** modal verification for prescription-only (`Rx`) items.
+### Pharmacy Storefront
 
-### 2. Executive Admin Dashboard & Clinical Portals
-- **Admin Analytics (`/dashboard`)**: 5 pastel KPI cards, Sales Overview SVG area chart, Active Medicines table (with exact staff-only unit counts), Stock Summary donut chart, Expiry Alerts, Recent Transactions, and Payment Overview donut chart.
-- **Inventory & Batch Control (`/inventory`)**: Real-time stock ledger, FEFO batch tracking, and low-stock replenishment alerts.
-- **Prescription Verification Queue (`/prescriptions`)**: Clinical document viewer with one-click verification or rejection with mandatory clinical remarks.
+The customer-facing MEDORA storefront includes:
+
+- Animated homepage hero carousel.
+- Medicine categories and product collections.
+- Product cards with stock availability indicators.
+- Shopping cart and wishlist functionality.
+- Prescription upload and verification interface.
+
+### Administrator Dashboard
+
+The administrator dashboard provides:
+
+- Revenue and sales KPI cards.
+- Sales overview chart.
+- Stock summary chart.
+- Active medicines table.
+- Payment overview.
+- Expiry and stock alerts.
+- Recent transaction history.
+
+### Pharmacist Dashboard
+
+The clinical workspace includes:
+
+- Medicine inventory management.
+- Batch and expiry tracking.
+- Prescription verification queue.
+- Prescription document viewer.
+- Approval and rejection workflows.
+- Low-stock alerts.
+
+### Cashier Dashboard
+
+The cashier interface provides:
+
+- POS billing.
+- Invoice generation.
+- Payment management.
+- Customer transactions.
+- Printable receipts.
+
+### Customer Dashboard
+
+The customer portal includes:
+
+- Order history.
+- Prescription status tracking.
+- Digital receipts.
+- Account management.
 
 ---
 
@@ -131,40 +272,112 @@ Once started, open:
 
 ```text
 MEDORA-Pharmacy/
-├── backend/                       # Spring Boot 3.2.5 Java backend
-│   ├── .mvn/                      # Maven Wrapper configuration
+│
+├── backend/
+│   ├── .mvn/
 │   ├── src/
 │   │   ├── main/
 │   │   │   ├── java/com/pharmacy/management/
-│   │   │   │   ├── config/        # SecurityConfig, DataInitializer, CorsConfig
-│   │   │   │   ├── controller/    # REST & MVC controllers (Inventory, Orders, Rx, Billing, Reports)
-│   │   │   │   ├── dto/           # Data Transfer Objects
-│   │   │   │   ├── entity/        # JPA Entities (Medicine, Order, Prescription, Invoice, Batch)
-│   │   │   │   ├── repository/    # Spring Data JPA Repositories
-│   │   │   │   └── service/       # Transactional business services
+│   │   │   │   ├── config/
+│   │   │   │   ├── controller/
+│   │   │   │   ├── dto/
+│   │   │   │   ├── entity/
+│   │   │   │   ├── repository/
+│   │   │   │   └── service/
+│   │   │   │
 │   │   │   └── resources/
-│   │   │       ├── static/        # CSS, JS (shop.js, customer.js), images & compiled React bundle
-│   │   │       ├── templates/     # Thymeleaf role dashboards (admin, pharmacist, cashier, customer)
+│   │   │       ├── static/
+│   │   │       ├── templates/
 │   │   │       ├── application.properties
 │   │   │       └── application-prod.properties
-│   │   └── test/                  # 158 JUnit 5 & MockMvc integration/workflow tests
-│   ├── Dockerfile                 # Multi-stage container build
-│   ├── .dockerignore              # Docker build context exclusions
-│   ├── mvnw                       # Maven wrapper (Unix)
-│   ├── mvnw.cmd                   # Maven wrapper (Windows)
-│   ├── pom.xml                    # Maven configuration with integrated React build
-│   └── schema-prod.sql            # MySQL 8.0 production schema reference
-├── frontend/                      # React 18 + Vite + Tailwind CSS storefront
-│   ├── public/images/             # Storefront logos, hero banners & product photos
+│   │   │
+│   │   └── test/
+│   │
+│   ├── Dockerfile
+│   ├── .dockerignore
+│   ├── mvnw
+│   ├── mvnw.cmd
+│   ├── pom.xml
+│   └── schema-prod.sql
+│
+├── frontend/
+│   ├── public/
+│   │   └── images/
+│   │
 │   ├── src/
-│   │   ├── api/                   # Axios client configuration
-│   │   ├── components/            # MedicineCard, Navbar, HeroSection, Modals & Drawers
-│   │   ├── context/               # CartContext (live catalog, cart, wishlist, Rx verification)
-│   │   ├── pages/                 # PharmacyHome, ShopPage, MedicineDetailPage, Blog, Contact
-│   │   └── utils/                 # Catalog helpers & stock availability evaluators
-│   ├── package.json               # Frontend dependencies & Vite scripts
-│   └── vite.config.js             # Vite build & dev proxy configuration
-├── README.md                      # Repository documentation
-├── .gitignore                     # Configured for React, Spring Boot, Maven, IDEs & secrets
-└── .env.example                   # Safe example environment configuration
+│   │   ├── api/
+│   │   ├── components/
+│   │   ├── context/
+│   │   ├── pages/
+│   │   └── utils/
+│   │
+│   ├── package.json
+│   └── vite.config.js
+│
+├── README.md
+├── .gitignore
+└── .env.example
 ```
+
+---
+
+## 7. Testing
+
+MEDORA includes automated testing for backend functionality and application workflows.
+
+**Testing Technologies:**
+
+- JUnit 5
+- Spring Boot Test
+- MockMvc
+- Spring Security Test
+- H2 In-Memory Database
+
+Testing covers application functionality, authentication, and pharmacy management workflows.
+
+Run automated tests using:
+
+```powershell
+cd backend
+.\mvnw.cmd test
+```
+
+---
+
+## 8. Project Highlights
+
+- Full-stack web application architecture.
+- Modern pharmacy e-commerce storefront.
+- Four role-based user dashboards.
+- Secure authentication and authorization.
+- Prescription verification and clinical workflows.
+- Medicine inventory and FEFO batch management.
+- Sales, billing, and payment integration.
+- Interactive analytics and reporting dashboards.
+- Responsive user interface.
+- RESTful API integration.
+- Automated backend testing.
+
+---
+
+## 9. Project Purpose
+
+MEDORA Pharmacy was developed to explore how modern web technologies can improve pharmacy operations by providing a centralized platform for inventory management, prescription processing, customer ordering, billing, and business analytics.
+
+The project demonstrates practical experience in full-stack software development, database design, REST API integration, role-based security, frontend development, and automated testing.
+
+---
+
+## 10. Developer
+
+**Methum Alwis**
+
+Full-Stack Development | Software Engineering
+
+**GitHub:** https://github.com/Methum-alwis
+
+**Project Repository:** https://github.com/Methum-alwis/MEDORA-Pharmacy
+
+---
+
+**MEDORA Pharmacy — Your Health. Our Priority.**
