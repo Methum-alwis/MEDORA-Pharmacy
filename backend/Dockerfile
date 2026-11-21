@@ -16,22 +16,24 @@ RUN apt-get update && \
     rm -rf /var/lib/apt/lists/*
 
 # Copy frontend dependency manifests and install dependencies
+# (Build from repository root: docker build -f backend/Dockerfile -t medora-pharmacy .)
 COPY frontend/package*.json ./frontend/
 RUN npm ci --prefix frontend --no-audit --prefer-offline || npm install --prefix frontend
 
 # Copy Maven wrapper and POM configuration
-COPY .mvn ./.mvn
-COPY mvnw pom.xml ./
+COPY backend/.mvn ./backend/.mvn
+COPY backend/mvnw backend/pom.xml ./backend/
 
 # Normalize line endings and set execution permission for Maven wrapper
-RUN sed -i 's/\r$//' mvnw && chmod +x mvnw
+RUN sed -i 's/\r$//' backend/mvnw && chmod +x backend/mvnw
 
 # Copy frontend source code and backend application source code
 COPY frontend ./frontend
-COPY src ./src
+COPY backend/src ./backend/src
 
 # Build complete application through Maven lifecycle:
-# (Maven exec-maven-plugin automatically invokes 'npm run build' inside frontend)
+# (Maven exec-maven-plugin automatically invokes 'npm run build' inside ../frontend)
+WORKDIR /build/backend
 RUN ./mvnw clean package -DskipTests
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -51,7 +53,7 @@ ENV SPRING_PROFILES_ACTIVE=prod \
     FILE_STORAGE_PATH=/app/uploads/prescriptions
 
 # Copy the built Spring Boot executable JAR from the builder stage
-COPY --from=builder /build/target/*.jar /app/app.jar
+COPY --from=builder /build/backend/target/*.jar /app/app.jar
 
 # Run as a dedicated non-root user for container security
 RUN useradd -u 1001 -r -s /bin/false appuser && \

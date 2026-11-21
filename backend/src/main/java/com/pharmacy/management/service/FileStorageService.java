@@ -29,6 +29,11 @@ public class FileStorageService {
     @Autowired
     public FileStorageService(@Value("${file.upload-dir:${FILE_STORAGE_PATH:uploads/prescriptions}}") String uploadDir) {
         String configuredPath = (uploadDir != null && !uploadDir.isBlank()) ? uploadDir.trim() : "uploads/prescriptions";
+        if ("uploads/prescriptions".equals(configuredPath)
+                && !Files.exists(Paths.get(configuredPath))
+                && Files.exists(Paths.get("backend", "uploads", "prescriptions"))) {
+            configuredPath = Paths.get("backend", "uploads", "prescriptions").toString();
+        }
         this.fileStorageLocation = Paths.get(configuredPath).toAbsolutePath().normalize();
         try {
             Files.createDirectories(this.fileStorageLocation);

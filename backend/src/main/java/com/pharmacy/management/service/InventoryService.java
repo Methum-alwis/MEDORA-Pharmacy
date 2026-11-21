@@ -468,7 +468,9 @@ public class InventoryService {
             }
             
             String newFilename = "med-" + medicineId + "-" + UUID.randomUUID().toString() + extension;
-            Path uploadDir = Paths.get("src", "main", "resources", "static", "images", "medicines");
+            Path uploadDir = Files.isDirectory(Paths.get("backend", "src", "main", "resources"))
+                    ? Paths.get("backend", "src", "main", "resources", "static", "images", "medicines")
+                    : Paths.get("src", "main", "resources", "static", "images", "medicines");
             
             if (!Files.exists(uploadDir)) {
                 Files.createDirectories(uploadDir);

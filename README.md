@@ -80,16 +80,20 @@ Key environment variables (also configurable via system environment variables):
 - `PORT` — server port (default: `8080`)
 
 ### Step 4: Build Frontend, Run Tests & Package JAR
-The Maven build automatically installs frontend dependencies, compiles the React production bundle into `src/main/resources/static/`, runs all 157 JUnit tests, and packages the executable Spring Boot JAR:
+The Maven build automatically compiles the React production bundle from `../frontend` into `backend/src/main/resources/static/`, runs all JUnit tests, and packages the executable Spring Boot JAR:
 ```powershell
+cd backend
 .\mvnw.cmd clean package
 ```
 *(To build quickly without running the test suite: `.\mvnw.cmd package "-DskipTests"`)*
 
 ### Step 5: Run the Application
+From inside the `backend/` directory:
 ```powershell
 java -jar target\pharmacy-management-system-0.0.1-SNAPSHOT.jar
 ```
+*(Or using the Maven wrapper: `.\mvnw.cmd spring-boot:run`)*
+
 Once started, open:
 - **Public Storefront**: [http://localhost:8080/](http://localhost:8080/)
 - **Shop Catalogue**: [http://localhost:8080/shop](http://localhost:8080/shop)
@@ -108,10 +112,10 @@ Once started, open:
 ## 5. Screenshots & UI Overview
 
 ### 1. Public Pharmacy Storefront & Minimal Stock Product Cards
-- **Brand Assets**: [`src/main/resources/static/images/medora-logo.svg`](src/main/resources/static/images/medora-logo.svg)
+- **Brand Assets**: [`backend/src/main/resources/static/images/medora-logo.svg`](backend/src/main/resources/static/images/medora-logo.svg)
 - **Hero Showcases**:
-  - ![Hero Banner 1](src/main/resources/static/images/hero-slide-1.jpg)
-  - ![Hero Banner 2](src/main/resources/static/images/hero-slide-2.jpg)
+  - ![Hero Banner 1](backend/src/main/resources/static/images/hero-slide-1.jpg)
+  - ![Hero Banner 2](backend/src/main/resources/static/images/hero-slide-2.jpg)
 - **Customer Product Cards**:
   - Minimal **In Stock** (green), **Limited Stock** (amber), and **Out of Stock** (red) status badges.
   - Direct **Add to Cart** for OTC products and **Upload Rx / Verify Rx** modal verification for prescription-only (`Rx`) items.
@@ -126,32 +130,41 @@ Once started, open:
 ## 6. Project Structure
 
 ```text
-northstar-pharmacy/
+MEDORA-Pharmacy/
+├── backend/                       # Spring Boot 3.2.5 Java backend
+│   ├── .mvn/                      # Maven Wrapper configuration
+│   ├── src/
+│   │   ├── main/
+│   │   │   ├── java/com/pharmacy/management/
+│   │   │   │   ├── config/        # SecurityConfig, DataInitializer, CorsConfig
+│   │   │   │   ├── controller/    # REST & MVC controllers (Inventory, Orders, Rx, Billing, Reports)
+│   │   │   │   ├── dto/           # Data Transfer Objects
+│   │   │   │   ├── entity/        # JPA Entities (Medicine, Order, Prescription, Invoice, Batch)
+│   │   │   │   ├── repository/    # Spring Data JPA Repositories
+│   │   │   │   └── service/       # Transactional business services
+│   │   │   └── resources/
+│   │   │       ├── static/        # CSS, JS (shop.js, customer.js), images & compiled React bundle
+│   │   │       ├── templates/     # Thymeleaf role dashboards (admin, pharmacist, cashier, customer)
+│   │   │       ├── application.properties
+│   │   │       └── application-prod.properties
+│   │   └── test/                  # 158 JUnit 5 & MockMvc integration/workflow tests
+│   ├── Dockerfile                 # Multi-stage container build
+│   ├── .dockerignore              # Docker build context exclusions
+│   ├── mvnw                       # Maven wrapper (Unix)
+│   ├── mvnw.cmd                   # Maven wrapper (Windows)
+│   ├── pom.xml                    # Maven configuration with integrated React build
+│   └── schema-prod.sql            # MySQL 8.0 production schema reference
 ├── frontend/                      # React 18 + Vite + Tailwind CSS storefront
 │   ├── public/images/             # Storefront logos, hero banners & product photos
-│   └── src/
-│       ├── api/                   # Axios client configuration
-│       ├── components/            # MedicineCard, Navbar, HeroSection, Modals & Drawers
-│       ├── context/               # CartContext (live catalog, cart, wishlist, Rx verification)
-│       ├── pages/                 # PharmacyHome, ShopPage, MedicineDetailPage, Blog, Contact
-│       └── utils/                 # Catalog helpers & stock availability evaluators
-├── src/
-│   ├── main/
-│   │   ├── java/com/pharmacy/management/
-│   │   │   ├── config/            # SecurityConfig, DataInitializer, MedicineImages
-│   │   │   ├── controller/        # REST & MVC controllers (Inventory, Orders, Rx, Billing, Reports)
-│   │   │   ├── dto/               # Data Transfer Objects
-│   │   │   ├── entity/            # JPA Entities (Medicine, Order, Prescription, Invoice, Batch)
-│   │   │   ├── repository/        # Spring Data JPA Repositories
-│   │   │   └── service/           # Transactional business services
-│   │   └── resources/
-│   │       ├── static/            # CSS, JS (shop.js, customer.js), images & compiled React bundle
-│   │       ├── templates/         # Thymeleaf role dashboards (admin, pharmacist, cashier, customer)
-│   │       ├── application.properties
-│   │       └── application-prod.properties
-│   └── test/                      # 157 JUnit 5 & MockMvc integration/workflow tests
-├── .env.example                   # Safe example environment configuration
+│   ├── src/
+│   │   ├── api/                   # Axios client configuration
+│   │   ├── components/            # MedicineCard, Navbar, HeroSection, Modals & Drawers
+│   │   ├── context/               # CartContext (live catalog, cart, wishlist, Rx verification)
+│   │   ├── pages/                 # PharmacyHome, ShopPage, MedicineDetailPage, Blog, Contact
+│   │   └── utils/                 # Catalog helpers & stock availability evaluators
+│   ├── package.json               # Frontend dependencies & Vite scripts
+│   └── vite.config.js             # Vite build & dev proxy configuration
+├── README.md                      # Repository documentation
 ├── .gitignore                     # Configured for React, Spring Boot, Maven, IDEs & secrets
-├── Dockerfile                     # Multi-stage container build
-└── pom.xml                        # Maven configuration with integrated React build
+└── .env.example                   # Safe example environment configuration
 ```

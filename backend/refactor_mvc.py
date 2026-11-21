@@ -2,7 +2,7 @@ from pathlib import Path
 import re
 import shutil
 
-root = Path(r'c:\Users\methum\Desktop\pharmacy-management-system1-epic-organized\src\main\java\com\pharmacy\management')
+root = Path(__file__).resolve().parent / 'src' / 'main' / 'java' / 'com' / 'pharmacy' / 'management'
 
 # Class names mapped to their MVC layer.
 class_to_pkg = {

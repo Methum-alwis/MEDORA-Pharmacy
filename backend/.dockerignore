@@ -1,7 +1,9 @@
 target/
+backend/target/
 frontend/dist/
 frontend/node_modules/
 uploads/
+backend/uploads/
 scratch/
 .git/
 .gitignore
@@ -9,6 +11,7 @@ scratch/
 .idea/
 .vscode/
 HELP.md
+backend/HELP.md
 README.md
 *.zip
 *.log

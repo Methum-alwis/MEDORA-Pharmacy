@@ -1,6 +1,9 @@
 HELP.md
+backend/HELP.md
 target/
+backend/target/
 .mvn/wrapper/maven-wrapper.jar
+backend/.mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/
 
@@ -65,9 +68,11 @@ run-local.bat
 ### Local Uploads, Scratch & Logs ###
 scratch/
 uploads/
+backend/uploads/
 logs/
 *.log
 
 ### Archives & Legacy Database Dumps ###
 *.zip
 database.sql
+backend/database.sql
