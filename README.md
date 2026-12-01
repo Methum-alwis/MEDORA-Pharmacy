@@ -188,19 +188,6 @@ The following application screenshots showcase MEDORA's customer-facing storefro
 | ![Sales Invoicing & POS](MEDORA-GitHub-README/docs/showcase/06-billing-pos.webp) | ![Reports & Analytics](MEDORA-GitHub-README/docs/showcase/07-reports-analytics.webp) |
 | Create counter bills, manage payments and issue receipts. | Analyze transaction counts, collected revenue and payment breakdowns. |
 
-## 60-Second Demonstration Outline
-
-Suggested portfolio walkthrough sequence (video not embedded):
-
-| Time | Showcase Segment | Highlighted Features |
-| --- | --- | --- |
-| 0–8s | Introduction & Homepage | MEDORA branding, hero carousel, care collections |
-| 8–18s | Medicine Catalogue | Product search, OTC/Rx filters, stock indicators |
-| 18–28s | Checkout | Medication review, counter pick-up workflow |
-| 28–40s | Admin & Prescription Management | Dashboard KPIs and prescription verification queue |
-| 40–52s | Billing & Reporting | Counter POS, invoice ledger, payment and revenue analytics |
-| 52–60s | Technology Stack & Ending | Java, Spring Boot, React, MySQL and GitHub repository |
-
 ## Installation and Setup
 
 ### Prerequisites
