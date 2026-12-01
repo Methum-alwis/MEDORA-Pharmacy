@@ -1,3 +1,10 @@
+<img width="1882" height="1011" alt="07-reports-analytics" src="https://github.com/user-attachments/assets/94142536-8e3f-4752-8cba-c4c9713e197d" />
+<img width="1597" height="1002" alt="03-checkout" src="https://github.com/user-attachments/assets/3cfbf814-0c0e-42a5-be2d-0f868823e40e" />
+<img width="1895" height="1017" alt="04-admin-dashboard" src="https://github.com/user-attachments/assets/791e59bb-01a4-4424-94dd-dee15fa4fa22" />
+<img width="962" height="1016" alt="02-medicine-catalogue" src="https://github.com/user-attachments/assets/f0dac51f-c2f1-4fbe-ab08-96865a8f99e0" />
+<img width="1891" height="1012" alt="01-homepage" src="https://github.com/user-attachments/assets/a2524bc5-f164-47af-9559-5aa21b6fc04b" />
+<img width="1887" height="1011" alt="05-prescription-management" src="https://github.com/user-attachments/assets/cf04a0e3-bac1-45b6-be6a-cc4115291c1d" />
+<img width="1687" height="1011" alt="06-billing-pos" src="https://github.com/user-attachments/assets/e437b5a6-2d57-4a2c-af3a-a3a704fd62b3" />
 <div align="center">
 
 <img src="frontend/public/images/favicon.png" alt="MEDORA logo" width="76">
